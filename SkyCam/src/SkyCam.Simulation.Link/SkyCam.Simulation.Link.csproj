@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
+    <ProjectReference Include="../SkyCam.Simulation/SkyCam.Simulation.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SkyCam.App/SkyCam.App.csproj" />
+    <Project Path="src/SkyCam.Capture.OpenCv/SkyCam.Capture.OpenCv.csproj" />
+    <Project Path="src/SkyCam.Core/SkyCam.Core.csproj" />
+    <Project Path="src/SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />
+    <Project Path="src/SkyCam.Simulation/SkyCam.Simulation.csproj" />
+    <Project Path="src/SkyCam.Simulator/SkyCam.Simulator.csproj" />
+    <Project Path="src/SkyCam.Tools.CameraProbe/SkyCam.Tools.CameraProbe.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkyCam.Core.Tests/SkyCam.Core.Tests.csproj" />
+    <Project Path="tests/SkyCam.Detection.Tests/SkyCam.Detection.Tests.csproj" />
+  </Folder>
+</Solution>

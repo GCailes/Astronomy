@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Simulation/SkyCam.Simulation.csproj" />
+    <ProjectReference Include="../SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />
+  </ItemGroup>
+</Project>

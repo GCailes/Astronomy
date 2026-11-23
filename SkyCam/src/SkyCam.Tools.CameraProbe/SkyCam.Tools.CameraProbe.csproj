@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp5" />
+    <PackageReference Include="OpenCvSharp5.runtime.win" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
+    <ProjectReference Include="../SkyCam.Capture.OpenCv/SkyCam.Capture.OpenCv.csproj" />
+  </ItemGroup>
+</Project>
