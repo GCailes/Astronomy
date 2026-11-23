@@ -5,17 +5,31 @@
 
 ## Status (23 Nov 2026)
 
-**Phase 0 is done.**
+**Phases 0 and 1 are done.**
 
 - The repo is local only, at `C:\Repos\SkyCam`, with no remote yet.
 - `main` holds the plan commit. `phase0/solution-scaffold` holds the scaffold: `SkyCam.slnx`, .NET SDK 10.0.402, central package management, `TreatWarningsAsErrors`, xUnit tests and a GitHub Actions `build.yml`.
-- The build has 0 warnings and all tests pass.
+- `phase1/skeleton` (branched from `phase0/solution-scaffold`) holds Phase 1:
+  - `SkyCam.Core`: `Frame` (owns its `Mat`; `IDisposable`), `IFrameSource`, `ICameraControl`, `IDetector`, `CameraSettings`, `CameraCapabilities`, `DetectionEvent`; `DropCountingChannel` / `FrameChannel` (bounded, counts and disposes dropped frames); `RecordingLayout` (§8.6 item 7 folders, night date from `TimeProvider`); JSON sidecars (`SidecarWriter`); `ReplaySource` (video file or image folder, real-time or accelerated, loop, timestamps from file names).
+  - `SkyCam.Capture.OpenCv`: `OpenCvWebcamSource` (DSHOW/MSMF, device index, requested size and FOURCC, own capture thread, settings read-back, fault on disconnect).
+  - `SkyCam.App`: generic host + DI, source picker (webcam or replay), Start/Stop, live view throttled to 1–5 fps, fps / dropped / applied settings. Command-line options `--Replay <path> --Speed <x> --Device <n> --Backend DShow|Msmf --AutoStart true`.
+  - 37 tests in `SkyCam.Core.Tests` (replay order/sequence/timestamps/paced timing with `FakeTimeProvider`, video replay, sidecar round-trip, folder layout, drop counting).
+- The build has 0 warnings (Debug and Release) and all tests pass.
+- Verified by running the app: replay of a generated image folder at 1× and 10× (correct fps, 0 dropped, looping timestamps), the laptop webcam on DSHOW (2592 × 1944 at ~9.4 fps; the driver reports no fps/FOURCC), and a clear error for a missing device. Not yet verified: the 4K fisheye camera itself, MSMF on a real device, and a real USB disconnect.
 
 **Next steps**
 
-1. Create `GCailes/SkyCam` on GitHub, push both branches and open the Phase 0 PR.
-2. Phase 1: Core abstractions, `ReplaySource`, `TimeProvider`, JSON sidecars.
-3. The CameraProbe tool (Phase 3), aiming to record nights before the Geminids on 13–14 Dec.
+1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold` and `phase1/skeleton`, and open the PRs.
+2. Phase 3 CameraProbe on the real 4K camera (modes, controls, MJPEG frame sizes), aiming to record nights before the Geminids on 13–14 Dec. A basic MJPEG-at-1-fps recorder (from Phase 5) would make those nights a test corpus.
+3. Phase 2 simulator: scene engine, `InProcessSimSource`, then the Simulator app and link.
+
+**Phase 1 design notes** (small departures from the §4.2 sketch)
+
+- `Frame` is a class, not a record, so a `with` copy can't share ownership of the `Mat`. Whoever reads a frame from a channel disposes it; channels dispose frames they drop; `Frame.Clone()` makes an independent copy.
+- `IFrameSource` also exposes `DroppedFrames` and a `Faulted` event, and completes `Frames` with the exception on failure. Sources are single-use (start once, then stop).
+- View models create sources through `IFrameSourceFactory` (in Core), implemented in the app's composition root.
+- `RecordingLayout` uses the *night* date: times before 12:00 local belong to the previous evening's folder, so one dusk-to-dawn session stays in one folder (configurable; 0 gives calendar dates).
+- Sidecars are written next to the product as `<product>.json`, atomically.
 
 ---
 
@@ -396,7 +410,7 @@ The in-memory buffer only needs a few seconds. A longer rolling buffer, if wante
 | # | Phase | Main deliverables |
 |---|---|---|
 | 0 | **Foundations** ✅ *done 23 Nov 2026* | Repo and solution structure, .NET 10, OpenCvSharp packages, decision on interim MVVM vs. updating the user's WPF framework first (decided: interim CommunityToolkit.Mvvm) |
-| 1 | **Skeleton** | `SkyCam.Core` abstractions, `ReplaySource`, basic `OpenCvWebcamSource`, main app with source picker and live view, JSON sidecars, `TimeProvider` |
+| 1 | **Skeleton** ✅ *done 23 Nov 2026* | `SkyCam.Core` abstractions, `ReplaySource`, basic `OpenCvWebcamSource`, main app with source picker and live view, JSON sidecars, `TimeProvider` |
 | 2 | **Simulator** | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
 | 3 | **Webcam characterisation** *(parallel with 2)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
 | 4 | **Meteor detection** | Pre-trigger ring buffer, detectors for video and/or streak mode, event clips and composites, tuning against simulator scores, first real nights |
