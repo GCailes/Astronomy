@@ -4,4 +4,8 @@
     <PackageReference Include="OpenCvSharp5" />
     <PackageReference Include="OpenCvSharp5.runtime.win" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkyCam.Core.Tests" />
+  </ItemGroup>
 </Project>
