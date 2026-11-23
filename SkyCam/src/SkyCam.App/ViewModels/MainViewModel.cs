@@ -1,0 +1,374 @@
+using System.Globalization;
+using System.IO;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SkyCam.App.Services;
+using SkyCam.Core;
+using SkyCam.Core.Sources;
+
+namespace SkyCam.App.ViewModels;
+
+/// <summary>
+/// Source picker, start/stop and a throttled live view. Talks to capture only through
+/// <see cref="IFrameSourceFactory"/> / <see cref="IFrameSource"/>.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
+{
+    private static readonly TimeSpan StatsInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan FpsWindow = TimeSpan.FromSeconds(2);
+
+    private readonly IFrameSourceFactory _factory;
+    private readonly IFileDialogService _dialogs;
+    private readonly IFramePreviewRenderer _preview;
+    private readonly TimeProvider _time;
+    private readonly SynchronizationContext _ui;
+
+    private IFrameSource? _source;
+    private CancellationTokenSource? _consumerCts;
+    private Task? _consumer;
+    private int _previewPending;
+
+    public MainViewModel(IFrameSourceFactory factory, IFileDialogService dialogs, IFramePreviewRenderer preview, TimeProvider time)
+    {
+        _factory = factory;
+        _dialogs = dialogs;
+        _preview = preview;
+        _time = time;
+        _ui = SynchronizationContext.Current ?? new SynchronizationContext();
+    }
+
+    public IReadOnlyList<CaptureBackend> Backends { get; } = Enum.GetValues<CaptureBackend>();
+
+    public IReadOnlyList<double> PreviewRates { get; } = [1, 2, 3, 5];
+
+    [ObservableProperty]
+    public partial bool UseWebcam { get; set; } = true;
+
+    [ObservableProperty]
+    public partial int DeviceIndex { get; set; }
+
+    [ObservableProperty]
+    public partial CaptureBackend Backend { get; set; } = CaptureBackend.DShow;
+
+    [ObservableProperty]
+    public partial int RequestedWidth { get; set; } = 3840;
+
+    [ObservableProperty]
+    public partial int RequestedHeight { get; set; } = 2160;
+
+    [ObservableProperty]
+    public partial string RequestedFourCC { get; set; } = "MJPG";
+
+    [ObservableProperty]
+    public partial string ReplayPath { get; set; } = string.Empty;
+
+    /// <summary>1 = real time; 0 = as fast as possible.</summary>
+    [ObservableProperty]
+    public partial double ReplaySpeed { get; set; } = 1;
+
+    [ObservableProperty]
+    public partial bool ReplayLoop { get; set; } = true;
+
+    /// <summary>Frame spacing for image folders without timestamps in their file names.</summary>
+    [ObservableProperty]
+    public partial double ReplayIntervalSeconds { get; set; } = 1;
+
+    [ObservableProperty]
+    public partial double PreviewFps { get; set; } = 3;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand))]
+    public partial bool IsRunning { get; set; }
+
+    [ObservableProperty]
+    public partial string Status { get; set; } = "Stopped";
+
+    [ObservableProperty]
+    public partial string SourceName { get; set; } = "-";
+
+    [ObservableProperty]
+    public partial double MeasuredFps { get; set; }
+
+    [ObservableProperty]
+    public partial long FramesReceived { get; set; }
+
+    [ObservableProperty]
+    public partial long DroppedFrames { get; set; }
+
+    [ObservableProperty]
+    public partial string AppliedSettings { get; set; } = "-";
+
+    [ObservableProperty]
+    public partial string LastFrameTime { get; set; } = "-";
+
+    [ObservableProperty]
+    public partial ImageSource? LiveImage { get; set; }
+
+    [RelayCommand]
+    private void BrowseReplayFile()
+    {
+        var path = _dialogs.PickFile("Choose a video", "Video files|*.mp4;*.avi;*.mkv;*.mov;*.mjpeg|All files|*.*");
+        if (path is not null)
+        {
+            ReplayPath = path;
+            UseWebcam = false;
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseReplayFolder()
+    {
+        var path = _dialogs.PickFolder("Choose a folder of images");
+        if (path is not null)
+        {
+            ReplayPath = path;
+            UseWebcam = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStart))]
+    public async Task StartAsync()
+    {
+        IFrameSource? source = null;
+        try
+        {
+            source = _factory.Create(BuildRequest());
+            IsRunning = true;
+            Status = "Starting…";
+            SourceName = source.Name;
+            FramesReceived = 0;
+            DroppedFrames = 0;
+            MeasuredFps = 0;
+            AppliedSettings = "-";
+            LastFrameTime = "-";
+
+            await Task.Run(() => source.StartAsync(CancellationToken.None)).ConfigureAwait(true);
+
+            _source = source;
+            _consumerCts = new CancellationTokenSource();
+            var token = _consumerCts.Token;
+            _consumer = Task.Run(() => ConsumeAsync(source, token), CancellationToken.None);
+            Status = "Running";
+        }
+        catch (Exception ex)
+        {
+            if (source is not null)
+            {
+                await source.DisposeAsync().ConfigureAwait(true);
+            }
+
+            IsRunning = false;
+            Status = $"Could not start: {ex.Message}";
+        }
+    }
+
+    private bool CanStart() => !IsRunning;
+
+    [RelayCommand(CanExecute = nameof(IsRunning))]
+    public async Task StopAsync()
+    {
+        await StopCoreAsync().ConfigureAwait(true);
+        Status = "Stopped";
+    }
+
+    public async ValueTask DisposeAsync() => await StopCoreAsync().ConfigureAwait(false);
+
+    private async Task StopCoreAsync()
+    {
+        var source = _source;
+        _source = null;
+        if (source is not null)
+        {
+            await source.StopAsync().ConfigureAwait(true);
+        }
+
+        if (_consumerCts is not null)
+        {
+            await _consumerCts.CancelAsync().ConfigureAwait(true);
+        }
+
+        if (_consumer is not null)
+        {
+            await _consumer.ConfigureAwait(true);
+        }
+
+        _consumerCts?.Dispose();
+        _consumerCts = null;
+        _consumer = null;
+
+        if (source is not null)
+        {
+            await source.DisposeAsync().ConfigureAwait(true);
+        }
+
+        IsRunning = false;
+    }
+
+    private SourceRequest BuildRequest()
+    {
+        if (UseWebcam)
+        {
+            return new WebcamSourceRequest(
+                DeviceIndex,
+                Backend,
+                new CameraSettings
+                {
+                    Width = RequestedWidth > 0 ? RequestedWidth : null,
+                    Height = RequestedHeight > 0 ? RequestedHeight : null,
+                    FourCC = RequestedFourCC.Trim() is { Length: 4 } f ? f.ToUpperInvariant() : null,
+                });
+        }
+
+        if (string.IsNullOrWhiteSpace(ReplayPath))
+        {
+            throw new InvalidOperationException("Choose a video file or image folder to replay.");
+        }
+
+        return new ReplaySourceRequest(new ReplayOptions
+        {
+            Path = ReplayPath.Trim().Trim('"'),
+            Speed = ReplaySpeed,
+            Loop = ReplayLoop,
+            FrameInterval = TimeSpan.FromSeconds(ReplayIntervalSeconds > 0 ? ReplayIntervalSeconds : 1),
+            FullPolicy = Core.Pipeline.FullChannelPolicy.DropOldest,
+        });
+    }
+
+    /// <summary>Runs on a worker thread: counts every frame, previews a few, disposes all of them.</summary>
+    private async Task ConsumeAsync(IFrameSource source, CancellationToken ct)
+    {
+        var arrivals = new Queue<long>();
+        long frames = 0;
+        long lastPreview = 0;
+        long lastStats = 0;
+        CameraSettings? lastSettings = null;
+        var lastStamp = default(DateTimeOffset);
+        string? endMessage = null;
+
+        try
+        {
+            await foreach (var frame in source.Frames.ReadAllAsync(ct).ConfigureAwait(false))
+            {
+                using (frame)
+                {
+                    frames++;
+                    var now = _time.GetTimestamp();
+                    arrivals.Enqueue(now);
+                    while (arrivals.Count > 1 && _time.GetElapsedTime(arrivals.Peek(), now) > FpsWindow)
+                    {
+                        arrivals.Dequeue();
+                    }
+
+                    var previewInterval = TimeSpan.FromSeconds(1.0 / Math.Clamp(PreviewFps, 0.5, 10));
+                    if ((lastPreview == 0 || _time.GetElapsedTime(lastPreview, now) >= previewInterval)
+                        && Interlocked.CompareExchange(ref _previewPending, 1, 0) == 0)
+                    {
+                        lastPreview = now;
+                        var prepared = _preview.Prepare(frame.Image);
+                        _ui.Post(_ => ShowPreview(prepared), null);
+                    }
+
+                    if (lastStats == 0 || _time.GetElapsedTime(lastStats, now) >= StatsInterval)
+                    {
+                        lastStats = now;
+                        PostStats(source, frames, arrivals, frame.Settings, frame.TimestampUtc);
+                    }
+
+                    lastSettings = frame.Settings;
+                    lastStamp = frame.TimestampUtc;
+                }
+            }
+
+            endMessage = ct.IsCancellationRequested ? null : "Source finished";
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            endMessage = $"Source error: {ex.Message}";
+        }
+        finally
+        {
+            if (lastSettings is not null)
+            {
+                PostStats(source, frames, arrivals, lastSettings, lastStamp);
+            }
+        }
+
+        if (endMessage is not null)
+        {
+            _ui.Post(_ => _ = OnSourceEndedAsync(endMessage), null);
+        }
+    }
+
+    private async Task OnSourceEndedAsync(string message)
+    {
+        await StopCoreAsync().ConfigureAwait(true);
+        Status = message;
+    }
+
+    private void ShowPreview(OpenCvSharp.Mat prepared)
+    {
+        try
+        {
+            LiveImage = _preview.Render(prepared);
+        }
+        catch (Exception ex)
+        {
+            Status = $"Preview error: {ex.Message}";
+        }
+        finally
+        {
+            prepared.Dispose();
+            Volatile.Write(ref _previewPending, 0);
+        }
+    }
+
+    private void PostStats(IFrameSource source, long frames, Queue<long> arrivals, CameraSettings applied, DateTimeOffset timestampUtc)
+    {
+        var fps = arrivals.Count > 1
+            ? (arrivals.Count - 1) / _time.GetElapsedTime(arrivals.Peek(), arrivals.Last()).TotalSeconds
+            : 0;
+        var dropped = source.DroppedFrames;
+        var settings = applied.ToString();
+        var stamp = timestampUtc.ToString("yyyy-MM-dd HH:mm:ss.fff 'UTC'", CultureInfo.InvariantCulture);
+        _ui.Post(
+            _ =>
+            {
+                FramesReceived = frames;
+                MeasuredFps = double.IsFinite(fps) ? Math.Round(fps, 2) : 0;
+                DroppedFrames = dropped;
+                AppliedSettings = settings;
+                LastFrameTime = stamp;
+            },
+            null);
+    }
+
+    /// <summary>Applies options given on the command line (see <see cref="AppOptions"/>).</summary>
+    public void ApplyStartupOptions(AppOptions options)
+    {
+        if (!string.IsNullOrWhiteSpace(options.Replay))
+        {
+            ReplayPath = Path.GetFullPath(options.Replay);
+            UseWebcam = false;
+        }
+
+        if (options.Speed is { } speed)
+        {
+            ReplaySpeed = speed;
+        }
+
+        if (options.Device is { } device)
+        {
+            DeviceIndex = device;
+            UseWebcam = string.IsNullOrWhiteSpace(options.Replay);
+        }
+
+        if (options.Backend is { } backend)
+        {
+            Backend = backend;
+        }
+    }
+}

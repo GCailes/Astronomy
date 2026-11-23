@@ -1,23 +1,45 @@
-﻿using System.Text;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using SkyCam.App.ViewModels;
 
 namespace SkyCam.App;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly MainViewModel _viewModel;
+    private readonly AppOptions _options;
+    private bool _closingHandled;
+
+    public MainWindow(MainViewModel viewModel, AppOptions options)
     {
         InitializeComponent();
+        _viewModel = viewModel;
+        _options = options;
+        DataContext = viewModel;
+        viewModel.ApplyStartupOptions(options);
+        Loaded += OnLoaded;
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_options.AutoStart)
+        {
+            await _viewModel.StartAsync();
+        }
+    }
+
+    protected override async void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_closingHandled)
+        {
+            return;
+        }
+
+        // Stop the source cleanly (releases the camera) before the window goes.
+        e.Cancel = true;
+        _closingHandled = true;
+        await _viewModel.DisposeAsync();
+        Close();
     }
 }

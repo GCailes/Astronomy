@@ -4,9 +4,139 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SkyCam.App"
+        xmlns:vm="clr-namespace:SkyCam.App.ViewModels"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+        Title="SkyCam" Height="760" Width="1280" MinWidth="900" MinHeight="500">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <local:InverseBooleanConverter x:Key="InverseBool" />
+        <local:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="6" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Label">
+            <Setter Property="Margin" Value="0,4,8,4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="0,2,6,2" />
+        </Style>
+    </Window.Resources>
 
-    </Grid>
+    <DockPanel>
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Status}" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <ScrollViewer DockPanel.Dock="Left" Width="330" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="10">
+                <GroupBox Header="Source">
+                    <StackPanel IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
+                        <RadioButton Content="Webcam" IsChecked="{Binding UseWebcam}" Margin="0,2" />
+                        <Grid Margin="18,2,0,6"
+                              Visibility="{Binding UseWebcam, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Device index" />
+                            <TextBox Grid.Column="1" Text="{Binding DeviceIndex}" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Backend" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Backends}" SelectedItem="{Binding Backend}" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Width" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedWidth}" />
+                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Height" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RequestedHeight}" />
+                            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="FOURCC" />
+                            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding RequestedFourCC}" MaxLength="4" />
+                        </Grid>
+
+                        <RadioButton Content="Replay (video file or image folder)" IsChecked="{Binding UseWebcam, Converter={StaticResource InverseBool}}" Margin="0,2" />
+                        <Grid Margin="18,2,0,0"
+                              Visibility="{Binding UseWebcam, Converter={StaticResource InverseBoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Path" />
+                            <TextBox Grid.Column="1" Text="{Binding ReplayPath, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding ReplayPath}" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="File…" Command="{Binding BrowseReplayFileCommand}" />
+                                <Button Content="Folder…" Command="{Binding BrowseReplayFolderCommand}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Speed (×)" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" IsEditable="True" Text="{Binding ReplaySpeed}"
+                                      ToolTip="1 = real time; 0 = as fast as possible">
+                                <ComboBoxItem Content="1" />
+                                <ComboBoxItem Content="2" />
+                                <ComboBoxItem Content="5" />
+                                <ComboBoxItem Content="10" />
+                                <ComboBoxItem Content="60" />
+                                <ComboBoxItem Content="0" />
+                            </ComboBox>
+                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Interval (s)" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ReplayIntervalSeconds}"
+                                     ToolTip="Frame spacing for folders whose file names have no timestamps" />
+                            <CheckBox Grid.Row="4" Grid.Column="1" Content="Loop" IsChecked="{Binding ReplayLoop}" Margin="0,4" />
+                        </Grid>
+                    </StackPanel>
+                </GroupBox>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <Button Content="Start" Command="{Binding StartCommand}" MinWidth="80" />
+                    <Button Content="Stop" Command="{Binding StopCommand}" MinWidth="80" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+                <GroupBox Header="Live">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Label}" Text="Source" />
+                        <TextBlock Grid.Column="1" Text="{Binding SourceName}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Frame rate" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MeasuredFps, StringFormat={}{0:0.00} fps}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Frames" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FramesReceived}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Dropped" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DroppedFrames}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Last frame" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding LastFrameTime}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Applied" VerticalAlignment="Top" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding AppliedSettings}" TextWrapping="Wrap" Margin="0,4" />
+                        <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="Preview fps" />
+                        <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding PreviewRates}" SelectedItem="{Binding PreviewFps}" />
+                    </Grid>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Background="Black" Margin="0,10,10,10">
+            <Image Source="{Binding LiveImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="LowQuality" />
+        </Border>
+    </DockPanel>
 </Window>
