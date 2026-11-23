@@ -1,0 +1,422 @@
+# SkyCam – Project Plan
+
+*Prototype all-sky camera for meteor and aurora capture, with lightning as a side project.*
+*Created 23 November 2026. This is a living document; update it as decisions are made.*
+
+---
+
+## 1. Goals
+
+1. Prove that an inexpensive 4K webcam with a 170° fisheye lens can usefully capture **meteors** and **aurora**. If it can, move to better hardware.
+2. Develop the software **during the day**, without the camera attached at night. Test harnesses and a simulator make this possible.
+3. Give the real camera a **structured test period** to find the settings that work best for the night sky.
+4. Keep the design open for a **lightning capture** side project.
+
+### Out of scope for now
+
+- Fisheye calibration and astrometry (pixel → alt/az, meteor trajectories). This depends on the application working at all, so it is deferred to a later phase.
+- Multi-station networking and orbit computation.
+
+---
+
+## 2. Key decisions
+
+| Topic | Decision | Notes |
+|---|---|---|
+| Runtime | **.NET 10** (current LTS) | |
+| Imaging library | **OpenCV via OpenCvSharp** | OpenCvSharp5 is the maintainers' recommendation for new .NET 8+ projects. OpenCvSharp4 (4.13) is the fallback if a needed feature or package is missing. |
+| UI | **WPF, MVVM** | The user's own WPF framework will be adopted later and may need updating for .NET 10. Until then, keep a thin MVVM layer (e.g. CommunityToolkit.Mvvm) confined to the UI projects so switching is cheap. |
+| UI separation | **Main app and simulator are separate applications** | They share UI-free libraries. |
+| Capture fallback | FlashCap | Only if OpenCV's webcam control proves unreliable. It is also a candidate for raw MJPEG passthrough (see §8). |
+| Fisheye calibration | Deferred | Moved to a late phase. |
+
+### Rule for the UI framework migration
+
+No WPF or MVVM-framework types are allowed in `SkyCam.Core`, `SkyCam.Simulation` or the capture projects. View models only talk to services through interfaces. Adopting the user's framework later then touches only `SkyCam.App` and `SkyCam.Simulator`.
+
+---
+
+## 3. Hardware constraints (current prototype)
+
+| Item | Value | Consequence |
+|---|---|---|
+| Sensor/output | 4K (3840 × 2160), USB webcam | Large frames. Format (MJPEG vs YUY2) and achievable frame rate are to be measured. |
+| Lens | 170° fisheye | Not quite full horizon-to-horizon. Image circle position is to be measured. |
+| **Maximum exposure** | **1 second** | At most ~1 fps at the longest exposure. Aurora and faint stars rely on stacking many 1 s frames. True long exposures are not possible. |
+| Controls | Unknown | Which controls exist and which actually stick (exposure, gain, white balance, noise reduction, "low-light boost") is to be determined during characterisation. |
+
+Practical items that are not software, but will decide success:
+- Dew and frost on the lens/dome, so plan a heater.
+- USB cable length. USB 3 passive cables are limited to ~3 m, so use an active extension or put the PC near the camera.
+- Weatherproofing and a stable mount.
+
+---
+
+## 4. Architecture
+
+### 4.1 Solution layout
+
+```
+C:\Repos\SkyCam
+├─ docs\                         ← this document, characterisation results
+├─ src\
+│  ├─ SkyCam.Core                ← frames, interfaces, pipeline, detectors, events, storage (no UI)
+│  ├─ SkyCam.Capture.OpenCv      ← real webcam IFrameSource / ICameraControl
+│  ├─ SkyCam.Simulation          ← scene engine, scenarios, camera emulation, ground truth (no UI)
+│  ├─ SkyCam.Simulation.Link     ← shared-memory + named-pipe transport (server & client)
+│  ├─ SkyCam.App                 ← main WPF application
+│  ├─ SkyCam.Simulator           ← simulator WPF application
+│  └─ SkyCam.Tools.CameraProbe   ← console tool for webcam characterisation
+└─ tests\
+   ├─ SkyCam.Core.Tests
+   └─ SkyCam.Detection.Tests     ← detector tests scored against simulated ground truth
+```
+
+### 4.2 Core abstractions
+
+```csharp
+public sealed record Frame(
+    Mat Image,                    // decoded image (or lazily decoded)
+    ReadOnlyMemory<byte>? Encoded,// original MJPEG bytes when available (for cheap storage)
+    DateTimeOffset TimestampUtc,
+    long Sequence,
+    CameraSettings Settings);     // exposure, gain, format, etc. as actually applied
+
+public interface IFrameSource : IAsyncDisposable
+{
+    string Name { get; }
+    CameraCapabilities Capabilities { get; }   // modes, exposure/gain ranges
+    Task StartAsync(CancellationToken ct);
+    Task StopAsync();
+    ChannelReader<Frame> Frames { get; }
+}
+
+public interface ICameraControl
+{
+    Task<CameraSettings> ApplyAsync(CameraSettings requested); // returns what the device actually accepted
+    Task<CameraSettings> ReadBackAsync();
+}
+
+public interface IDetector            // plug-in: meteor, aurora, lightning…
+{
+    string Name { get; }
+    IAsyncEnumerable<DetectionEvent> ProcessAsync(ChannelReader<Frame> frames, CancellationToken ct);
+}
+```
+
+### 4.3 Frame sources
+
+| Source | Purpose |
+|---|---|
+| `OpenCvWebcamSource` | The real camera. |
+| `ReplaySource` | Plays a video file or an image folder at real or accelerated speed, using the original timestamps. |
+| `SimulatorLinkSource` | Receives frames from the separate Simulator app (§5). |
+| `InProcessSimSource` | Runs the scene engine directly. Used by unit tests and the headless runner. |
+
+### 4.4 Pipeline
+
+```
+IFrameSource ─► Channel ─► Pre-processing ─┬─► Ring buffer (pre-trigger, encoded bytes)
+                         (dark subtract,    ├─► Meteor detector  ─┐
+                          mask, stats)      ├─► Aurora stacker    ├─► Event manager ─► Storage
+                                            ├─► Lightning detector┘      (clips, stills, metadata)
+                                            └─► Live view (throttled 2–5 fps)
+```
+
+- **Bounded `System.Threading.Channels`** between stages, so a slow detector never stalls capture. Dropped frames are counted and reported.
+- **`TimeProvider`** is injected everywhere, so replayed or simulated footage can "be" 02:00 for scheduler, file-naming and dusk/dawn logic during the day.
+- **Every saved product carries a JSON sidecar** recording the camera settings, source, software version and detector parameters. This is essential during the characterisation period.
+
+---
+
+## 5. Simulator (separate application)
+
+### 5.1 Purpose
+
+Generate realistic night-sky frames with **known ground truth**, so that detection can be developed, tested and scored in daylight. The camera-control logic of the main app is exercised too.
+
+### 5.2 Structure
+
+- **`SkyCam.Simulation` (library, UI-free)** holds the scene engine, scenario runner, camera emulation and ground-truth log. It is usable from unit tests and a headless command-line runner.
+- **`SkyCam.Simulator` (WPF app)** is a front-end over that library, with its own window(s).
+- **`SkyCam.Simulation.Link`** is the inter-process transport between the Simulator and the main app.
+
+### 5.3 Transport between Simulator and main app
+
+| Channel | Mechanism | Content |
+|---|---|---|
+| Frame data | **Memory-mapped file** used as a ring of N frame slots (e.g. 4 × 4K RGB24 ≈ 100 MB) | Pixel data, with zero-copy reads on the receiving side. |
+| Control & metadata | **Named pipe** (JSON or MessagePack messages) | "Frame ready" (slot, sequence, timestamp, settings), commands from the main app (set exposure/gain/mode, start/stop), ground-truth event notifications. |
+
+Because the main app sends real camera commands to the simulator, **the simulator behaves like a camera**: image brightness, noise and motion blur respond to the exposure and gain the main app requests. Auto-exposure and night/day switching logic can therefore be tested without hardware.
+
+(Rejected for now: a Windows 11 virtual camera. It is possible, but needs a COM Media Foundation source and adds a lot of complexity for little gain.)
+
+### 5.4 Scene elements
+
+| Element | Parameters |
+|---|---|
+| Sky background | Twilight brightness curve, light-pollution gradient, moon (phase/position/glare) |
+| Stars | Random field, or a real catalogue projected through a simple equidistant fisheye model; scintillation |
+| Sensor/camera | Read noise, shot noise, hot pixels, black level, vignetting, JPEG compression at a set quality, the camera's own noise-reduction smear |
+| **Meteors** | Start position, direction, angular speed, duration (0.1–3 s), brightness curve (rise, peak, flares), colour, persistent train; random or shower radiant |
+| Fireballs | Very bright meteors with fragmentation and blooming |
+| Aircraft | Slow tracks, blinking navigation/strobe lights |
+| Satellites | Slow, steady, possibly flaring |
+| Clouds | Drifting textures that obscure and scatter light; moonlit cloud |
+| **Aurora** | Diffuse glow and rayed bands; green/red ratio; intensity, drift and pulsation speed; position (northern horizon to overhead) |
+| **Lightning** | Full-frame flash (in-cloud), bolt (cloud-to-ground), multi-stroke flicker, duration |
+| Nuisances | Insects or birds crossing the lens, dew fogging, headlights |
+| Camera faults | Dropped frames, USB disconnect/reconnect, settings ignored, timestamp jitter |
+
+### 5.5 Operating modes
+
+**Autonomous mode**
+- Runs a **scenario**: a timeline from dusk to dawn covering sky brightness, moon, cloud cover, meteor rate per hour (sporadic plus an optional shower with a radiant), aircraft rate, aurora episodes and storm episodes.
+- **Seeded random number generator**, so runs are reproducible ("seed 1234 at 60× speed").
+- **Time acceleration** (1× to as fast as the machine allows) and step/pause.
+- Scenarios are saved and loaded as JSON files, kept in the repo as regression tests.
+- Has a headless runner (CLI) for overnight soak tests and automated scoring.
+
+**Manual mode**
+- Live controls: sliders for noise, sky brightness, aurora intensity/colour/motion and cloud.
+- **Inject buttons** with parameter panels: meteor, fireball, aircraft, satellite, lightning flash/bolt, insect, camera fault. Each can be placed by clicking a position/direction on the preview image or randomised.
+- A palette of saved presets ("faint slow meteor near horizon", "Kp 7 aurora", "thunderstorm").
+
+**Mixed mode**: an autonomous scenario runs while manual injections are layered on top.
+
+**Overlay mode on real footage**: a recorded night from the real camera is the background, and synthetic meteors etc. are injected onto it. This gives a realistic background (real noise, compression and clouds) with exact ground truth. It is the most realistic test once real footage exists.
+
+### 5.6 Ground truth and scoring
+
+- Every injected object is logged (JSON lines) with an ID, type, start/end time, pixel track and peak brightness.
+- A **scorer** matches the main app's detections against ground truth by time overlap and track proximity.
+- The report gives **hits, misses and false positives** by type, plus detection rate against brightness and speed. This is the tool for tuning thresholds and checking that changes don't regress.
+
+### 5.7 Camera emulation profiles
+
+A profile describes a camera's limits: resolutions/formats/frame rates, exposure range (the current webcam: **max 1 s**), gain range, noise characteristics, JPEG quality and quirks (e.g. "ignores exposure in MJPEG mode"). The profile for the current webcam is filled in with measured values from the characterisation period (§6). A profile for a candidate upgrade camera (e.g. a ZWO ASI model) can be written before buying, to test whether it would be worth it.
+
+---
+
+## 6. Webcam characterisation (test period)
+
+The aim is to find out what the camera can actually do and which settings are best for the night sky. This runs as soon as Phase 1 exists, and in parallel with simulator work.
+
+### 6.1 Step 1 – Enumerate (daytime, a few minutes)
+
+`SkyCam.Tools.CameraProbe` does the following:
+- Lists every mode (resolution × pixel format × frame rate) under both OpenCV Windows backends, **DirectShow (DSHOW)** and **Media Foundation (MSMF)**. They often differ in which controls work.
+- For every control (exposure, auto-exposure, gain, brightness, contrast, gamma, white balance, sharpness, backlight compensation, and others):
+  - set a value, read it back, and check that the **image actually changes** (a control can report success yet do nothing)
+  - record the range and step size
+- Notes on exposure units: under DirectShow, exposure is usually a log₂ value in seconds (0 → 1 s, −1 → ½ s, −5 → 1/32 s), but this varies by driver. Verify it by timing frame intervals.
+- Saves a `camera-capabilities.json` that feeds the camera emulation profile.
+- Restores the original settings on exit. Some drivers persist settings across applications.
+
+### 6.2 Step 2 – Bench tests (daytime, dark box or lens cap)
+
+| Test | Measures |
+|---|---|
+| Dark frames at each exposure × gain | Black level, read noise (σ), hot pixel map, whether in-camera noise reduction is active |
+| Frame timing per mode | Actual fps, jitter, dropped frames, timestamp accuracy |
+| Exposure linearity | A dim LED in a dark box at each exposure; is the response linear? Does "1 s" really integrate for 1 s? |
+| MJPEG vs YUY2 | Block artefacts in dark noisy frames; actual **MJPEG frame size in bytes** (this drives the storage figures in §8) |
+| Long-run stability | 8+ hours continuous capture, checking for USB resets, memory growth and heating |
+| Fake meteor | A laser pointer or LED swept across a dark room at known speed |
+
+### 6.3 Step 3 – Night sweep (real sky, clear nights)
+
+The main app gets an automated **settings-sweep mode**:
+- It cycles a matrix of settings, for example:
+  - exposure {1/30, 1/15, 1/8, 1/4, 1/2, 1 s}
+  - gain {low, mid, high, max}
+  - format {MJPEG 4K, YUY2 at the highest resolution that runs at an acceptable rate}
+- It captures N frames per combination and repeats the cycle through the night, so changing sky conditions are sampled.
+- For each combination it computes:
+  - background level and noise σ
+  - **star count** (simple blob detection above k·σ), as a proxy for sensitivity
+  - saturated-pixel fraction
+  - MJPEG bytes per frame
+  - achieved fps
+- Results go to CSV, with sample frames saved for visual review. A summary view in the app ranks the combinations.
+- The output is a recommended **"meteor video" preset** and **"streak/aurora" preset** (see §7), recorded in `docs\characterisation-results.md`.
+
+---
+
+## 7. Detection approaches
+
+### 7.1 Meteors – two candidate modes (the test period decides)
+
+Because exposure is capped at 1 s, there are two quite different ways to work:
+
+| | **Video mode** | **Streak mode** |
+|---|---|---|
+| Exposure | Short (≈1/30–1/5 s) | Long (≈0.5–1 s) |
+| Frame rate | High (as the mode allows) | ≤ 1–2 fps |
+| What a meteor looks like | A moving point tracked over many frames | A line that appears in 1–2 frames, then is gone |
+| Sensitivity | Lower; brighter meteors only | Higher; more light per frame |
+| Timing/speed info | Good | Poor (length only) |
+| Main false positives | Twinkling, noise, insects | Aircraft and satellites (also streaks, but they **persist** across consecutive frames), cloud edges |
+| CPU / storage | High | Low |
+
+Common processing:
+1. Rolling per-pixel background (mean and σ), similar to the RMS "four-frame temporal" compression used by the Global Meteor Network.
+2. Threshold pixels exceeding background + k·σ, using a mask for the horizon, the lens edge and fixed lights.
+3. Line detection (probabilistic Hough or `LineSegmentDetector`) on the difference/threshold image.
+4. Temporal logic:
+   - **video mode:** a consistent, monotonic motion track over ≥ 3 frames
+   - **streak mode:** a new line that is absent in the previous and following frames, or only continues in the next frame
+5. Reject tracks that are too slow (aircraft/satellites), blinking (aircraft) or stationary.
+6. On a detection, save a clip from the **pre-trigger ring buffer**, plus a max-pixel composite still and a JSON sidecar.
+
+### 7.2 Aurora (1 s limit)
+
+- Stack N × 1 s frames (dark-subtracted, mean or median; N ≈ 10–60), producing one stacked image per stack period.
+- Noise improves ~√N, but read noise is added per frame. So 30 × 1 s is noticeably worse than one true 30 s exposure. Expect to capture **moderate to bright aurora** (UK displays at higher Kp) reliably and very faint "camera-only" aurora marginally. Establishing where that limit lies is part of the proof of concept.
+- Products:
+  - stacked stills
+  - a **keogram** (one north–south column per stack, building a night-long image)
+  - a timelapse
+  - a green/red index for the northern sky, used as an automatic "aurora likely" trigger
+- Optional later: use the AuroraWatch UK or NOAA Kp feeds to switch into aurora mode automatically.
+
+### 7.3 Lightning (side project)
+
+This is the opposite of the meteor problem: very bright and brief, often brightening the whole frame.
+- Short exposures and a high frame rate; also usable at dusk or in daylight storms. This makes it **useful for daytime testing of the real camera and trigger chain**.
+- Trigger on a step change in global or regional mean brightness (with bolt detection as an extra).
+- The pre-trigger ring buffer is essential, because a flash is over in ~0.2–1 s.
+- It reuses the whole pipeline as another `IDetector` plug-in, with its own preset.
+
+---
+
+## 8. Recording and storage requirements
+
+### 8.1 How long are the nights?
+
+Recording period from nautical dusk to nautical dawn (sun more than 12° below the horizon), at an assumed **52.5° N**. Adjust for the actual site; further north gives shorter summer nights.
+
+| Date | Night length |
+|---|---|
+| 21 Dec (midwinter) | **13.5 h** |
+| 1 Feb | 12.3 h |
+| 20 Mar / 22 Sep (equinox) | 9.3 h |
+| 1 May | 6.0 h |
+| 21 Jun (midsummer) | 2.7 h |
+
+**Planning figure: 14 h per night (worst case, winter).** Summer storage needs are a fraction of this, but summer nights are of limited use for meteors and aurora anyway.
+
+### 8.2 Data rates by recording method
+
+The MJPEG figures assume **~0.8 MB per 4K frame**. This is an estimate: noisy dark frames compress poorly, so **measure it in characterisation §6.2** and replace the figure.
+
+| Method | MB/s | GB/hour | **GB per 14 h night** | TB per 30 nights |
+|---|---:|---:|---:|---:|
+| Raw RGB24 4K @ 1 fps | 24.9 | 89.6 | **1,254** | 37.6 |
+| Raw mono 8-bit 4K @ 1 fps | 8.3 | 29.9 | 418 | 12.5 |
+| Raw RGB24 4K @ 30 fps | 746.5 | 2,687 | **37,623** | 1,129 |
+| Raw RGB24 1080p @ 30 fps | 186.6 | 672 | 9,406 | 282 |
+| **MJPEG passthrough 4K @ 1 fps** | 0.8 | 2.9 | **40** | 1.2 |
+| MJPEG passthrough 4K @ 30 fps | 24.0 | 86.4 | 1,210 | 36.3 |
+| H.265 4K @ 1 fps, 4 Mbit/s | 0.5 | 1.8 | 25 | 0.8 |
+| H.265 4K @ 30 fps, 15 Mbit/s | 1.9 | 6.8 | 94 | 2.8 |
+| H.264 4K @ 30 fps, 40 Mbit/s | 5.0 | 18.0 | 252 | 7.6 |
+| RMS-style "FF" blocks 4K @ 30 fps (256 frames → 4 mono planes), raw | 3.9 | 14.0 | 196 | 5.9 |
+| RMS-style FF blocks, ~3:1 lossless compression | 1.3 | 4.7 | 65 | 2.0 |
+| FF-style blocks 4K @ 1 fps (32-frame blocks), raw | 1.0 | 3.7 | 52 | 1.6 |
+
+### 8.3 Event-only storage
+
+| Product | Size each | 50 events per night |
+|---|---:|---:|
+| Meteor clip, video mode (4K MJPEG 30 fps, 2 s pre + 4 s post) | ~144 MB | 7.2 GB |
+| Meteor clip, streak mode (4K MJPEG 1 fps, 3 pre + 3 post frames) | ~5 MB | 0.2 GB |
+| Lightning clip (4K MJPEG 30 fps, 1 s pre + 2 s post, brighter frames ≈1.5 MB) | ~135 MB | 6.8 GB |
+
+Fifty events per night is a generous allowance that includes false positives. Real meteor counts for a 170° webcam will be lower, mostly bright meteors.
+
+### 8.4 Aurora and summary products (per 14 h night)
+
+| Product | Size |
+|---|---:|
+| 1-minute stacks as JPEG (~2.5 MB each, 840 per night) | ~2.1 GB |
+| 1-minute stacks as PNG (~12 MB each) | ~10.5 GB |
+| Keogram (one PNG) | ~3 MB |
+| Night timelapse (4K H.265, ~34 s) | ~85 MB |
+
+### 8.5 Pre-trigger ring buffer
+
+**Keep encoded (JPEG) bytes in the ring buffer, not decoded frames.** One decoded 4K RGB frame is ~25 MB, so 10 s at 30 fps would need ~7.5 GB of RAM. The same 10 s as MJPEG is ~240 MB.
+
+| Buffer | 1 min | 10 min | 60 min |
+|---|---:|---:|---:|
+| MJPEG 4K @ 30 fps | 1.4 GB | 14.4 GB | 86.4 GB |
+| MJPEG 4K @ 1 fps | 0.05 GB | 0.5 GB | 2.9 GB |
+| H.265 4K @ 30 fps, 15 Mbit/s | 0.1 GB | 1.1 GB | 6.8 GB |
+
+The in-memory buffer only needs a few seconds. A longer rolling buffer, if wanted, belongs on disk.
+
+### 8.6 Conclusions and recommended storage strategy
+
+1. **Never record raw uncompressed video continuously.** At 4K it costs 1.25 TB per night even at 1 fps.
+2. **Store the camera's MJPEG bytes directly (passthrough)** wherever possible. There is no re-encode, no CPU cost and no further quality loss. Whether OpenCV exposes the raw JPEG bytes on this camera must be verified; FlashCap can provide raw frame buffers if it doesn't.
+3. **Development corpus (the "recorder"):** recording full nights in streak/aurora mode as MJPEG at 1 fps costs **~40 GB per night**. A 2 TB disk holds ~50 winter nights, which is very affordable and the best source of test footage.
+4. **Continuous video-mode recording at 4K 30 fps is not viable** (~1.2 TB per night as MJPEG). Options instead:
+   - event clips only (≈7 GB per night)
+   - RMS-style FF blocks (~65 GB per night)
+   - H.265 with hardware encoding (NVENC/QuickSync via FFmpeg, ~94 GB per night)
+   - a short rolling disk buffer (e.g. the last 30–60 min) that is discarded unless flagged
+5. **Retention manager:**
+   - a disk quota (e.g. a maximum % of the volume)
+   - automatic deletion of the oldest *unflagged* continuous recordings
+   - events and flagged nights are never deleted automatically
+   - a per-night summary of space used
+6. **Disk throughput is not a concern** for any sensible method (≤ 25 MB/s). Even a USB hard disk sustains ~100+ MB/s. **Capacity is the constraint.**
+7. Put recordings on a **separate data drive** from the OS, with the folder layout `YYYY\YYYY-MM-DD\{events,stacks,continuous,logs}`.
+
+---
+
+## 9. Phases
+
+| # | Phase | Main deliverables |
+|---|---|---|
+| 0 | **Foundations** | Repo and solution structure, .NET 10, OpenCvSharp packages, decision on interim MVVM vs. updating the user's WPF framework first |
+| 1 | **Skeleton** | `SkyCam.Core` abstractions, `ReplaySource`, basic `OpenCvWebcamSource`, main app with source picker and live view, JSON sidecars, `TimeProvider` |
+| 2 | **Simulator** | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
+| 3 | **Webcam characterisation** *(parallel with 2)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
+| 4 | **Meteor detection** | Pre-trigger ring buffer, detectors for video and/or streak mode, event clips and composites, tuning against simulator scores, first real nights |
+| 5 | **Recorder & storage** | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary |
+| 6 | **Aurora mode** | Stacking, keogram, timelapse, green/red index trigger, optional Kp feed |
+| 7 | **Lightning** *(side project)* | Brightness-step detector, lightning preset, daytime storm testing |
+| 8 | **Later** | Fisheye calibration and astrometry, migration to the user's WPF framework, camera upgrade (new emulation profile first), web/remote viewing |
+
+### A seasonal opportunity
+
+It is now late November, so the nights are at their longest. The **Geminids** peak around 13–14 December and the **Quadrantids** in early January. If Phase 1 and a basic recorder (MJPEG at 1 fps to disk) are working on the real camera by mid-December, even with **no detection yet**, the captured nights become an excellent real-world test corpus for Phases 4 and 6. Settings-sweep data can be gathered on the same nights.
+
+---
+
+## 10. Risks and open questions
+
+| Risk / question | How it will be resolved |
+|---|---|
+| Does the webcam honour manual exposure and gain, and in which format/backend? | Characterisation step 1 |
+| What is the actual 4K frame rate and MJPEG frame size at night? | Characterisation steps 2–3; update §8 |
+| Is the camera sensitive enough to detect anything but the brightest meteors? | Night sweep star counts; first real nights; simulator overlay tests |
+| Is a 1 s exposure limit fatal for aurora? | Stacking tests on an active night; compare against public aurora reports |
+| Will in-camera noise reduction or auto features smear faint, fast objects? | Bench and night tests; disable if possible |
+| Long-run USB stability | 8 h+ soak test; reconnect handling in `OpenCvWebcamSource` |
+| Dew/frost | Heater and dome; check via frame-sharpness monitoring |
+| The user's WPF framework needs .NET 10 updates | Decide in Phase 0; keep UI layers thin either way |
+
+---
+
+## 11. References
+
+- OpenCvSharp – https://github.com/shimat/opencvsharp
+- FlashCap – https://github.com/kekyo/FlashCap
+- RMS (Global Meteor Network) – https://github.com/CroatianMeteorNetwork/RMS
+- FreeTure (FRIPON) – https://github.com/fripon/freeture
+- International Meteor Organization software list – https://www.imo.net/resources/software/
+- AuroraWatch UK – https://aurorawatch.lancs.ac.uk/
