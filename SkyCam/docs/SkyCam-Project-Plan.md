@@ -3,6 +3,20 @@
 *Prototype all-sky camera for meteor and aurora capture, with lightning as a side project.*
 *Created 23 November 2026. This is a living document; update it as decisions are made.*
 
+## Status (23 Nov 2026)
+
+**Phase 0 is done.**
+
+- The repo is local only, at `C:\Repos\SkyCam`, with no remote yet.
+- `main` holds the plan commit. `phase0/solution-scaffold` holds the scaffold: `SkyCam.slnx`, .NET SDK 10.0.402, central package management, `TreatWarningsAsErrors`, xUnit tests and a GitHub Actions `build.yml`.
+- The build has 0 warnings and all tests pass.
+
+**Next steps**
+
+1. Create `GCailes/SkyCam` on GitHub, push both branches and open the Phase 0 PR.
+2. Phase 1: Core abstractions, `ReplaySource`, `TimeProvider`, JSON sidecars.
+3. The CameraProbe tool (Phase 3), aiming to record nights before the Geminids on 13–14 Dec.
+
 ---
 
 ## 1. Goals
@@ -24,8 +38,8 @@
 | Topic | Decision | Notes |
 |---|---|---|
 | Runtime | **.NET 10** (current LTS) | |
-| Imaging library | **OpenCV via OpenCvSharp** | OpenCvSharp5 is the maintainers' recommendation for new .NET 8+ projects. OpenCvSharp4 (4.13) is the fallback if a needed feature or package is missing. |
-| UI | **WPF, MVVM** | The user's own WPF framework will be adopted later and may need updating for .NET 10. Until then, keep a thin MVVM layer (e.g. CommunityToolkit.Mvvm) confined to the UI projects so switching is cheap. |
+| Imaging library | **OpenCV via OpenCvSharp** | OpenCvSharp5 is the maintainers' recommendation for new .NET 8+ projects. OpenCvSharp4 (4.13) is the fallback if a needed feature or package is missing. **Phase 0:** OpenCvSharp5 5.1.0.20261115 (`OpenCvSharp5` + `OpenCvSharp5.runtime.win`) was chosen and confirmed working: CameraProbe printed "OpenCV 5.1.0". |
+| UI | **WPF, MVVM** | The user's own WPF framework will be adopted later and may need updating for .NET 10. Until then, keep a thin MVVM layer (e.g. CommunityToolkit.Mvvm) confined to the UI projects so switching is cheap. **Phase 0:** the interim CommunityToolkit.Mvvm 8.4.2 layer has been adopted. It is referenced only in `SkyCam.App` and `SkyCam.Simulator`. Updating the user's own WPF framework stays deferred to Phase 8. |
 | UI separation | **Main app and simulator are separate applications** | They share UI-free libraries. |
 | Capture fallback | FlashCap | Only if OpenCV's webcam control proves unreliable. It is also a candidate for raw MJPEG passthrough (see §8). |
 | Fisheye calibration | Deferred | Moved to a late phase. |
@@ -381,7 +395,7 @@ The in-memory buffer only needs a few seconds. A longer rolling buffer, if wante
 
 | # | Phase | Main deliverables |
 |---|---|---|
-| 0 | **Foundations** | Repo and solution structure, .NET 10, OpenCvSharp packages, decision on interim MVVM vs. updating the user's WPF framework first |
+| 0 | **Foundations** ✅ *done 23 Nov 2026* | Repo and solution structure, .NET 10, OpenCvSharp packages, decision on interim MVVM vs. updating the user's WPF framework first (decided: interim CommunityToolkit.Mvvm) |
 | 1 | **Skeleton** | `SkyCam.Core` abstractions, `ReplaySource`, basic `OpenCvWebcamSource`, main app with source picker and live view, JSON sidecars, `TimeProvider` |
 | 2 | **Simulator** | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
 | 3 | **Webcam characterisation** *(parallel with 2)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
