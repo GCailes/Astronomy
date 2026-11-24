@@ -97,7 +97,8 @@ public sealed class ReplaySourceTests : IDisposable
             _folder.Add($"f_{Night.AddSeconds(i):yyyyMMdd_HHmmss}.png", (byte)i);
         }
 
-        await using var source = new ReplaySource(new ReplayOptions { Path = _folder.Path, Speed = speed }, _time);
+        var time = new TimerSignallingTimeProvider(_time.GetUtcNow());
+        await using var source = new ReplaySource(new ReplayOptions { Path = _folder.Path, Speed = speed }, time);
         await source.StartAsync(CancellationToken.None);
 
         using (var first = await ReadOneAsync(source.Frames))
@@ -111,11 +112,15 @@ public sealed class ReplaySourceTests : IDisposable
         {
             var due = TimeSpan.FromMilliseconds(i * 1000 / speed);
             var almost = due - TimeSpan.FromMilliseconds(1);
-            _time.Advance(almost - advanced);
+
+            // Only move the clock once the replay loop is parked on its pacing timer for frame i. Advancing while it
+            // is between reading the clock and arming the timer would schedule the frame a whole interval late.
+            await time.WaitForTimerAsync(Timeout);
+            time.Advance(almost - advanced);
             await Task.Delay(100); // give the replay loop real time to (wrongly) release the frame early
             Assert.False(source.Frames.TryRead(out _), $"frame {i} released before its due time");
 
-            _time.Advance(due - almost);
+            time.Advance(due - almost);
             advanced = due;
             using var frame = await ReadOneAsync(source.Frames);
             Assert.Equal(i, frame.Sequence);
