@@ -28,6 +28,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private CancellationTokenSource? _consumerCts;
     private Task? _consumer;
     private int _previewPending;
+    private Task? _disposeTask;
 
     public MainViewModel(IFrameSourceFactory factory, IFileDialogService dialogs, IFramePreviewRenderer preview, TimeProvider time)
     {
@@ -172,7 +173,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Status = "Stopped";
     }
 
-    public async ValueTask DisposeAsync() => await StopCoreAsync().ConfigureAwait(false);
+    /// <summary>Stops the source. Safe to call more than once: later calls share the first stop.</summary>
+    public ValueTask DisposeAsync() => new(_disposeTask ??= StopCoreAsync());
 
     private async Task StopCoreAsync()
     {
@@ -305,6 +307,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task OnSourceEndedAsync(string message)
     {
+        if (_disposeTask is not null)
+        {
+            return; // shutting down; DisposeAsync owns the stop.
+        }
+
         await StopCoreAsync().ConfigureAwait(true);
         Status = message;
     }

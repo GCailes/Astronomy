@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,7 +39,22 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _host?.Dispose();
+        // The container holds IAsyncDisposable-only services (MainViewModel), which a synchronous
+        // Dispose refuses to dispose. MainWindow has normally stopped the view model already, so this
+        // completes at once; the timeout only guards an exit that skipped the window's shutdown.
+        try
+        {
+            if (_host is IAsyncDisposable host && !host.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(5)))
+            {
+                Trace.TraceWarning("Host did not dispose within 5 s; exiting anyway.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Error disposing the host on exit: {ex}");
+        }
+
+        _host = null;
         base.OnExit(e);
     }
 }
