@@ -21,6 +21,9 @@ public sealed record InProcessSimOptions
     /// <summary>Stop after this many frames (null = run until stopped).</summary>
     public long? MaxFrames { get; init; }
 
+    /// <summary>Stop once simulated time reaches this (e.g. a scenario's dawn).</summary>
+    public DateTimeOffset? EndTimeUtc { get; init; }
+
     public int ChannelCapacity { get; init; } = 4;
 
     /// <summary>
@@ -207,7 +210,9 @@ public sealed class InProcessSimSource : IFrameSource, ICameraControl
 
         try
         {
-            while (!ct.IsCancellationRequested && (_options.MaxFrames is not { } max || produced < max))
+            while (!ct.IsCancellationRequested
+                && (_options.MaxFrames is not { } max || produced < max)
+                && (_options.EndTimeUtc is not { } end || Engine.SimTimeUtc < end))
             {
                 var stepping = false;
                 if (_paused)

@@ -1,0 +1,69 @@
+{
+  "name": "Geminids 2026, suburban site",
+  "description": "Dusk to dawn on the night of 13-14 December 2026 at 52.5 N, with sporadic meteors, the Geminid shower (peak time approximate), aircraft and satellites. Streak mode: 1 s exposures at 1920x1080.",
+  "seed": 1214,
+  "site": { "latitudeDeg": 52.5, "longitudeDeg": -1.5 },
+  "night": "2026-12-13",
+  "duskDawnSunAltitudeDeg": -6,
+  "sky": {
+    "zenithMagnitude": 19.8,
+    "horizonGlow": 3.0,
+    "glowAzimuthDeg": 225,
+    "twilight": true,
+    "brightnessMultiplier": 1.0
+  },
+  "skyBrightness": [
+    { "hours": 0, "value": 1.0 },
+    { "hours": 4, "value": 1.0 },
+    { "hours": 5, "value": 1.6 },
+    { "hours": 6, "value": 1.0 }
+  ],
+  "stars": { "limitingMagnitude": 7.0, "scintillation": 0.3, "extinction": 0.25 },
+  "meteors": {
+    "sporadicPerHour": [
+      { "hours": 0, "value": 2 },
+      { "hours": 10, "value": 5 },
+      { "hours": 15, "value": 6 }
+    ],
+    "fireballsPerHour": 0.05,
+    "spec": {
+      "brightestMagnitude": -3,
+      "faintestMagnitude": 4,
+      "populationIndex": 2.5,
+      "minSpeedDegPerSec": 5,
+      "maxSpeedDegPerSec": 45,
+      "minDurationSeconds": 0.1,
+      "maxDurationSeconds": 3.0,
+      "maxPathDeg": 70,
+      "minStartAltitudeDeg": 15
+    },
+    "showers": [
+      {
+        "name": "Geminids",
+        "radiantRaDeg": 112,
+        "radiantDecDeg": 33,
+        "zhr": 150,
+        "peakUtc": "2026-12-14T06:00:00Z",
+        "fwhmHours": 36,
+        "speedDegPerSec": 28,
+        "populationIndex": 2.6
+      }
+    ]
+  },
+  "aircraftPerHour": [
+    { "hours": 0, "value": 8 },
+    { "hours": 6, "value": 2 },
+    { "hours": 11, "value": 1 },
+    { "hours": 14, "value": 6 }
+  ],
+  "satellitesPerHour": [ { "hours": 0, "value": 20 } ],
+  "satellitesNeedSunlight": true,
+  "cameraSettings": {
+    "width": 1920,
+    "height": 1080,
+    "fourCC": "MJPG",
+    "autoExposure": false,
+    "exposure": 0,
+    "gain": 50
+  }
+}

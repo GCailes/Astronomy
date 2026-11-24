@@ -64,6 +64,12 @@ public sealed class SkyScene : IDisposable
 
     public StarField Stars => _stars;
 
+    /// <summary>
+    /// A further multiplier on the sky background set by scene drivers (a scenario's sky-brightness timeline), on top
+    /// of <see cref="SkyOptions.BrightnessMultiplier"/> (the manual setting).
+    /// </summary>
+    public double SkyBrightnessFactor { get; set; } = 1.0;
+
     /// <summary>Every object added so far, in order.</summary>
     public IReadOnlyList<GroundTruthRecord> GroundTruth
     {
@@ -127,7 +133,7 @@ public sealed class SkyScene : IDisposable
     public double ZenithSkyElectronsPerSecond(DateTimeOffset utc, int width, int height)
     {
         var options = _options;
-        var (dark, twilight) = SkyBackground.ZenithElectronsPerSecond(GetProjection(width, height), options.Sky, options.Sensor, utc, options.Site);
+        var (dark, twilight) = SkyBackground.ZenithElectronsPerSecond(GetProjection(width, height), EffectiveSky(options), options.Sensor, utc, options.Site);
         return dark + twilight;
     }
 
@@ -157,7 +163,7 @@ public sealed class SkyScene : IDisposable
         var signal = new Mat(capture.Height, capture.Width, MatType.CV_32FC3);
         try
         {
-            background.Render(signal, exposureStartUtc, options.Site, exposure, options.Sky, options.Sensor);
+            background.Render(signal, exposureStartUtc, options.Site, exposure, EffectiveSky(options), options.Sensor);
             var ctx = new RenderContext(signal, projection, options.Sensor.ZeroPointElectronsPerSecond, options.Stars.Extinction);
             _stars.Render(ctx, exposureStartUtc + TimeSpan.FromSeconds(exposure / 2), options.Site, exposure, frameRandom);
 
@@ -222,6 +228,9 @@ public sealed class SkyScene : IDisposable
 
         return image;
     }
+
+    private SkyOptions EffectiveSky(SceneOptions options) =>
+        SkyBrightnessFactor == 1.0 ? options.Sky : options.Sky with { BrightnessMultiplier = options.Sky.BrightnessMultiplier * SkyBrightnessFactor };
 
     private List<SimObject> TakeVisibleObjects(DateTimeOffset from, DateTimeOffset to)
     {

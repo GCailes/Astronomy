@@ -1,0 +1,25 @@
+{
+  "name": "Test burst, 10 minutes",
+  "description": "Ten busy minutes in the middle of a dark night for quick detector runs: sporadic meteors, a fireball or two, a few aircraft and several satellites. 1 s exposures at 1920x1080 (600 frames).",
+  "seed": 4242,
+  "site": { "latitudeDeg": 52.5, "longitudeDeg": -1.5 },
+  "startUtc": "2026-12-14T01:00:00Z",
+  "endUtc": "2026-12-14T01:10:00Z",
+  "sky": { "zenithMagnitude": 20.0, "horizonGlow": 2.5, "glowAzimuthDeg": 200 },
+  "meteors": {
+    "sporadicPerHour": [ { "hours": 0, "value": 120 } ],
+    "fireballsPerHour": 3,
+    "spec": { "brightestMagnitude": -3, "faintestMagnitude": 3 }
+  },
+  "aircraftPerHour": [ { "hours": 0, "value": 30 } ],
+  "satellitesPerHour": [ { "hours": 0, "value": 30 } ],
+  "satellitesNeedSunlight": false,
+  "cameraSettings": {
+    "width": 1920,
+    "height": 1080,
+    "fourCC": "MJPG",
+    "autoExposure": false,
+    "exposure": 0,
+    "gain": 50
+  }
+}
