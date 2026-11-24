@@ -187,6 +187,13 @@ public sealed class LinkTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_second_server_on_the_same_channel_fails_to_start()
+    {
+        await using var second = new SimulatorLinkServer(new SimulatorLinkServerOptions { Channel = _channel, MaxFrameBytes = 1024 }, _camera, () => _camera.Capabilities);
+        Assert.ThrowsAny<IOException>(second.Start);
+    }
+
+    [Fact]
     public async Task Clear_error_when_no_simulator_is_running()
     {
         await using var source = new SimulatorLinkSource(new SimulatorLinkSourceOptions { Channel = "nobody-" + Guid.NewGuid().ToString("N"), ConnectTimeout = TimeSpan.FromMilliseconds(300) });

@@ -134,13 +134,13 @@
                         <Grid.RowDefinitions>
                             <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                         </Grid.RowDefinitions>
-                        <CheckBox Grid.ColumnSpan="2" Content="Auto exposure" IsChecked="{Binding CameraAutoExposure}" Margin="0,4" />
+                        <CheckBox Grid.ColumnSpan="2" Content="Auto exposure" AutomationProperties.Name="Auto exposure" IsChecked="{Binding CameraAutoExposure}" Margin="0,4" />
                         <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Exposure" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CameraExposure}"
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CameraExposure}" AutomationProperties.Name="Exposure"
                                  IsEnabled="{Binding CameraAutoExposure, Converter={StaticResource InverseBool}}"
                                  ToolTip="{Binding ExposureRange, StringFormat='Driver units, range {0} (DirectShow and Simulator: log2 seconds)'}" />
                         <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Gain" />
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CameraGain}"
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CameraGain}" AutomationProperties.Name="Gain"
                                  ToolTip="{Binding GainRange, StringFormat='Range {0}'}" />
                         <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal">
                             <Button Content="Apply" Command="{Binding ApplyCameraCommand}" MinWidth="70" />

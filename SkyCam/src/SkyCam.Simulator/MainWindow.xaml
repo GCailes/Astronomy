@@ -4,9 +4,192 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SkyCam.Simulator"
+        xmlns:vm="clr-namespace:SkyCam.Simulator.ViewModels"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        d:DataContext="{d:DesignInstance Type=vm:SimulatorViewModel}"
+        Title="SkyCam Simulator" Height="820" Width="1360" MinWidth="1000" MinHeight="600">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <local:InverseBooleanConverter x:Key="InverseBool" />
+        <local:EnumToBooleanConverter x:Key="EnumToBool" />
+        <local:PauseLabelConverter x:Key="PauseLabel" />
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="6" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Label">
+            <Setter Property="Margin" Value="0,4,8,4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="Margin" Value="0,2,6,2" />
+        </Style>
+    </Window.Resources>
 
-    </Grid>
+    <DockPanel>
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Status}" />
+            </StatusBarItem>
+            <Separator />
+            <StatusBarItem>
+                <TextBlock Text="{Binding LinkStatus}" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <ScrollViewer DockPanel.Dock="Left" Width="340" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="10">
+                <GroupBox Header="Mode">
+                    <StackPanel IsEnabled="{Binding CanEditSetup}">
+                        <RadioButton GroupName="Mode" Margin="0,2" Content="Manual: plain sky, inject by hand"
+                                     IsChecked="{Binding Mode, Converter={StaticResource EnumToBool}, ConverterParameter=Manual}" />
+                        <RadioButton GroupName="Mode" Margin="0,2" Content="Autonomous: run a scenario"
+                                     IsChecked="{Binding Mode, Converter={StaticResource EnumToBool}, ConverterParameter=Autonomous}" />
+                        <RadioButton GroupName="Mode" Margin="0,2" Content="Mixed: scenario plus manual injections"
+                                     IsChecked="{Binding Mode, Converter={StaticResource EnumToBool}, ConverterParameter=Mixed}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Setup">
+                    <Grid IsEnabled="{Binding CanEditSetup}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Label}" Text="Scenario" />
+                        <DockPanel Grid.Column="1" IsEnabled="{Binding NeedsScenario}">
+                            <Button DockPanel.Dock="Right" Content="Load…" Command="{Binding BrowseScenarioCommand}" Margin="4,2,0,2" />
+                            <TextBlock Text="{Binding ScenarioName}" ToolTip="{Binding ScenarioPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Seed" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Seed}" ToolTip="Same seed, same sky, same events" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Start (UTC)" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding StartTimeText}"
+                                 IsEnabled="{Binding NeedsScenario, Converter={StaticResource InverseBool}}"
+                                 ToolTip="yyyy-MM-dd HH:mm. Manual mode only; scenarios bring their own times." />
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Speed (×)" />
+                        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Speeds}" IsEditable="True" Text="{Binding Speed}"
+                                  IsEnabled="True" ToolTip="1 = real time; 0 = as fast as possible. Can be changed while running." />
+                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding Channel, StringFormat='Link channel: {0}'}" Foreground="Gray" Margin="0,4,0,0" />
+                    </Grid>
+                </GroupBox>
+
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Content="Start" Command="{Binding StartCommand}" MinWidth="70" />
+                    <Button Content="Stop" Command="{Binding StopCommand}" MinWidth="70" />
+                    <Button Content="{Binding IsPaused, Converter={StaticResource PauseLabel}}" Command="{Binding PauseResumeCommand}" MinWidth="70" />
+                    <Button Content="Step" Command="{Binding StepCommand}" MinWidth="60" ToolTip="Pause and render one frame" />
+                </WrapPanel>
+
+                <GroupBox Header="Sky and noise" IsEnabled="{Binding ManualControlsEnabled}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="40" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Label}" Text="Sky brightness" />
+                        <Slider Grid.Column="1" Minimum="0.1" Maximum="10" Value="{Binding SkyBrightness}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding SkyBrightness, StringFormat={}{0:0.0}×}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Noise" />
+                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="5" Value="{Binding NoiseMultiplier}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding NoiseMultiplier, StringFormat={}{0:0.0}×}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Inject" IsEnabled="{Binding ManualControlsEnabled}">
+                    <StackPanel>
+                        <CheckBox Content="Place by clicking the preview" IsChecked="{Binding PlaceByClick}" Margin="0,2,0,4" />
+                        <WrapPanel>
+                            <Button Content="Meteor" Command="{Binding InjectCommand}" CommandParameter="meteor" />
+                            <Button Content="Fireball" Command="{Binding InjectCommand}" CommandParameter="fireball" />
+                            <Button Content="Aircraft" Command="{Binding InjectCommand}" CommandParameter="aircraft" />
+                            <Button Content="Satellite" Command="{Binding InjectCommand}" CommandParameter="satellite" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ArmedInjection, StringFormat='Next click places: {0}'}" Foreground="DarkOrange" Margin="0,4,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ArmedInjection}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Now">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Style="{StaticResource Label}" Text="Sky time" />
+                        <TextBlock Grid.Column="1" Text="{Binding SimTime}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Frames" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding FramesRendered}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Frame rate" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RenderFps, StringFormat={}{0:0.0} fps}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Camera" VerticalAlignment="Top" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CameraSettingsText}" TextWrapping="Wrap" Margin="0,4" />
+                        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Link" VerticalAlignment="Top" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding LinkStatus}" TextWrapping="Wrap" Margin="0,4" />
+                    </Grid>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Margin="0,10,10,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="5" />
+                <RowDefinition Height="220" />
+            </Grid.RowDefinitions>
+            <Border Background="Black">
+                <Image x:Name="Preview" Source="{Binding PreviewImage}" Stretch="Uniform"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="LowQuality" Cursor="Cross"
+                       MouseLeftButtonDown="OnPreviewClicked" />
+            </Border>
+            <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
+            <DockPanel Grid.Row="2">
+                <DockPanel DockPanel.Dock="Top" Margin="0,4">
+                    <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearGroundTruthCommand}" Margin="0" />
+                    <TextBlock Text="Ground truth (newest first)" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding GroundTruth}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                          CanUserAddRows="False" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Id" Binding="{Binding Id}" Width="120" />
+                        <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="80" />
+                        <DataGridTextColumn Header="Label" Binding="{Binding Label}" Width="90" />
+                        <DataGridTextColumn Header="Start (UTC)" Binding="{Binding Start}" Width="100" />
+                        <DataGridTextColumn Header="Duration (s)" Binding="{Binding DurationSeconds}" Width="90" />
+                        <DataGridTextColumn Header="Peak mag" Binding="{Binding PeakMagnitude}" Width="80" />
+                        <DataGridTextColumn Header="Speed (°/s)" Binding="{Binding SpeedDegPerSec}" Width="90" />
+                        <DataGridTextColumn Header="Track pts" Binding="{Binding TrackPoints}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
 </Window>

@@ -7,6 +7,9 @@ public sealed class StarField
 {
     private const double BrightestMagnitude = -1.5;
 
+    /// <summary>Upper limit on the relative σ of twinkling (strong scintillation saturates).</summary>
+    private const double MaxScintillation = 0.6;
+
     private readonly double[] _cosDec;
     private readonly double[] _sinDec;
     private readonly double[] _cosRa;
@@ -93,8 +96,11 @@ public sealed class StarField
                 continue;
             }
 
-            var airmass = RenderContext.Airmass(direction);
-            var twinkle = Math.Max(0, 1 + (scintillation * Math.Pow(airmass, 1.75) * random.NextGaussian()));
+            // Stronger towards the horizon, but saturating there; log-normal so it never goes negative and
+            // averages to 1.
+            var airmass = Math.Min(RenderContext.Airmass(direction), 4);
+            var s = Math.Min(MaxScintillation, scintillation * Math.Pow(airmass, 1.75));
+            var twinkle = Math.Exp((s * random.NextGaussian()) - (s * s / 2));
             var electrons = _flux[i] * electronsPerFlux * ctx.Transmission(direction) * twinkle;
             ctx.AddPoint(x, y, sigma, electrons, _colour[i]);
         }

@@ -180,6 +180,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
             await Task.Run(() => source.StartAsync(CancellationToken.None)).ConfigureAwait(true);
 
+            SourceName = source.Name;
             _source = source;
             _consumerCts = new CancellationTokenSource();
             var token = _consumerCts.Token;

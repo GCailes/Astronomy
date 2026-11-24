@@ -75,6 +75,7 @@ public sealed class SimulatorLinkServer : IAsyncDisposable
     /// <summary>Frames not sent because the client was not keeping up with the pipe.</summary>
     public long FramesDropped => Interlocked.Read(ref _framesDropped);
 
+    /// <summary>Starts serving. Throws <see cref="IOException"/> if another Simulator already serves this channel.</summary>
     public void Start()
     {
         if (_acceptLoop is not null)
@@ -82,7 +83,9 @@ public sealed class SimulatorLinkServer : IAsyncDisposable
             throw new InvalidOperationException("The server is already started.");
         }
 
-        _acceptLoop = Task.Run(() => AcceptLoopAsync(_cts.Token));
+        // Create the first pipe instance here, so a clash (another Simulator on this channel) throws to the caller.
+        var first = CreatePipe();
+        _acceptLoop = Task.Run(() => AcceptLoopAsync(first, _cts.Token));
     }
 
     /// <summary>
@@ -148,11 +151,16 @@ public sealed class SimulatorLinkServer : IAsyncDisposable
         _cts.Dispose();
     }
 
-    private async Task AcceptLoopAsync(CancellationToken ct)
+    private NamedPipeServerStream CreatePipe() =>
+        new(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+
+    private async Task AcceptLoopAsync(NamedPipeServerStream first, CancellationToken ct)
     {
+        NamedPipeServerStream? next = first;
         while (!ct.IsCancellationRequested)
         {
-            var pipe = new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            var pipe = next ?? CreatePipe();
+            next = null;
             try
             {
                 await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
