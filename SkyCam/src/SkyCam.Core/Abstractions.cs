@@ -83,4 +83,7 @@ public sealed record DetectionEvent(
 {
     /// <summary>Detector-specific measurements (peak brightness, angular speed, …).</summary>
     public IReadOnlyDictionary<string, double>? Metrics { get; init; }
+
+    /// <summary>Where the object was seen, in image pixels, when the detector measures it. Used for scoring.</summary>
+    public IReadOnlyList<TrackPoint>? Track { get; init; }
 }
