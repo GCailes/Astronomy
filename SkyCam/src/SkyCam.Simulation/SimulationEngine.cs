@@ -15,6 +15,11 @@ public interface ICaptureModel
 
     /// <summary>Time from one frame's start to the next.</summary>
     TimeSpan FrameInterval { get; }
+
+    /// <summary>Called before each frame, e.g. to run auto-exposure against the current sky.</summary>
+    void BeforeFrame(SimulationEngine engine, DateTimeOffset frameStartUtc)
+    {
+    }
 }
 
 /// <summary>Captures every frame the same way.</summary>
@@ -78,6 +83,18 @@ public sealed class SimulationEngine : IDisposable
         StartUtc = _simTime;
     }
 
+    /// <summary>
+    /// An engine with an <see cref="Camera.EmulatedCamera"/> for <paramref name="profile"/>; the scene's sensor noise comes
+    /// from the profile.
+    /// </summary>
+    public static SimulationEngine WithCamera(SceneOptions scene, Camera.CameraProfile profile, DateTimeOffset startUtc)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(profile);
+        var options = scene with { Sensor = profile.ToSensorOptions(scene.Sensor.NoiseMultiplier) };
+        return new SimulationEngine(new SkyScene(options), new Camera.EmulatedCamera(profile), startUtc);
+    }
+
     public SkyScene Scene { get; }
 
     public ICaptureModel Capture { get; }
@@ -128,10 +145,11 @@ public sealed class SimulationEngine : IDisposable
     {
         lock (_lock)
         {
+            var from = _simTime;
+            Capture.BeforeFrame(this, from);
             var capture = Capture.Current;
             var settings = Capture.Settings;
             var interval = Capture.FrameInterval;
-            var from = _simTime;
             var to = from + interval;
             foreach (var driver in _drivers)
             {
