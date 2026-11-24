@@ -19,5 +19,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/SkyCam.Core/SkyCam.Core.csproj" />
     <ProjectReference Include="../../src/SkyCam.Simulation/SkyCam.Simulation.csproj" />
+    <ProjectReference Include="../../src/SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />
   </ItemGroup>
 </Project>

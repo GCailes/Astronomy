@@ -1,6 +1,7 @@
 using SkyCam.Capture.OpenCv;
 using SkyCam.Core;
 using SkyCam.Core.Sources;
+using SkyCam.Simulation.Link;
 
 namespace SkyCam.App.Services;
 
@@ -13,6 +14,7 @@ public sealed class FrameSourceFactory(TimeProvider time) : IFrameSourceFactory
             new WebcamOptions { DeviceIndex = w.DeviceIndex, Backend = w.Backend, Requested = w.Requested },
             time),
         ReplaySourceRequest r => new ReplaySource(r.Options, time),
+        SimulatorSourceRequest s => new SimulatorLinkSource(new SimulatorLinkSourceOptions { Channel = s.Channel }),
         _ => throw new NotSupportedException($"Unknown source request {request.GetType().Name}."),
     };
 }

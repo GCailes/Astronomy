@@ -9,6 +9,14 @@ using SkyCam.Core.Sources;
 
 namespace SkyCam.App.ViewModels;
 
+/// <summary>Where frames come from.</summary>
+public enum SourceKind
+{
+    Webcam,
+    Replay,
+    Simulator,
+}
+
 /// <summary>
 /// Source picker, start/stop and a throttled live view. Talks to capture only through
 /// <see cref="IFrameSourceFactory"/> / <see cref="IFrameSource"/>.
@@ -25,6 +33,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly SynchronizationContext _ui;
 
     private IFrameSource? _source;
+    private ICameraControl? _control;
     private CancellationTokenSource? _consumerCts;
     private Task? _consumer;
     private int _previewPending;
@@ -44,7 +53,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public IReadOnlyList<double> PreviewRates { get; } = [1, 2, 3, 5];
 
     [ObservableProperty]
-    public partial bool UseWebcam { get; set; } = true;
+    public partial SourceKind Kind { get; set; } = SourceKind.Webcam;
+
+    /// <summary>The Simulator link channel (the Simulator app serves "default" unless told otherwise).</summary>
+    [ObservableProperty]
+    public partial string SimulatorChannel { get; set; } = "default";
 
     [ObservableProperty]
     public partial int DeviceIndex { get; set; }
@@ -106,6 +119,27 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty]
     public partial ImageSource? LiveImage { get; set; }
 
+    /// <summary>True while the running source accepts camera commands (webcam, Simulator).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCameraCommand), nameof(ReadBackCameraCommand))]
+    public partial bool CameraControlAvailable { get; set; }
+
+    [ObservableProperty]
+    public partial bool CameraAutoExposure { get; set; }
+
+    /// <summary>Exposure in the driver's units (DirectShow and the Simulator's webcam profile: log₂ seconds).</summary>
+    [ObservableProperty]
+    public partial double CameraExposure { get; set; } = -5;
+
+    [ObservableProperty]
+    public partial double CameraGain { get; set; }
+
+    [ObservableProperty]
+    public partial string ExposureRange { get; set; } = "-";
+
+    [ObservableProperty]
+    public partial string GainRange { get; set; } = "-";
+
     [RelayCommand]
     private void BrowseReplayFile()
     {
@@ -113,7 +147,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (path is not null)
         {
             ReplayPath = path;
-            UseWebcam = false;
+            Kind = SourceKind.Replay;
         }
     }
 
@@ -124,7 +158,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (path is not null)
         {
             ReplayPath = path;
-            UseWebcam = false;
+            Kind = SourceKind.Replay;
         }
     }
 
@@ -151,6 +185,16 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             var token = _consumerCts.Token;
             _consumer = Task.Run(() => ConsumeAsync(source, token), CancellationToken.None);
             Status = "Running";
+
+            if (source is ICameraControl control && source.Capabilities.SupportsControl)
+            {
+                _control = control;
+                var caps = source.Capabilities;
+                ExposureRange = caps.Exposure is { } e ? $"{e.Min:0.###} … {e.Max:0.###}" : "?";
+                GainRange = caps.Gain is { } g ? $"{g.Min:0.###} … {g.Max:0.###}" : "?";
+                CameraControlAvailable = true;
+                await ReadBackCameraAsync().ConfigureAwait(true);
+            }
         }
         catch (Exception ex)
         {
@@ -176,10 +220,63 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Stops the source. Safe to call more than once: later calls share the first stop.</summary>
     public ValueTask DisposeAsync() => new(_disposeTask ??= StopCoreAsync());
 
+    /// <summary>Sends the exposure / gain fields to the camera and shows what it accepted.</summary>
+    [RelayCommand(CanExecute = nameof(CameraControlAvailable))]
+    public async Task ApplyCameraAsync()
+    {
+        if (_control is not { } control)
+        {
+            return;
+        }
+
+        try
+        {
+            var applied = await control.ApplyAsync(new CameraSettings
+            {
+                AutoExposure = CameraAutoExposure,
+                Exposure = CameraAutoExposure ? null : CameraExposure,
+                Gain = CameraGain,
+            }).ConfigureAwait(true);
+            ShowCameraSettings(applied);
+            Status = $"Camera accepted: {applied}";
+        }
+        catch (Exception ex)
+        {
+            Status = $"Camera command failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CameraControlAvailable))]
+    public async Task ReadBackCameraAsync()
+    {
+        if (_control is not { } control)
+        {
+            return;
+        }
+
+        try
+        {
+            ShowCameraSettings(await control.ReadBackAsync().ConfigureAwait(true));
+        }
+        catch (Exception ex)
+        {
+            Status = $"Camera read-back failed: {ex.Message}";
+        }
+    }
+
+    private void ShowCameraSettings(CameraSettings settings)
+    {
+        CameraAutoExposure = settings.AutoExposure ?? CameraAutoExposure;
+        CameraExposure = settings.Exposure ?? CameraExposure;
+        CameraGain = settings.Gain ?? CameraGain;
+    }
+
     private async Task StopCoreAsync()
     {
         var source = _source;
         _source = null;
+        _control = null;
+        CameraControlAvailable = false;
         if (source is not null)
         {
             await source.StopAsync().ConfigureAwait(true);
@@ -209,7 +306,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private SourceRequest BuildRequest()
     {
-        if (UseWebcam)
+        if (Kind == SourceKind.Simulator)
+        {
+            return new SimulatorSourceRequest(string.IsNullOrWhiteSpace(SimulatorChannel) ? "default" : SimulatorChannel.Trim());
+        }
+
+        if (Kind == SourceKind.Webcam)
         {
             return new WebcamSourceRequest(
                 DeviceIndex,
@@ -359,7 +461,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (!string.IsNullOrWhiteSpace(options.Replay))
         {
             ReplayPath = Path.GetFullPath(options.Replay);
-            UseWebcam = false;
+            Kind = SourceKind.Replay;
         }
 
         if (options.Speed is { } speed)
@@ -370,12 +472,25 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (options.Device is { } device)
         {
             DeviceIndex = device;
-            UseWebcam = string.IsNullOrWhiteSpace(options.Replay);
+            if (string.IsNullOrWhiteSpace(options.Replay))
+            {
+                Kind = SourceKind.Webcam;
+            }
         }
 
         if (options.Backend is { } backend)
         {
             Backend = backend;
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.Channel))
+        {
+            SimulatorChannel = options.Channel;
+        }
+
+        if (options.Source is { } kind)
+        {
+            Kind = kind;
         }
     }
 }

@@ -12,6 +12,8 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:InverseBooleanConverter x:Key="InverseBool" />
         <local:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
+        <local:EnumToBooleanConverter x:Key="EnumToBool" />
+        <local:EnumToVisibilityConverter x:Key="EnumToVis" />
         <Style TargetType="GroupBox">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="6" />
@@ -44,9 +46,10 @@
             <StackPanel Margin="10">
                 <GroupBox Header="Source">
                     <StackPanel IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
-                        <RadioButton Content="Webcam" IsChecked="{Binding UseWebcam}" Margin="0,2" />
+                        <RadioButton Content="Webcam" GroupName="Source" Margin="0,2"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Webcam}" />
                         <Grid Margin="18,2,0,6"
-                              Visibility="{Binding UseWebcam, Converter={StaticResource BoolToVis}}">
+                              Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=Webcam}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -66,9 +69,10 @@
                             <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding RequestedFourCC}" MaxLength="4" />
                         </Grid>
 
-                        <RadioButton Content="Replay (video file or image folder)" IsChecked="{Binding UseWebcam, Converter={StaticResource InverseBool}}" Margin="0,2" />
+                        <RadioButton Content="Replay (video file or image folder)" GroupName="Source" Margin="0,2"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Replay}" />
                         <Grid Margin="18,2,0,0"
-                              Visibility="{Binding UseWebcam, Converter={StaticResource InverseBoolToVis}}">
+                              Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=Replay}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -97,6 +101,19 @@
                                      ToolTip="Frame spacing for folders whose file names have no timestamps" />
                             <CheckBox Grid.Row="4" Grid.Column="1" Content="Loop" IsChecked="{Binding ReplayLoop}" Margin="0,4" />
                         </Grid>
+
+                        <RadioButton Content="Simulator (SkyCam.Simulator app)" GroupName="Source" Margin="0,2"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Simulator}" />
+                        <Grid Margin="18,2,0,0"
+                              Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=Simulator}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Channel" />
+                            <TextBox Grid.Column="1" Text="{Binding SimulatorChannel}"
+                                     ToolTip="The link channel the Simulator serves (default)" />
+                        </Grid>
                     </StackPanel>
                 </GroupBox>
 
@@ -106,6 +123,31 @@
                 </StackPanel>
 
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+                <GroupBox Header="Camera control"
+                          Visibility="{Binding CameraControlAvailable, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <CheckBox Grid.ColumnSpan="2" Content="Auto exposure" IsChecked="{Binding CameraAutoExposure}" Margin="0,4" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Exposure" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CameraExposure}"
+                                 IsEnabled="{Binding CameraAutoExposure, Converter={StaticResource InverseBool}}"
+                                 ToolTip="{Binding ExposureRange, StringFormat='Driver units, range {0} (DirectShow and Simulator: log2 seconds)'}" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Gain" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CameraGain}"
+                                 ToolTip="{Binding GainRange, StringFormat='Range {0}'}" />
+                        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal">
+                            <Button Content="Apply" Command="{Binding ApplyCameraCommand}" MinWidth="70" />
+                            <Button Content="Read back" Command="{Binding ReadBackCameraCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
 
                 <GroupBox Header="Live">
                     <Grid>

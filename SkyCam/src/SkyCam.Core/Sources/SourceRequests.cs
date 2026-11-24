@@ -13,3 +13,6 @@ public interface IFrameSourceFactory
 {
     IFrameSource Create(SourceRequest request);
 }
+
+/// <summary>Frames from the separate Simulator app, over its link channel.</summary>
+public sealed record SimulatorSourceRequest(string Channel) : SourceRequest;
