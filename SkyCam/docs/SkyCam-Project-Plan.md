@@ -3,9 +3,9 @@
 *Prototype all-sky camera for meteor and aurora capture, with lightning as a side project.*
 *Created 23 November 2026. This is a living document; update it as decisions are made.*
 
-## Status (23 Nov 2026)
+## Status (24 Nov 2026)
 
-**Phases 0 and 1 are done.**
+**Phases 0, 1 and 2 are done.** Phase 2 covers the meteor-first scope; the rest of the scene list is deferred (see below).
 
 - The repo is local only, at `C:\Repos\SkyCam`, with no remote yet.
 - `main` holds the plan commit. `phase0/solution-scaffold` holds the scaffold: `SkyCam.slnx`, .NET SDK 10.0.402, central package management, `TreatWarningsAsErrors`, xUnit tests and a GitHub Actions `build.yml`.
@@ -14,14 +14,41 @@
   - `SkyCam.Capture.OpenCv`: `OpenCvWebcamSource` (DSHOW/MSMF, device index, requested size and FOURCC, own capture thread, settings read-back, fault on disconnect).
   - `SkyCam.App`: generic host + DI, source picker (webcam or replay), Start/Stop, live view throttled to 1–5 fps, fps / dropped / applied settings. Command-line options `--Replay <path> --Speed <x> --Device <n> --Backend DShow|Msmf --AutoStart true`.
   - 37 tests in `SkyCam.Core.Tests` (replay order/sequence/timestamps/paced timing with `FakeTimeProvider`, video replay, sidecar round-trip, folder layout, drop counting).
+- `phase2/simulator` (branched from `phase1/skeleton`) holds Phase 2:
+  - `SkyCam.Simulation` (UI-free). `SkyScene` renders in electrons through an equidistant 170° fisheye: twilight from the Sun's position, a light-pollution dome and airglow, a seeded random star field that turns with sidereal time (scintillation, extinction), and sensor noise (read, shot, dark current, hot pixels, black level, vignetting, optional JPEG). Moving objects: meteors (0.1–3 s, rise/peak/flares, colour, short train), fireballs (bloom, fragmentation flares), aircraft (steady lights plus strobe) and satellites (steady, occasional flare). Ground truth is written as JSON lines (id, type, start/end, pixel track, peak magnitude, parameters).
+  - Also in `SkyCam.Simulation`: `SimulationEngine` + `InProcessSimSource` (speed, pause, step, end time). `CameraProfile` (JSON) + `EmulatedCamera` (`ICameraControl`): brightness, noise and motion blur follow exposure and gain, exposure is capped at 1 s, long exposures lower the frame rate, auto-exposure follows the sky, and profile quirks apply. `Scenario` (JSON) + `ScenarioDriver`: a dusk-to-dawn timeline with sky-brightness keyframes, sporadic-rate keyframes, fireballs, showers with a radiant, aircraft and satellites (only while sunlit); the whole night's events come from the seed up front. `HeadlessRunner` and `Scorer`.
+  - The default webcam profile (`src/SkyCam.Simulation/Profiles/webcam-4k-fisheye.json`) is all estimates, listed under `toBeMeasured`, until Phase 3.
+  - Sample scenarios in `scenarios\`: `geminids-2026-suburban.json` (13–14 Dec dusk to dawn; the Geminid peak time is approximate) and `test-burst-10min.json`.
+  - `SkyCam.Simulation.Link`: frames through a named memory-mapped ring of slots (a seqlock per slot), control and metadata as JSON lines over a named pipe; server, client and `SimulatorLinkSource` (`IFrameSource` + `ICameraControl`).
+  - `SkyCam.Simulator` (WPF): preview; manual mode (sky and noise sliders, inject meteor/fireball/aircraft/satellite at random or by clicking the preview), autonomous mode (scenario, seed, speed, play/pause/step) and mixed mode; serves frames over the link; live ground-truth list.
+  - `SkyCam.Simulation.Cli` (`skycam-sim`): `run` (headless at full speed: frames, `groundtruth.jsonl`, `run.json`), `score` and `profile`.
+  - `SkyCam.App`: "Simulator" in the source picker (`--Source Simulator --Channel <name>`), and a camera-control panel (auto exposure, exposure, gain, apply, read back) for any controllable source.
+  - Core additions: `TrackPoint`, `DetectionEvent.Track` (for scoring) and `SimulatorSourceRequest`.
+  - 67 tests in `SkyCam.Simulation.Tests` (determinism, meteor along its logged track, noise statistics, projection, camera emulation, scenarios, link round trip, scorer, headless run and replay); 105 tests in total.
 - The build has 0 warnings (Debug and Release) and all tests pass.
-- Verified by running the app: replay of a generated image folder at 1× and 10× (correct fps, 0 dropped, looping timestamps), the laptop webcam on DSHOW (2592 × 1944 at ~9.4 fps; the driver reports no fps/FOURCC), and a clear error for a missing device. Not yet verified: the 4K fisheye camera itself, MSMF on a real device, and a real USB disconnect.
+- Verified by running the app (Phase 1): replay of a generated image folder at 1× and 10× (correct fps, 0 dropped, looping timestamps), the laptop webcam on DSHOW (2592 × 1944 at ~9.4 fps; the driver reports no fps/FOURCC), and a clear error for a missing device. Not yet verified: the 4K fisheye camera itself, MSMF on a real device, and a real USB disconnect.
+- Verified by running the apps (Phase 2):
+  - The Simulator ran the test-burst scenario, and SkyCam.App on "Simulator" showed it live at 1 fps with 0 dropped.
+  - Setting exposure −4 in the App darkened the simulated image and raised the frame rate to ~15 fps (1/16 s exposures).
+  - A random fireball injection appeared in the preview and in the ground-truth list.
+  - `skycam-sim run` rendered the 10-minute scenario (600 frames at 1080p) in 40 s, and SkyCam.App replayed that folder at 10× with the simulated timestamps.
+  - Not yet verified by hand: placing an injection by clicking the preview.
+
+**Deferred from Phase 2** (parts of §6.4 and §6.5 not yet built)
+
+- The Moon (phase, position, glare) and clouds (drifting, moonlit).
+- Aurora, lightning, and the nuisances: insects and birds, dew fogging, headlights.
+- Camera faults: dropped frames, USB disconnect/reconnect, ignored settings, timestamp jitter.
+- The camera's own noise-reduction smear, and a real star catalogue (the field is random).
+- Overlay mode on real footage, a palette of saved injection presets, and per-injection parameter panels.
+- Zero-copy reads on the receiving side of the link: frames are copied out of the ring into the `Frame`'s own `Mat`, and MJPEG bytes are not sent over the link.
+- Measured sensor values: the webcam profile stays estimated until characterisation (Phase 3).
 
 **Next steps**
 
-1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold` and `phase1/skeleton`, and open the PRs.
-2. Phase 3 CameraProbe on the real 4K camera (modes, controls, MJPEG frame sizes), aiming to record nights before the Geminids on 13–14 Dec. A basic MJPEG-at-1-fps recorder (from Phase 5) would make those nights a test corpus.
-3. Phase 2 simulator: scene engine, `InProcessSimSource`, then the Simulator app and link.
+1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold`, `phase1/skeleton` and `phase2/simulator`, and open the PRs.
+2. Phase 3 CameraProbe on the real 4K camera (modes, controls, MJPEG frame sizes), aiming to record nights before the Geminids on 13–14 Dec. A basic MJPEG-at-1-fps recorder (from Phase 5) would make those nights a test corpus. Feed the measurements into the webcam profile.
+3. Phase 4 meteor detection, scored with `skycam-sim score` against simulated nights.
 
 **Phase 1 design notes** (small departures from the §5.2 sketch)
 
@@ -31,6 +58,15 @@
 - `RecordingLayout` uses the *night* date: times before 12:00 local belong to the previous evening's folder, so one dusk-to-dawn session stays in one folder (configurable; 0 gives calendar dates).
 - Sidecars are written next to the product as `<product>.json`, atomically.
 
+**Phase 2 design notes**
+
+- The scene works in electrons and converts to 8-bit output levels with the camera's gain, so exposure and gain change brightness, noise and motion blur physically. A frame's timestamp is the start of its exposure.
+- Randomness comes from a small seeded generator (xoshiro256\*\*) with derived streams, plus OpenCV's `RNG` for per-pixel noise, so the same seed gives identical frames.
+- Scenario events are generated for the whole night when a run starts, so they don't depend on frame rate, exposure or pauses.
+- The link's pipe and memory-mapped file are Windows-only (`[SupportedOSPlatform("windows")]`); its tests need Windows, as CI uses.
+- The Simulator's link camera forwards to the running scenario's emulated camera and remembers what the main app set, so the app keeps control across restarts of the simulation.
+
+
 ---
 
 ## 1. Phases
@@ -39,7 +75,7 @@
 |---|---|---|
 | 0 | **Foundations** ✅ *done 23 Nov 2026* | Repo and solution structure, .NET 10, OpenCvSharp packages, decision on interim MVVM vs. updating the user's WPF framework first (decided: interim CommunityToolkit.Mvvm) |
 | 1 | **Skeleton** ✅ *done 23 Nov 2026* | `SkyCam.Core` abstractions, `ReplaySource`, basic `OpenCvWebcamSource`, main app with source picker and live view, JSON sidecars, `TimeProvider` |
-| 2 | **Simulator** | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
+| 2 | **Simulator** ✅ *done 24 Nov 2026 (meteor-first; Moon, clouds, aurora, lightning, nuisances and camera faults deferred)* | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
 | 3 | **Webcam characterisation** *(parallel with 2)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
 | 4 | **Meteor detection** | Pre-trigger ring buffer, detectors for video and/or streak mode, event clips and composites, tuning against simulator scores, first real nights |
 | 5 | **Recorder & storage** | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary |
@@ -107,16 +143,19 @@ Practical items that are not software, but will decide success:
 ```
 C:\Repos\SkyCam
 ├─ docs\                         ← this document, characterisation results
+├─ scenarios\                    ← simulator scenarios (JSON), also regression tests
 ├─ src\
 │  ├─ SkyCam.Core                ← frames, interfaces, pipeline, detectors, events, storage (no UI)
 │  ├─ SkyCam.Capture.OpenCv      ← real webcam IFrameSource / ICameraControl
 │  ├─ SkyCam.Simulation          ← scene engine, scenarios, camera emulation, ground truth (no UI)
 │  ├─ SkyCam.Simulation.Link     ← shared-memory + named-pipe transport (server & client)
+│  ├─ SkyCam.Simulation.Cli      ← headless runner and scorer (skycam-sim)
 │  ├─ SkyCam.App                 ← main WPF application
 │  ├─ SkyCam.Simulator           ← simulator WPF application
 │  └─ SkyCam.Tools.CameraProbe   ← console tool for webcam characterisation
 └─ tests\
    ├─ SkyCam.Core.Tests
+   ├─ SkyCam.Simulation.Tests    ← scene, camera emulation, scenarios, link, scorer
    └─ SkyCam.Detection.Tests     ← detector tests scored against simulated ground truth
 ```
 
