@@ -69,6 +69,13 @@ public sealed class RecordingLayout
         return folder;
     }
 
+    /// <summary>
+    /// The file name for a continuous-recording frame: <c>frame_yyyyMMdd_HHmmss_fff.jpg</c> in UTC, the format
+    /// <see cref="Sources.ReplaySource"/> reads timestamps from.
+    /// </summary>
+    public static string ContinuousFrameFileName(DateTimeOffset instant, string extension = ".jpg") =>
+        "frame_" + instant.UtcDateTime.ToString("yyyyMMdd_HHmmss_fff", CultureInfo.InvariantCulture) + extension;
+
     public static string FolderName(ProductKind kind) => kind switch
     {
         ProductKind.Events => "events",
