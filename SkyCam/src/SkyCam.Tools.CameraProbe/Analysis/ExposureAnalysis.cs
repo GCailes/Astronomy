@@ -26,36 +26,77 @@ public static class ExposureAnalysis
         var baseInterval = timed.Min(s => s.Timing!.MedianIntervalMs);
 
         // Steps where the exposure, not the mode, sets the frame rate.
-        var limited = timed.Where(s => s.Timing!.MedianIntervalMs > 1.3 * baseInterval).ToList();
-        var limitedFit = limited.Count >= 2
-            ? Fit(limited.Select(s => (s.Requested, Math.Log2(s.Timing!.MedianIntervalMs / 1000))).ToList())
-            : null;
+        var limited = timed.Where(s => s.Timing!.MedianIntervalMs > 1.3 * baseInterval).OrderBy(s => s.Requested).ToList();
 
-        // Plateau: from the lowest value where a further +1 step no longer lengthens the interval by ≥20 %.
+        // Plateau: the run of highest values whose intervals are all within 20 % of the top one (the driver clamps
+        // them); it starts at the lowest value of that run.
         double? plateau = null;
-        var ordered = limited.OrderBy(s => s.Requested).ToList();
-        for (var i = 1; i < ordered.Count; i++)
+        if (limited.Count >= 2)
         {
-            if (ordered[i].Timing!.MedianIntervalMs < 1.2 * ordered[i - 1].Timing!.MedianIntervalMs)
+            var top = limited[^1].Timing!.MedianIntervalMs;
+            var i = limited.Count - 1;
+            while (i > 0 && limited[i - 1].Timing!.MedianIntervalMs * 1.2 > top)
             {
-                plateau = ordered[i - 1].Requested;
-                break;
+                i--;
+            }
+
+            if (i < limited.Count - 1)
+            {
+                plateau = limited[i].Requested;
             }
         }
+
+        // Fit only the run of steps that keep lengthening the interval, ending at the plateau: values above it are
+        // clamped, and the first exposure-limited steps can still be held up by the mode's own frame timing.
+        var doubling = new List<ExposureStep>();
+        var upToPlateau = limited.Where(s => plateau is null || s.Requested <= plateau).ToList();
+        for (var i = upToPlateau.Count - 1; i >= 0; i--)
+        {
+            if (doubling.Count > 0 && doubling[^1].Timing!.MedianIntervalMs < 1.6 * upToPlateau[i].Timing!.MedianIntervalMs)
+            {
+                break;
+            }
+
+            doubling.Add(upToPlateau[i]);
+        }
+
+        var limitedFit = doubling.Count >= 2
+            ? Fit(doubling.Select(s => (s.Requested, Math.Log2(s.Timing!.MedianIntervalMs / 1000))).ToList())
+            : null;
 
         // Brightness: unsaturated steps, mean comfortably above black and below white.
         var lit = steps.Where(s => s.SaturatedFraction < 0.02 && s.Mean is > 8 and < 200).ToList();
         var brightFit = lit.Count >= 3 ? Fit(lit.Select(s => (s.Requested, Math.Log2(s.Mean))).ToList()) : null;
 
-        var accepted = steps.Where(s => Math.Abs(s.ReadBack - s.Requested) < 0.01).ToList();
-        double? maxAccepted = accepted.Count > 0 ? accepted.Max(s => s.Requested) : null;
-        var maxStep = maxAccepted is null ? null : timed.FirstOrDefault(s => s.Requested == maxAccepted);
+        // Read-back is only evidence when it varies; MSMF returns the same stale value for everything.
+        var readBackReliable = steps.Select(s => s.ReadBack).Distinct().Count() > 1;
+        double? maxAccepted = null;
+        if (readBackReliable)
+        {
+            var accepted = steps.Where(s => Math.Abs(s.ReadBack - s.Requested) < 0.01).ToList();
+            maxAccepted = accepted.Count > 0 ? accepted.Max(s => s.Requested) : null;
+        }
+        else
+        {
+            notes.Add("Read-back doesn't follow the requested value, so the accepted range comes from timing only.");
+        }
+
+        var maxValue = maxAccepted ?? plateau;
+        var maxStep = maxValue is null ? null : timed.FirstOrDefault(s => s.Requested == maxValue);
         double? maxSeconds = maxStep?.Timing is { } t ? Math.Round(t.MedianIntervalMs / 1000, 3) : null;
 
         var units = "Unknown";
-        if (limitedFit is { } f && Math.Abs(f.Slope - 1) < 0.15 && Math.Abs(f.Intercept) < 0.4)
+        if (limitedFit is { } f && Math.Abs(f.Slope - 1) < 0.2)
         {
-            units = "Log2Seconds";
+            if (Math.Abs(f.Intercept) < 0.4)
+            {
+                units = "Log2Seconds";
+            }
+            else
+            {
+                units = "Log2SecondsOffset";
+                notes.Add($"Doubles per step like log2 seconds, but value 0 gives {Math.Pow(2, f.Intercept):0.00} s, not 1 s (seconds ≈ 2^(value {f.Intercept:+0.00;-0.00})).");
+            }
         }
         else if (limitedFit is null && brightFit is { } b && Math.Abs(b.Slope - 1) < 0.25)
         {
@@ -65,13 +106,14 @@ public static class ExposureAnalysis
 
         if (limitedFit is { } lf && units == "Unknown")
         {
-            notes.Add($"Frame interval scales as 2^({lf.Slope:0.00}·value {lf.Intercept:+0.00;-0.00}); not plain log2 seconds.");
+            notes.Add($"Frame interval scales as 2^({lf.Slope:0.00}·value {lf.Intercept:+0.00;-0.00}); not log2 seconds.");
         }
 
         if (plateau is not null)
         {
             notes.Add($"Frame interval stops growing above exposure {plateau}.");
         }
+
 
         return new ExposureAnalysisResult
         {
@@ -80,6 +122,7 @@ public static class ExposureAnalysis
             IntervalInterceptLog2Seconds = Round(limitedFit?.Intercept),
             IntervalFitR2 = Round(limitedFit?.R2),
             IntervalLimitedSteps = limited.Count,
+            IntervalFitSteps = doubling.Count,
             BrightnessSlope = Round(brightFit?.Slope),
             BrightnessSteps = lit.Count,
             BaseIntervalMs = Math.Round(baseInterval, 2),

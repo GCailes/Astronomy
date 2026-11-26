@@ -31,6 +31,29 @@ public class ExposureAnalysisTests
         Assert.Equal(0, result.MaxAcceptedValue);
         Assert.Equal(1.0, result.MaxExposureSeconds!.Value, 3);
         Assert.Equal(5, result.IntervalLimitedSteps); // -4 (62.5 ms) to 0
+        Assert.Equal(5, result.IntervalFitSteps);
+    }
+
+    [Fact]
+    public void The_measured_fisheye_is_log2_with_an_offset_and_a_047_second_ceiling()
+    {
+        // Unique-frame intervals measured on the 4K fisheye under MSMF (read-back stuck at -6), 26 Nov 2026.
+        (double V, double Ms, double Mean)[] measured =
+        [
+            (-13, 32.1, 2.7), (-10, 32.3, 3.4), (-7, 32.1, 9.0), (-5, 32.2, 20.7), (-4, 46.1, 35.1), (-3, 48.1, 41.3),
+            (-2, 96.7, 66.4), (-1, 205.0, 104.9), (0, 465.6, 159.6), (1, 469.5, 159.7), (2, 469.8, 160.4),
+        ];
+        var steps = measured.Select(m => Step(m.V, m.Ms, m.Mean) with { ReadBack = -6 }).ToList();
+
+        var result = ExposureAnalysis.Analyse(steps);
+
+        Assert.Equal("Log2SecondsOffset", result.Units);
+        Assert.Equal(0, result.IntervalPlateauFrom);
+        Assert.Null(result.MaxAcceptedValue);
+        Assert.Equal(0.466, result.MaxExposureSeconds!.Value, 3);
+        Assert.InRange(result.IntervalSlope!.Value, 0.9, 1.2);
+        Assert.InRange(result.IntervalInterceptLog2Seconds!.Value, -1.3, -0.9);
+        Assert.Contains(result.Notes, n => n.Contains("Read-back", StringComparison.Ordinal));
     }
 
     [Fact]

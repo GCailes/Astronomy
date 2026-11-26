@@ -7,6 +7,8 @@ public enum ProbeCommand
 {
     Probe,
     List,
+    Reanalyse,
+    Restore,
     Help,
 }
 
@@ -39,6 +41,8 @@ public sealed record ProbeOptions
 
         Usage:
           CameraProbe list
+          CameraProbe reanalyse --out <file.json>   (recompute the analysis and summary from saved data)
+          CameraProbe restore --out <file.json>     (put the driver controls back to the values saved in the file)
           CameraProbe [--device <index|name>] [--backend dshow|msmf|both] [--out <file.json>]
                       [--samples <dir>] [--quick] [--skip-modes] [--skip-controls] [--skip-exposure]
                       [--scene "<description>"]
@@ -60,6 +64,12 @@ public sealed record ProbeOptions
             var a = args[i];
             switch (a.ToLowerInvariant())
             {
+                case "restore":
+                    o = o with { Command = ProbeCommand.Restore };
+                    break;
+                case "reanalyse":
+                    o = o with { Command = ProbeCommand.Reanalyse };
+                    break;
                 case "list":
                 case "--list":
                     o = o with { Command = ProbeCommand.List };

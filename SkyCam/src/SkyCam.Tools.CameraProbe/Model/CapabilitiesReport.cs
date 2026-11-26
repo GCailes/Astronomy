@@ -296,6 +296,9 @@ public sealed record ExposureAnalysisResult
 
     public int IntervalLimitedSteps { get; init; }
 
+    /// <summary>Steps used for the interval fit: the run that keeps doubling, up to the plateau.</summary>
+    public int IntervalFitSteps { get; init; }
+
     public double? BrightnessSlope { get; init; }
 
     public int BrightnessSteps { get; init; }

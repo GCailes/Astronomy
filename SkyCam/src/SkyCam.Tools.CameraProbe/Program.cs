@@ -26,9 +26,43 @@ if (options.Command == ProbeCommand.Help)
     return 0;
 }
 
+if (options.Command == ProbeCommand.Reanalyse)
+{
+    var path = Path.GetFullPath(options.OutPath);
+    var saved = ReportJson.Deserialize(File.ReadAllText(path));
+    saved = saved with
+    {
+        Backends = [.. saved.Backends.Select(b => b.ExposureSweep is { } s
+            ? b with { ExposureSweep = s with { Analysis = SkyCam.Tools.CameraProbe.Analysis.ExposureAnalysis.Analyse(s.Steps) } }
+            : b)],
+    };
+    File.WriteAllText(path, ReportJson.Serialize(saved));
+    File.WriteAllText(Path.ChangeExtension(path, ".md"), SummaryWriter.Write(saved));
+    Console.WriteLine($"Re-analysed {path}");
+    return 0;
+}
+
 Console.WriteLine($"SkyCam CameraProbe - OpenCV {Cv2.GetVersionString()}");
 var dshow = DirectShowDevices.List();
 var msmf = MediaFoundationDevices.List();
+
+if (options.Command == ProbeCommand.Restore)
+{
+    // Puts back the driver settings a probe found, e.g. after another app (SkyCam.App) changed them.
+    var saved = ReportJson.Deserialize(File.ReadAllText(Path.GetFullPath(options.OutPath)));
+    var target = dshow.FirstOrDefault(d => DeviceMap.InstanceKey(d.DevicePath) == DeviceMap.InstanceKey(saved.Device.DevicePath));
+    if (target is null)
+    {
+        Console.Error.WriteLine($"{saved.Device.Name} is not connected.");
+        return 1;
+    }
+
+    var restore = new RestoreGuard(target.Index, saved.DriverControls);
+    restore.Restore();
+    var diffs = restore.Verify();
+    Console.WriteLine(diffs.Count == 0 ? "Driver settings now match the file." : $"Still different: {string.Join("; ", diffs)}");
+    return diffs.Count == 0 && restore.Failures.Count == 0 ? 0 : 1;
+}
 
 if (options.Command == ProbeCommand.List)
 {

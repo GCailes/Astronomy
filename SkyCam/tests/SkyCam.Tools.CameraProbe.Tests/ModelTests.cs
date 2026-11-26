@@ -146,6 +146,8 @@ public class ProbeOptionsTests
     [Theory]
     [InlineData("list", ProbeCommand.List)]
     [InlineData("--help", ProbeCommand.Help)]
+    [InlineData("reanalyse", ProbeCommand.Reanalyse)]
+    [InlineData("restore", ProbeCommand.Restore)]
     public void Commands(string arg, ProbeCommand expected) => Assert.Equal(expected, ProbeOptions.Parse([arg]).Command);
 
     [Theory]
