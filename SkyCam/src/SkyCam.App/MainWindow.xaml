@@ -69,6 +69,26 @@
                             <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding RequestedFourCC}" MaxLength="4" />
                         </Grid>
 
+                        <RadioButton Content="FlashCap (MJPEG passthrough)" GroupName="Source" Margin="0,2"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=FlashCap}" />
+                        <Grid Margin="18,2,0,6"
+                              Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=FlashCap}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Device" />
+                            <TextBox Grid.Column="1" Text="{Binding FlashCapDevice}"
+                                     ToolTip="Device name (exact, else contained) or a DirectShow index" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Width" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RequestedWidth}" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Height" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedHeight}" />
+                        </Grid>
+
                         <RadioButton Content="Replay (video file or image folder)" GroupName="Source" Margin="0,2"
                                      IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Replay}" />
                         <Grid Margin="18,2,0,0"
@@ -123,6 +143,33 @@
                 </StackPanel>
 
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+                <GroupBox Header="Recording">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <ToggleButton Grid.ColumnSpan="2" Content="● Record" IsChecked="{Binding IsRecording}" Padding="10,3" Margin="0,2,0,4"
+                                      HorizontalAlignment="Left" AutomationProperties.Name="Record"
+                                      ToolTip="Record frames to disk while the source runs (FlashCap: the camera's own JPEG bytes)" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Folder" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RecordRoot}" ToolTip="{Binding RecordRoot}"
+                                 IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
+                        <Button Grid.Row="2" Grid.Column="1" Content="Browse…" HorizontalAlignment="Left" Command="{Binding BrowseRecordRootCommand}"
+                                IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Target fps" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RecordFps}" ToolTip="Frames per second to keep; 0 = every frame (decimating leaves gaps between frames)"
+                                 IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
+                        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Min free GB" />
+                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding RecordMinFreeGb}" ToolTip="Recording stops when the disk has less free than this"
+                                 IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
+                        <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding RecordStatus}" TextWrapping="Wrap" Margin="0,4" />
+                    </Grid>
+                </GroupBox>
 
                 <GroupBox Header="Camera control"
                           Visibility="{Binding CameraControlAvailable, Converter={StaticResource BoolToVis}}">

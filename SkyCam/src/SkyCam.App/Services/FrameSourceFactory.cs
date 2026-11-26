@@ -1,3 +1,4 @@
+using SkyCam.Capture.FlashCap;
 using SkyCam.Capture.OpenCv;
 using SkyCam.Core;
 using SkyCam.Core.Sources;
@@ -12,6 +13,16 @@ public sealed class FrameSourceFactory(TimeProvider time) : IFrameSourceFactory
     {
         WebcamSourceRequest w => new OpenCvWebcamSource(
             new WebcamOptions { DeviceIndex = w.DeviceIndex, Backend = w.Backend, Requested = w.Requested },
+            time),
+        FlashCapSourceRequest f => new FlashCapWebcamSource(
+            new FlashCapOptions
+            {
+                DeviceName = f.DeviceName,
+                DeviceIndex = f.DeviceIndex,
+                Width = f.Width,
+                Height = f.Height,
+                FramesPerSecond = f.FramesPerSecond,
+            },
             time),
         ReplaySourceRequest r => new ReplaySource(r.Options, time),
         SimulatorSourceRequest s => new SimulatorLinkSource(new SimulatorLinkSourceOptions { Channel = s.Channel }),

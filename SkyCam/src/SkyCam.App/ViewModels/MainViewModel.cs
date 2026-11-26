@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkyCam.App.Services;
 using SkyCam.Core;
+using SkyCam.Core.Recording;
 using SkyCam.Core.Sources;
+using SkyCam.Core.Storage;
 
 namespace SkyCam.App.ViewModels;
 
@@ -13,6 +15,9 @@ namespace SkyCam.App.ViewModels;
 public enum SourceKind
 {
     Webcam,
+
+    /// <summary>A webcam through FlashCap, recording the camera's own MJPEG bytes (passthrough).</summary>
+    FlashCap,
     Replay,
     Simulator,
 }
@@ -38,6 +43,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private Task? _consumer;
     private int _previewPending;
     private Task? _disposeTask;
+    private volatile ContinuousRecorder? _recorder;
+    private Task _recorderTransition = Task.CompletedTask;
 
     public MainViewModel(IFrameSourceFactory factory, IFileDialogService dialogs, IFramePreviewRenderer preview, TimeProvider time)
     {
@@ -73,6 +80,28 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     [ObservableProperty]
     public partial string RequestedFourCC { get; set; } = "MJPG";
+
+    /// <summary>FlashCap device: a name (exact, else contained) or, if it is a number, a DirectShow index.</summary>
+    [ObservableProperty]
+    public partial string FlashCapDevice { get; set; } = "HD USB CAMERA";
+
+    /// <summary>Record frames to disk while the source runs.</summary>
+    [ObservableProperty]
+    public partial bool IsRecording { get; set; }
+
+    [ObservableProperty]
+    public partial string RecordRoot { get; set; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "SkyCam", "recordings");
+
+    /// <summary>Frames per second to record; 0 (the default) records every frame. Decimating leaves gaps.</summary>
+    [ObservableProperty]
+    public partial double RecordFps { get; set; }
+
+    [ObservableProperty]
+    public partial double RecordMinFreeGb { get; set; } = 20;
+
+    [ObservableProperty]
+    public partial string RecordStatus { get; set; } = "Not recording";
 
     [ObservableProperty]
     public partial string ReplayPath { get; set; } = string.Empty;
@@ -162,6 +191,91 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    [RelayCommand]
+    private void BrowseRecordRoot()
+    {
+        var path = _dialogs.PickFolder("Choose the recordings folder");
+        if (path is not null)
+        {
+            RecordRoot = path;
+        }
+    }
+
+    partial void OnIsRecordingChanged(bool value)
+    {
+        if (value)
+        {
+            if (_source is { } source)
+            {
+                _ = ChainRecorderTransition(() => StartRecorderAsync(source));
+            }
+            else
+            {
+                RecordStatus = "Will record when the source starts";
+            }
+        }
+        else
+        {
+            _ = ChainRecorderTransition(StopRecorderAsync);
+        }
+    }
+
+    /// <summary>Runs recorder starts and stops one after another, so quick toggles can't overlap.</summary>
+    private Task ChainRecorderTransition(Func<Task> next)
+    {
+        _recorderTransition = _recorderTransition.ContinueWith(_ => next(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext()).Unwrap();
+        return _recorderTransition;
+    }
+
+    private Task StartRecorderAsync(IFrameSource source)
+    {
+        if (_recorder is not null || !IsRecording)
+        {
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            var recorder = new ContinuousRecorder(
+                new RecorderOptions
+                {
+                    Root = RecordRoot.Trim().Trim('"'),
+                    TargetFps = RecordFps,
+                    MinFreeGb = RecordMinFreeGb,
+                    Source = new SourceInfo(source.Name, Kind.ToString().ToLowerInvariant()),
+                    Software = SoftwareInfo.FromAssembly(typeof(MainViewModel).Assembly),
+                },
+                _time);
+            recorder.Message += (_, e) => _ui.Post(_ => Status = $"Recorder: {e.Message}", null);
+            _recorder = recorder;
+            RecordStatus = $"Recording to {recorder.Layout.GetFolder(ProductKind.Continuous)}";
+        }
+        catch (Exception ex)
+        {
+            IsRecording = false;
+            RecordStatus = $"Could not record: {ex.Message}";
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task StopRecorderAsync()
+    {
+        var recorder = _recorder;
+        _recorder = null;
+        if (recorder is null)
+        {
+            return;
+        }
+
+        await recorder.StopAsync().ConfigureAwait(true);
+        RecordStatus = "Stopped. " + FormatRecorderStats(recorder.Stats);
+    }
+
+    internal static string FormatRecorderStats(RecorderStats s) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"{s.State}: {s.FramesWritten} frames, {s.BytesWritten / 1e6:0.0} MB, {s.AverageFrameBytes / 1e6:0.000} MB/frame, coverage {(s.Coverage is { } c ? $"{c:P0}" : "?")}, gaps {s.Gaps}, free {(s.FreeBytes is { } f ? $"{f / 1e9:0.0} GB" : "?")}, dropped {s.FramesDropped}{(s.WriteErrors > 0 ? $", write errors {s.WriteErrors}" : "")}");
+
     [RelayCommand(CanExecute = nameof(CanStart))]
     public async Task StartAsync()
     {
@@ -182,6 +296,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
             SourceName = source.Name;
             _source = source;
+            if (IsRecording)
+            {
+                await ChainRecorderTransition(() => StartRecorderAsync(source)).ConfigureAwait(true);
+            }
+
             _consumerCts = new CancellationTokenSource();
             var token = _consumerCts.Token;
             _consumer = Task.Run(() => ConsumeAsync(source, token), CancellationToken.None);
@@ -294,6 +413,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         _consumerCts?.Dispose();
+        await ChainRecorderTransition(StopRecorderAsync).ConfigureAwait(true);
         _consumerCts = null;
         _consumer = null;
 
@@ -310,6 +430,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (Kind == SourceKind.Simulator)
         {
             return new SimulatorSourceRequest(string.IsNullOrWhiteSpace(SimulatorChannel) ? "default" : SimulatorChannel.Trim());
+        }
+
+        if (Kind == SourceKind.FlashCap)
+        {
+            var device = FlashCapDevice.Trim();
+            var isIndex = int.TryParse(device, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index);
+            return new FlashCapSourceRequest(
+                isIndex ? null : device,
+                isIndex ? index : null,
+                RequestedWidth > 0 ? RequestedWidth : 3840,
+                RequestedHeight > 0 ? RequestedHeight : 2160);
         }
 
         if (Kind == SourceKind.Webcam)
@@ -358,6 +489,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 using (frame)
                 {
                     frames++;
+                    _recorder?.Offer(frame);
                     var now = _time.GetTimestamp();
                     arrivals.Enqueue(now);
                     while (arrivals.Count > 1 && _time.GetElapsedTime(arrivals.Peek(), now) > FpsWindow)
@@ -444,6 +576,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         var dropped = source.DroppedFrames;
         var settings = applied.ToString();
         var stamp = timestampUtc.ToString("yyyy-MM-dd HH:mm:ss.fff 'UTC'", CultureInfo.InvariantCulture);
+        var recorder = _recorder;
+        var recorderText = recorder is null ? null : FormatRecorderStats(recorder.Stats);
         _ui.Post(
             _ =>
             {
@@ -452,6 +586,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 DroppedFrames = dropped;
                 AppliedSettings = settings;
                 LastFrameTime = stamp;
+                if (recorder is not null)
+                {
+                    RecordStatus = recorderText!;
+                }
             },
             null);
     }
@@ -492,6 +630,31 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (options.Source is { } kind)
         {
             Kind = kind;
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.FlashCapDevice))
+        {
+            FlashCapDevice = options.FlashCapDevice;
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.RecordRoot))
+        {
+            RecordRoot = Path.GetFullPath(options.RecordRoot);
+        }
+
+        if (options.RecordFps is { } recordFps)
+        {
+            RecordFps = recordFps;
+        }
+
+        if (options.MinFreeGb is { } minFree)
+        {
+            RecordMinFreeGb = minFree;
+        }
+
+        if (options.Record)
+        {
+            IsRecording = true;
         }
     }
 }
