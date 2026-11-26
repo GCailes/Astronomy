@@ -5,7 +5,7 @@
 
 ## Status (26 Nov 2026)
 
-**Phases 0, 1 and 2 are done. Phase 3 Step 1 (Enumerate) is done** on the real 4K fisheye; the bench tests, the night sweep and the dark frames are still to do. Phase 2 covers the meteor-first scope; the rest of the scene list is deferred (see below).
+**Phases 0, 1 and 2 are done. Phase 3 Step 1 (Enumerate) is done** on the real 4K fisheye; the bench tests, the night sweep and the dark frames are still to do. **Phase 5 is partial: a basic recorder is done**, so real nights can be recorded before the Geminids. Phase 2 covers the meteor-first scope; the rest of the scene list is deferred (see below).
 
 - The repo is local only, at `C:\Repos\SkyCam`, with no remote yet.
 - `main` holds the plan commit. `phase0/solution-scaffold` holds the scaffold: `SkyCam.slnx`, .NET SDK 10.0.402, central package management, `TreatWarningsAsErrors`, xUnit tests and a GitHub Actions `build.yml`.
@@ -45,6 +45,23 @@
   - The webcam emulation profile now has the measured modes, exposure (`log2Offset` −1.12, `maxSeconds` 0.47), gain range (0–255) and quirks. The sensor noise values are still estimates.
   - SkyCam.App on the fisheye at 3840 × 2160 MJPG: DSHOW gave ~21 fps with 0 dropped over 30 s, and manual exposure and gain from the camera panel take effect and read back. MSMF also gave 0 dropped, but its 30 fps includes repeated frames and its read-back is stale.
   - 150 tests in total (Core 37, Simulation 68, CameraProbe 44, Detection 1), all passing. The build has 0 warnings (Debug and Release).
+- `phase5/basic-recorder` (branched from `phase3/camera-probe`) holds the basic recorder (part of Phase 5):
+  - `SkyCam.Capture.FlashCap`: `FlashCapWebcamSource` (FlashCap 1.13, DirectShow). Picks the device by name or index and the 3840 × 2160 MJPEG mode, and puts the **camera's own JPEG bytes** in `Frame.Encoded`. It reaches 30 fps at 4K (OpenCV, which always decodes, managed ~21). Timestamps come from `TimeProvider`; it uses a bounded channel with drop counting (plus gaps in FlashCap's frame index), and a watchdog faults it when frames stop.
+  - Camera control: FlashCap 1.13 has no public control API, so `DirectShowCameraControl` sets exposure, auto exposure and gain through the driver's `IAMCameraControl` / `IAMVideoProcAmp`. **This works live while FlashCap streams** (verified: exposure 0 → 2.13 fps, −8 → ~28 fps). OpenCV can't open the device while FlashCap has it. Read-back is the driver's own and includes the auto flag; under auto the exposure is reported as unknown. Settings stick: the driver kept them between the recorder, the App and OpenCV. It also takes snapshots and restores.
+  - `Frame.FromEncoded`: frames hold only the JPEG bytes and decode on first access to `Image`, so only the live view (and later detectors) pay for decoding.
+  - `SkyCam.Core.Recording.ContinuousRecorder` (UI-free):
+    - Writes the JPEG bytes unchanged to `<root>\YYYY\YYYY-MM-DD\continuous\frame_yyyyMMdd_HHmmss_fff.jpg` (the night date; UTC names that `ReplaySource` parses), on a background queue that drops and counts frames rather than stalling capture.
+    - **Every frame is kept by default.** A target fps is an option, but decimating leaves gaps: at exposure 0 the camera exposes ~98 % of the time.
+    - Per session it writes a JSON sidecar (camera settings, source, software version, start/stop, frames, bytes min/avg/max, **coverage** = Σ exposure ÷ wall time, and **gaps**, i.e. intervals over 1.5× the expected one), a CSV per frame (time, bytes, exposure, gain, exposure seconds, interval, gap) and a log.
+    - A disk-space guard (minimum free GB) stops recording cleanly. An optional schedule records while the Sun is below −12° (nautical dusk to dawn) for a configured latitude and longitude; the Sun-position code moved to `SkyCam.Core.Astronomy`, and the simulator uses it.
+  - `SkyCam.Recorder` (console, unattended): device, size, exposure, gain, fps, root, min free GB, schedule and lat/long, duration and `--restore-settings`. Ctrl+C or closing the window stops it cleanly, and it reopens the camera if frames stop.
+  - `SkyCam.App`: a "FlashCap (MJPEG passthrough)" source, and a *Recording* panel (Record toggle, folder, target fps, min free GB) with a status line (frames, MB, MB/frame, coverage, gaps, free space, drops). Command line: `--Source FlashCap --Record true --RecordRoot <dir>`.
+  - Measured on the real camera (indoors, desk scene, 2 min each, every frame):
+    - Exposure 0 and gain 200: 2.10–2.15 fps, 302/324/360 KB per frame (min/avg/max), 97.6 % coverage, 0 drops, 0 gaps, under 1 % of one core.
+    - Exposure −5 and gain 100: 30.0 fps, 346/358/365 KB, 43 % coverage, 0 drops, ~7 % of one core.
+    - That is **~2.5 GB/hour and ~35 GB per 14-hour night** at exposure 0 (§9.2). The recorded folder replays in SkyCam.App (2.12 fps, original timestamps, 0 dropped), and the App's own FlashCap source recorded with the toggle (30 fps, 0 dropped).
+    - Afterwards the camera was put back to the exposure −3 and gain 10 that were found at the start. The auto-exposure flag found then wasn't readable through OpenCV, so it was left at manual.
+  - 175 tests in total (Core 62, Simulation 68, CameraProbe 44, Detection 1), all passing; 0 warnings. The new Core tests cover decimation, file naming and the night folder, sidecar and CSV contents, the disk guard, the schedule window, coverage and gaps, the background queue's drops and lazy decoding.
 
 **Deferred from Phase 2** (parts of §6.4 and §6.5 not yet built)
 
@@ -60,8 +77,21 @@
 
 1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold`, `phase1/skeleton`, `phase2/simulator` and `phase3/camera-probe`, and open the PRs.
 2. Phase 3 Step 2 bench tests (`docs/characterisation-results.md`, "Still to do"): dark frames with the lens cap on (black level, read noise, hot pixels, gain dB per unit); controls and field of view with a light on. **Parked (open item, not a blocker):** the dome test (frames with the dome on, off and rotated) and cleaning the dome, because the dome is hard to remove; revisit when the camera is next opened.
-3. A basic recorder (from Phase 5) that captures the camera's own MJPEG (FlashCap or a Media Foundation source reader), giving the real bytes per frame. Aim to record nights before the Geminids on 13–14 Dec; those nights would be a test corpus and the night sweep (§7.3) at once.
+3. **Record real nights** with `SkyCam.Recorder` (see the README, "Recording a night") before the Geminids on 13–14 Dec; those nights are a test corpus and a first night sweep (§7.3) at once. After the first night, check the sidecar's bytes per frame and coverage on real night frames and update §9.2. An 8-hour run is also the long-run stability test (§7.2).
 4. Phase 4 meteor detection, scored with `skycam-sim score` against simulated nights.
+5. The rest of Phase 5: the retention/quota manager (needed before the 1 TB SSD fills, ~20 winter nights; §9.6), the nightly summary, and cloud-aware recording (backlog, below).
+
+**Backlog**
+
+- **Cloud-aware recording** (Phase 5). Detect an overcast sky and cut the saved frame rate.
+  - Possible methods:
+    - star count per frame against the clear-sky baseline from the night sweep
+    - sky background brightness and uniformity (cloud lit by light pollution is brighter and smoother)
+    - frame-to-frame correlation of the cloud texture
+    - optionally an external cloud sensor or a weather feed
+  - Behaviour: when overcast, save e.g. 1 frame per N seconds plus a low-rate keogram/timelapse. Keep the in-memory pre-trigger buffer so a sudden clearing isn't lost, and switch back to every frame within seconds of clearing. Use hysteresis so it doesn't flap.
+  - Lightning (Phase 7) wants the opposite under overcast storm skies, so the lightning detector must be able to override it.
+- `SkyCam.Tools.CameraProbe` and `SkyCam.Capture.FlashCap` each have their own copy of the DirectShow control interop. Merge them when the probe next changes.
 
 **Phase 1 design notes** (small departures from the §5.2 sketch)
 
@@ -91,7 +121,7 @@
 | 2 | **Simulator** ✅ *done 24 Nov 2026 (meteor-first; Moon, clouds, aurora, lightning, nuisances and camera faults deferred)* | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
 | 3 | **Webcam characterisation** *(Step 1 Enumerate done 26 Nov 2026; bench tests, night sweep and dark frames to do)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
 | 4 | **Meteor detection** | Pre-trigger ring buffer, detectors for video and/or streak mode, event clips and composites, tuning against simulator scores, first real nights |
-| 5 | **Recorder & storage** | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary |
+| 5 | **Recorder & storage** *(partial, 26 Nov 2026: basic recorder done — FlashCap MJPEG passthrough, every-frame continuous recording, session sidecar/CSV, disk guard, dusk–dawn schedule, App toggle and headless `SkyCam.Recorder`. Still to do: retention/quota manager, nightly summary, cloud-aware recording)* | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary, **cloud-aware recording** (backlog: cut the saved frame rate under overcast skies; see Status) |
 | 6 | **Aurora mode** | Stacking, keogram, timelapse, green/red index trigger, optional Kp feed |
 | 7 | **Lightning** *(side project)* | Brightness-step detector, lightning preset, daytime storm testing |
 | 8 | **Later** | Fisheye calibration and astrometry, migration to the user's WPF framework, camera upgrade (new emulation profile first), web/remote viewing |
@@ -164,7 +194,9 @@ C:\Repos\SkyCam
 ├─ scenarios\                    ← simulator scenarios (JSON), also regression tests
 ├─ src\
 │  ├─ SkyCam.Core                ← frames, interfaces, pipeline, detectors, events, storage (no UI)
-│  ├─ SkyCam.Capture.OpenCv      ← real webcam IFrameSource / ICameraControl
+│  ├─ SkyCam.Capture.OpenCv      ← real webcam IFrameSource / ICameraControl (OpenCV, decoded frames)
+│  ├─ SkyCam.Capture.FlashCap    ← webcam via FlashCap: MJPEG passthrough + DirectShow driver controls
+│  ├─ SkyCam.Recorder            ← unattended overnight recorder (console)
 │  ├─ SkyCam.Simulation          ← scene engine, scenarios, camera emulation, ground truth (no UI)
 │  ├─ SkyCam.Simulation.Link     ← shared-memory + named-pipe transport (server & client)
 │  ├─ SkyCam.Simulation.Cli      ← headless runner and scorer (skycam-sim)
@@ -414,7 +446,16 @@ Recording period from nautical dusk to nautical dawn (sun more than 12° below t
 
 ### 9.2 Data rates by recording method
 
-The MJPEG figures assume **~0.8 MB per 4K frame**. This is an estimate: noisy dark frames compress poorly, so **measure it in characterisation §7.2** and replace the figure.
+**Measured (Phase 5 basic recorder, 26 Nov 2026), indoors on a desk scene, camera's own MJPEG via FlashCap:**
+
+| Setting | Frame rate | Bytes per 4K frame (min / avg / max) | Coverage (exposure ÷ time) |
+|---|---:|---:|---:|
+| Exposure 0 (≈0.47 s), gain 200 | 2.10–2.15 fps | 302 / **324** / 360 KB | 97.6 % |
+| Exposure −5 (≈14 ms), gain 100 | 30.0 fps | 346 / 358 / 365 KB | 43 % |
+
+The MJPEG rows below use these: **~0.32 MB per frame**, recording **every frame at the maximum exposure (~2.1 fps)**.
+Dark, noisy night frames may compress differently (noise usually makes JPEGs bigger), so check the first real
+night's sidecar (`averageFrameBytes`) and update this. The earlier planning estimate was 0.8 MB per frame at 1 fps.
 
 | Method | MB/s | GB/hour | **GB per 14 h night** | TB per 30 nights |
 |---|---:|---:|---:|---:|
@@ -422,8 +463,9 @@ The MJPEG figures assume **~0.8 MB per 4K frame**. This is an estimate: noisy da
 | Raw mono 8-bit 4K @ 1 fps | 8.3 | 29.9 | 418 | 12.5 |
 | Raw RGB24 4K @ 30 fps | 746.5 | 2,687 | **37,623** | 1,129 |
 | Raw RGB24 1080p @ 30 fps | 186.6 | 672 | 9,406 | 282 |
-| **MJPEG passthrough 4K @ 1 fps** | 0.8 | 2.9 | **40** | 1.2 |
-| MJPEG passthrough 4K @ 30 fps | 24.0 | 86.4 | 1,210 | 36.3 |
+| **MJPEG passthrough 4K @ ~2.1 fps (every frame at max exposure), measured 0.32 MB/frame** | 0.69 | 2.5 | **35** | 1.0 |
+| MJPEG passthrough 4K @ 1 fps (decimated: leaves ~half of each second unrecorded) | 0.32 | 1.2 | 16 | 0.5 |
+| MJPEG passthrough 4K @ 30 fps, measured 0.36 MB/frame | 10.8 | 38.7 | 542 | 16.3 |
 | H.265 4K @ 1 fps, 4 Mbit/s | 0.5 | 1.8 | 25 | 0.8 |
 | H.265 4K @ 30 fps, 15 Mbit/s | 1.9 | 6.8 | 94 | 2.8 |
 | H.264 4K @ 30 fps, 40 Mbit/s | 5.0 | 18.0 | 252 | 7.6 |
@@ -465,8 +507,9 @@ The in-memory buffer only needs a few seconds. A longer rolling buffer, if wante
 ### 9.6 Conclusions and recommended storage strategy
 
 1. **Never record raw uncompressed video continuously.** At 4K it costs 1.25 TB per night even at 1 fps.
-2. **Store the camera's MJPEG bytes directly (passthrough)** wherever possible. There is no re-encode, no CPU cost and no further quality loss. **Measured (Phase 3): OpenCV does not expose the raw JPEG bytes on this camera under either backend**, so the recorder needs FlashCap (or a Media Foundation source reader).
-3. **Development corpus (the "recorder"):** recording full nights in streak/aurora mode as MJPEG at 1 fps costs **~40 GB per night**. A 2 TB disk holds ~50 winter nights, which is very affordable and the best source of test footage.
+2. **Store the camera's MJPEG bytes directly (passthrough)** wherever possible. There is no re-encode, no CPU cost and no further quality loss. OpenCV does not expose the raw JPEG bytes on this camera under either backend (Phase 3), so the recorder uses **FlashCap**, which does (Phase 5): 4K MJPG at up to 30 fps, under 1 % of one CPU core at ~2 fps and ~7 % at 30 fps.
+3. **Development corpus (the "recorder"):** record full nights as MJPEG passthrough, **every frame at the maximum exposure (~2.1 fps, ~98 % coverage)**, at **~35 GB per 14-hour night** (measured 0.32 MB/frame on a desk scene; night frames may differ). Decimating to 1 fps would halve that but leave about half of each second unrecorded, which loses meteors. A 2 TB disk holds ~55 winter nights.
+   - **On the target machine's 1 TB SSD:** allowing ~150 GB for Windows, apps and updates and keeping the recorder's free-space guard (e.g. 50 GB) plus ~10 % margin, about **700 GB** is usable, so **~20 winter nights** (14 h) before it is full. Long-term running therefore depends on the **retention manager** (item 5), which must delete the oldest unflagged nights automatically.
 4. **Continuous video-mode recording at 4K 30 fps is not viable** (~1.2 TB per night as MJPEG). Options instead:
    - event clips only (≈7 GB per night)
    - RMS-style FF blocks (~65 GB per night)
@@ -487,7 +530,7 @@ The in-memory buffer only needs a few seconds. A longer rolling buffer, if wante
 | Risk / question | How it will be resolved |
 |---|---|
 | Does the webcam honour manual exposure and gain, and in which format/backend? | **Resolved (step 1):** yes, in MJPEG, under both DSHOW and MSMF (MSMF read-back is stale) |
-| What is the actual 4K frame rate and MJPEG frame size at night? | Characterisation steps 2–3; update §9 |
+| What is the actual 4K frame rate and MJPEG frame size at night? | **Partly resolved (Phase 5):** 2.1 fps at exposure 0, 0.32 MB/frame on a desk scene. Confirm on real night frames from the first recorded nights; update §9 |
 | Is the camera sensitive enough to detect anything but the brightest meteors? | Night sweep star counts; first real nights; simulator overlay tests |
 | Is the ≈0.47 s exposure limit (measured; specified 1 s) fatal for aurora? | Stacking tests on an active night; compare against public aurora reports |
 | Will in-camera noise reduction or auto features smear faint, fast objects? | Bench and night tests; disable if possible |

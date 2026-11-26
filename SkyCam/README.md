@@ -11,7 +11,9 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | Project | Purpose |
 |---|---|
 | `src/SkyCam.Core` | Frames, interfaces, pipeline, detectors, events, storage (no UI) |
-| `src/SkyCam.Capture.OpenCv` | Real webcam frame source and camera control |
+| `src/SkyCam.Capture.OpenCv` | Real webcam frame source and camera control (OpenCV; always decodes) |
+| `src/SkyCam.Capture.FlashCap` | Webcam through FlashCap: the camera's own MJPEG bytes (passthrough), driver controls |
+| `src/SkyCam.Recorder` | Unattended overnight recorder (console) |
 | `src/SkyCam.Simulation` | Scene engine, scenarios, camera emulation, ground truth (no UI) |
 | `src/SkyCam.Simulation.Link` | Shared-memory + named-pipe transport between simulator and app |
 | `src/SkyCam.Simulation.Cli` | `skycam-sim`: headless scenario runner and detection scorer |
@@ -33,6 +35,43 @@ dotnet test SkyCam.slnx
 ```
 
 Package versions are managed centrally in `Directory.Packages.props`.
+
+## Recording a night
+
+The recorder saves the camera's own JPEG frames unchanged (FlashCap MJPEG passthrough, no decoding or
+re-encoding) to `<root>\YYYY\YYYY-MM-DD\continuous\frame_yyyyMMdd_HHmmss_fff.jpg` (UTC names; the folder is the
+*night* date, so one dusk-to-dawn session stays in one folder). Each session also writes, in the night's `logs`
+folder, `recording_<id>.json` (settings, source, software, start/stop, frames, bytes, coverage, gaps),
+`recording_<id>.csv` (one line per frame: time, bytes, exposure, gain, interval, gap) and `recording_<id>.log`.
+
+**Unattended (recommended for a night)**, from the repo folder. This records every frame at the longest exposure
+(0 ≈ 0.47 s, ~2.1 fps) and high gain, from nautical dusk to nautical dawn, and stops if free space falls below 50 GB:
+
+```powershell
+dotnet run -c Release --project src\SkyCam.Recorder -- --exposure 0 --gain 200 --schedule on --lat 52.5 --lon -1.5 --root D:\SkyCam\recordings --min-free-gb 50
+```
+
+- Set `--lat` / `--lon` (east positive) to your site. Leave the window open overnight; **Ctrl+C** stops cleanly
+  (closing the window also finishes the files). Outside the schedule it keeps the camera open and waits.
+- If the camera stops delivering frames (e.g. the USB cable is pulled), it reopens it every few seconds.
+- `SkyCam.Recorder --list` shows the cameras; `--help` lists every option (`--device`, `--fps`, `--duration`,
+  `--restore-settings`, …).
+- The driver keeps exposure and gain after the recorder exits. `--restore-settings` puts back what it found.
+- At exposure 0 and gain 200 (desk scene) a frame is ~0.32 MB, ~2.5 GB per hour, **~35 GB per 14-hour night**.
+  Dark, noisy night frames may compress differently, so check the sidecar's `averageFrameBytes` after the first night.
+
+**Every frame is the default, on purpose.** At exposure 0 the camera exposes for ~0.46 s of every ~0.47 s, so
+saving every frame records ~98 % of the time (the sidecar's `coverage`). `--fps 1` would throw away every other
+frame and leave about half of each second unrecorded, which loses meteors. Use `--fps` only when you want a sparse
+time-lapse.
+
+**From the app:** choose **FlashCap (MJPEG passthrough)**, press **● Record** (folder, target fps and minimum free
+space are in the *Recording* panel), then **Start**. The status line shows frames, MB, MB/frame, coverage, gaps,
+free space and drops. Or from the command line:
+`dotnet run --project src/SkyCam.App -- --Source FlashCap --Record true --RecordRoot D:\SkyCam\recordings --AutoStart true`
+
+**Play a recorded night back** with the Replay source (it reads the times from the file names):
+`dotnet run --project src/SkyCam.App -- --Replay D:\SkyCam\recordings\2026\2026-12-13\continuous --Speed 60 --AutoStart true`
 
 ## Using the simulator
 

@@ -120,7 +120,17 @@ The tests ran at 1920×1080 with manual exposure −5 and auto white balance off
 - MSMF with `CONVERT_RGB=0` returns NV12, which is already decoded.
 - MSMF with a FOURCC or `FORMAT=−1` breaks reads.
 
-So the real MJPEG bytes per frame (which drive the storage figures in §9) **are still unknown**. Getting them needs a different capture path: FlashCap (the plan's fallback, §3) or Media Foundation's source reader directly. That belongs with the Phase 5 recorder. A re-encoded JPEG at quality 85 is 250–800 KB at 4K for these indoor scenes, but that isn't the camera's own stream.
+A re-encoded JPEG at quality 85 is 250–800 KB at 4K for these indoor scenes, but that isn't the camera's own stream.
+
+**Update (Phase 5, 26 Nov 2026): passthrough works through FlashCap.** FlashCap 1.13 (DirectShow) lists 3840×2160 MJPG at 30, 25, 20, 15, 10, 5 and 1 fps on this camera, and hands over the camera's own JPEG bytes: valid JPEGs at **30 fps** (no decoding, so faster than OpenCV's ~21). FlashCap has no public control API, but the driver's control interfaces can be used **while FlashCap streams**, and the settings stick. The real bytes per frame (indoors, desk scene, `SkyCam.Recorder`, 2 min each, every frame):
+
+| Setting | Frame rate | Bytes per frame (min / avg / max) | Coverage | CPU |
+|---|---:|---:|---:|---:|
+| Exposure 0, gain 200 | 2.10–2.15 fps | 302 / 324 / 360 KB | 97.6 % | < 1 % of one core |
+| Exposure −5, gain 100 | 30.0 fps | 346 / 358 / 365 KB | 43 % | ~7 % of one core |
+| Auto exposure (first spike) | 30 fps | 312 / 347 / 349 KB | – | – |
+
+Night frames (dark and noisy) may compress differently, so take the figure again from the first recorded night's sidecar.
 
 ### Backend quirks (surprises)
 
@@ -178,8 +188,8 @@ These are still estimates: gain dB per unit, the electrons-per-DN conversion, ze
 
 **Needs new code:**
 
-- Real MJPEG bytes per frame: FlashCap or a Media Foundation source reader (Phase 5 recorder).
-- An 8-hour stability run.
+- ~~Real MJPEG bytes per frame~~ **done** (Phase 5 basic recorder, FlashCap; see "MJPEG passthrough"). Repeat on real night frames.
+- An 8-hour stability run (a recorded night with `SkyCam.Recorder` will do).
 
 **Needs a clear night:**
 
