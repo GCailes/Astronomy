@@ -346,13 +346,17 @@ public static class RecordingIndex
 
     internal static bool Claims(RecordingSession session, DateTimeOffset? timeUtc)
     {
-        if (timeUtc is not { } t || session.FirstFrameUtc is not { } first)
+        // A session that has only just started may not have its first frame in the sidecar yet: use its start time.
+        var start = session.FirstFrameUtc ?? (session.IsOpen ? session.Info!.StartedUtc - TimeSpan.FromSeconds(5) : null);
+        if (timeUtc is not { } t || start is not { } first)
         {
             return false;
         }
 
+        // File names keep whole milliseconds (truncated) while the sidecar keeps ticks, so allow a millisecond.
         // An open session may have frames newer than its sidecar's last-frame time.
-        return t >= first && (session.IsOpen || session.LastFrameUtc is not { } last || t <= last);
+        var slack = TimeSpan.FromMilliseconds(1);
+        return t >= first - slack && (session.IsOpen || session.LastFrameUtc is not { } last || t <= last + slack);
     }
 
     private static RecordingSession FromSidecar(RecordingSessionInfo info, string sidecarPath, DateOnly? night, string nightFolder)

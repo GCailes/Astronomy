@@ -162,6 +162,42 @@ public sealed class RecordingIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task Frame_names_truncated_to_the_millisecond_still_belong_to_their_session()
+    {
+        // The sidecar keeps ticks (20:00:00.0004) but the file name only 20:00:00.000.
+        await RecordingTree.RecordAsync(_root.Path, Evening.AddTicks(4_000), [0, 0.4704, 0.9409]);
+
+        var session = Assert.Single(Assert.Single(RecordingIndex.Scan(_root.Path)).Sessions);
+        Assert.Equal(RecordingSessionKind.Recorded, session.Kind);
+        Assert.Equal(3, RecordingIndex.LoadFrames(session).Count);
+    }
+
+    [Fact]
+    public void A_just_started_session_claims_its_frames_before_the_sidecar_names_the_first_one()
+    {
+        // The recorder writes the first sidecar when the session opens, before any frame is written.
+        var night = RecordingTree.NightFolder(_root.Path, new DateOnly(2026, 12, 14));
+        var logs = Path.Combine(night, "logs");
+        Directory.CreateDirectory(logs);
+        var info = new RecordingSessionInfo
+        {
+            SessionId = "20261214_200000",
+            StartedUtc = Evening,
+            Source = new SourceInfo("cam", "webcam"),
+            Software = new SoftwareInfo("t", "1"),
+            Folders = [Path.Combine(night, "continuous")],
+        };
+        File.WriteAllText(Path.Combine(logs, "recording_20261214_200000.json"), JsonSerializer.Serialize(info, SidecarJson.Options));
+        RecordingTree.WriteFrame(Path.Combine(night, "continuous"), Evening);
+        RecordingTree.WriteFrame(Path.Combine(night, "continuous"), Evening.AddSeconds(0.5));
+
+        var session = Assert.Single(Assert.Single(RecordingIndex.Scan(_root.Path)).Sessions);
+        Assert.True(session.IsOpen);
+        Assert.Null(session.FirstFrameUtc);
+        Assert.Equal(2, RecordingIndex.LoadFrames(session).Count); // no CSV yet: from the folder
+    }
+
+    [Fact]
     public async Task Opens_a_session_from_its_sidecar_csv_or_folder()
     {
         await RecordingTree.RecordAsync(_root.Path, Evening, [0, 0.5, 1.0, 1.5]);
