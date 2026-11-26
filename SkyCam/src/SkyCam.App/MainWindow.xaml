@@ -6,6 +6,7 @@
         xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
         xmlns:theming="clr-namespace:SkyCam.Presentation.Theming;assembly=SkyCam.Presentation"
         xmlns:vm="clr-namespace:SkyCam.App.ViewModels"
+        xmlns:devices="clr-namespace:SkyCam.Core.Devices;assembly=SkyCam.Core"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="SkyCam" Height="760" Width="1280" MinWidth="900" MinHeight="500">
@@ -23,6 +24,20 @@
         <Style TargetType="TextBlock" x:Key="Label">
             <Setter Property="Margin" Value="0,4,8,4" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- A message line that takes no space while its text is empty. -->
+        <Style TargetType="TextBlock" x:Key="HideWhenEmpty">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Help">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,1,0,6" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.SecondaryText}" />
         </Style>
         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Margin" Value="0,2" />
@@ -57,7 +72,7 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- The camera row shared by the OpenCV webcam and FlashCap sources (DataContext: MainViewModel). -->
+        <!-- The camera drop-down with its Refresh button and message (DataContext: MainViewModel). -->
         <DataTemplate x:Key="CameraPickerTemplate" DataType="{x:Type vm:MainViewModel}">
             <StackPanel>
                 <Grid>
@@ -103,52 +118,52 @@
             <StackPanel Margin="10">
                 <GroupBox Header="Source">
                     <StackPanel IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
-                        <RadioButton Content="Webcam" GroupName="Source" Margin="0,2"
-                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Webcam}" />
-                        <Grid Margin="18,2,0,6"
-                              Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=Webcam}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                            </Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource Label}" Text="Camera" VerticalAlignment="Top" Margin="0,5,8,4" />
-                            <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource CameraPickerTemplate}" Focusable="False" />
-                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Backend" />
-                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Backends}" SelectedItem="{Binding Backend}"
-                                      AutomationProperties.Name="Backend"
-                                      ToolTip="OpenCV capture backend. DShow and MSMF can number cameras differently; the camera list shows the index this backend will open." />
-                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Width" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedWidth}" />
-                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Height" />
-                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RequestedHeight}" />
-                            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="FOURCC" />
-                            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding RequestedFourCC}" MaxLength="4" />
-                        </Grid>
+                        <RadioButton Content="Camera" GroupName="Source" Margin="0,2"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Camera}" />
+                        <StackPanel Margin="18,2,0,6"
+                                    Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=Camera}">
+                            <TextBlock Text="Camera" Margin="0,2,0,0" />
+                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CameraPickerTemplate}" Focusable="False" />
 
-                        <RadioButton Content="FlashCap (MJPEG passthrough)" GroupName="Source" Margin="0,2"
-                                     IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=FlashCap}" />
-                        <Grid Margin="18,2,0,6"
-                              Visibility="{Binding Kind, Converter={StaticResource EnumToVis}, ConverterParameter=FlashCap}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                            </Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource Label}" Text="Camera" VerticalAlignment="Top" Margin="0,5,8,4" />
-                            <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource CameraPickerTemplate}" Focusable="False" />
-                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Backend" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="DirectShow (FlashCap)" VerticalAlignment="Center"
-                                       ToolTip="FlashCap always captures through DirectShow, so the index is the DirectShow (OpenCV DSHOW) one" />
-                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Width" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedWidth}" />
-                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Height" />
-                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RequestedHeight}" />
-                        </Grid>
+                            <TextBlock Text="Resolution" Margin="0,6,0,0" />
+                            <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" AutomationProperties.Name="Resolution"
+                                      MaxDropDownHeight="360"
+                                      ToolTip="The sizes and frame rates this camera offers, largest first. MJPEG (the camera's own JPEGs) gives the full frame rate; uncompressed modes are limited by USB and marked slow.">
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                        <Setter Property="ToolTip" Value="{Binding ToolTip}" />
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type devices:CameraModeChoice}">
+                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding ModeMessage}" TextWrapping="Wrap" Margin="0,2" Foreground="{DynamicResource Theme.Warning}"
+                                       Style="{StaticResource HideWhenEmpty}" />
+                            <TextBlock Text="{Binding CaptureMethodNote}" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="11"
+                                       Foreground="{DynamicResource Theme.SecondaryText}" Style="{StaticResource HideWhenEmpty}" />
+
+                            <Expander Header="Advanced" IsExpanded="{Binding IsAdvancedExpanded}" Margin="0,6,0,0"
+                                      AutomationProperties.Name="Advanced camera options"
+                                      ToolTip="How the camera is read. Leave it on Standard unless you are comparing or testing.">
+                                <StackPanel Margin="18,4,0,0">
+                                    <TextBlock Text="Capture method" />
+                                    <ComboBox x:Name="CaptureMethodBox" ItemsSource="{Binding CaptureMethods}" DisplayMemberPath="Title"
+                                              SelectedValuePath="Method" SelectedValue="{Binding CaptureMethod}"
+                                              AutomationProperties.Name="Capture method">
+                                        <ComboBox.ItemContainerStyle>
+                                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                <Setter Property="ToolTip" Value="{Binding ToolTip}" />
+                                            </Style>
+                                        </ComboBox.ItemContainerStyle>
+                                    </ComboBox>
+                                    <TextBlock Text="{Binding SelectedItem.ToolTip, ElementName=CaptureMethodBox}" TextWrapping="Wrap" FontSize="11"
+                                               Margin="0,2,0,0" Foreground="{DynamicResource Theme.SecondaryText}" />
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
 
                         <RadioButton Content="Replay (video file or image folder)" GroupName="Source" Margin="0,2"
                                      IsChecked="{Binding Kind, Converter={StaticResource EnumToBool}, ConverterParameter=Replay}" />
@@ -216,7 +231,7 @@
                         </Grid.RowDefinitions>
                         <ToggleButton Grid.ColumnSpan="2" Content="● Record" IsChecked="{Binding IsRecording}" Padding="10,3" Margin="0,2,0,4"
                                       HorizontalAlignment="Left" AutomationProperties.Name="Record"
-                                      ToolTip="Record frames to disk while the source runs (FlashCap: the camera's own JPEG bytes)" />
+                                      ToolTip="{Binding RecordToolTip}" />
                         <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Folder" />
                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RecordRoot}" ToolTip="{Binding RecordRoot}"
                                  IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
@@ -232,29 +247,43 @@
                     </Grid>
                 </GroupBox>
 
-                <GroupBox Header="Camera control"
+                <GroupBox Header="Camera settings"
                           Visibility="{Binding CameraControlAvailable, Converter={StaticResource BoolToVis}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                        </Grid.RowDefinitions>
-                        <CheckBox Grid.ColumnSpan="2" Content="Auto exposure" AutomationProperties.Name="Auto exposure" IsChecked="{Binding CameraAutoExposure}" Margin="0,4" />
-                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Exposure" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CameraExposure}" AutomationProperties.Name="Exposure"
-                                 IsEnabled="{Binding CameraAutoExposure, Converter={StaticResource InverseBool}}"
-                                 ToolTip="{Binding ExposureRange, StringFormat='Driver units, range {0} (DirectShow and Simulator: log2 seconds)'}" />
-                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Gain" />
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CameraGain}" AutomationProperties.Name="Gain"
-                                 ToolTip="{Binding GainRange, StringFormat='Range {0}'}" />
-                        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal">
-                            <Button Content="Apply" Command="{Binding ApplyCameraCommand}" MinWidth="70" />
-                            <Button Content="Read back" Command="{Binding ReadBackCameraCommand}" />
+                    <StackPanel>
+                        <CheckBox Content="Auto exposure (the camera decides)" AutomationProperties.Name="Auto exposure"
+                                  IsChecked="{Binding CameraAutoExposure}" Margin="0,4"
+                                  ToolTip="On: the camera picks the exposure time itself (fine by day). Off: you choose it below, as you need to at night." />
+
+                        <TextBlock Text="Exposure time" Margin="0,2,0,0" />
+                        <ComboBox ItemsSource="{Binding ExposureSteps}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding CameraExposure}" AutomationProperties.Name="Exposure time" MaxDropDownHeight="360"
+                                  IsEnabled="{Binding CameraAutoExposure, Converter={StaticResource InverseBool}}"
+                                  ToolTip="{Binding ExposureHelp}" />
+                        <TextBlock Style="{StaticResource Help}">
+                            <Run Text="Now:" /> <Run Text="{Binding ExposureSeconds, Mode=OneWay}" />
+                            <LineBreak />
+                            <Run Text="{Binding ExposureHelp, Mode=OneWay}" />
+                        </TextBlock>
+
+                        <TextBlock Text="Gain" Margin="0,2,0,0" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding CameraGain}" AutomationProperties.Name="Gain" ToolTip="{Binding GainHelp}" />
+                            <TextBlock Grid.Column="1" Text="{Binding GainRange}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Theme.SecondaryText}" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Help}" Text="{Binding GainHelp}" />
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Apply" Command="{Binding ApplyCameraCommand}" MinWidth="70"
+                                    ToolTip="Send these settings to the camera (they take effect at once and are stamped on each frame)" />
+                            <Button Content="Read from camera" Command="{Binding ReadBackCameraCommand}"
+                                    ToolTip="Show what the camera is actually using now" />
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
                 </GroupBox>
 
                 <GroupBox Header="Live">

@@ -28,6 +28,12 @@ public sealed record FlashCapOptions
     public int Height { get; init; } = 2160;
 
     /// <summary>
+    /// The pixel format: <c>MJPG</c> (the default) passes the camera's own JPEGs through; an uncompressed format
+    /// such as <c>YUY2</c> is converted to a bitmap by FlashCap (and compressed by the recorder).
+    /// </summary>
+    public string FourCC { get; init; } = "MJPG";
+
+    /// <summary>
     /// The mode's nominal frame rate to pick (nearest). Null picks the fastest. Long exposures lower the real
     /// rate whatever the mode says (exposure 0 ≈ 2.13 fps on the 4K fisheye).
     /// </summary>
@@ -48,8 +54,8 @@ public sealed record FlashCapOptions
     public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(15);
 }
 
-/// <summary>A device FlashCap can open, with its MJPEG modes.</summary>
-public sealed record FlashCapDeviceInfo(int Index, string Name, string DevicePath, IReadOnlyList<CameraMode> JpegModes);
+/// <summary>A device FlashCap can open, with every mode it advertises (MJPEG and uncompressed).</summary>
+public sealed record FlashCapDeviceInfo(int Index, string Name, string DevicePath, IReadOnlyList<CameraMode> Modes);
 
 /// <summary>
 /// A webcam read through FlashCap (DirectShow) in MJPEG mode, delivering the camera's own JPEG bytes unchanged
@@ -121,16 +127,30 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
     /// <summary>Driver controls, for snapshots and restores. Null until started.</summary>
     public DirectShowCameraControl? Control => _control;
 
-    /// <summary>DirectShow devices FlashCap sees, in index order, with their MJPEG modes.</summary>
+    /// <summary>
+    /// DirectShow devices FlashCap sees, in index order, with every mode they advertise (read from the device's
+    /// media types without opening a capture).
+    /// </summary>
     public static IReadOnlyList<FlashCapDeviceInfo> ListDevices() =>
         [.. DirectShowDescriptors().Select((d, i) => new FlashCapDeviceInfo(
             i,
             d.Name,
             d.Identity?.ToString() ?? string.Empty,
             [.. d.Characteristics
-                .Where(c => c.PixelFormat == PixelFormats.JPEG)
-                .Select(c => new CameraMode(c.Width, c.Height, "MJPG", Math.Round((double)c.FramesPerSecond, 3)))
+                .Where(c => c.PixelFormat != PixelFormats.Unknown)
+                .Select(c => new CameraMode(c.Width, c.Height, FourCCOf(c), Math.Round((double)c.FramesPerSecond, 3)))
                 .Distinct()]))];
+
+    /// <summary><c>MJPG</c>, <c>YUY2</c>, <c>NV12</c>, … for a FlashCap media type.</summary>
+    internal static string FourCCOf(VideoCharacteristics c) => c.PixelFormat switch
+    {
+        PixelFormats.JPEG => "MJPG",
+        PixelFormats.YUYV => "YUY2",
+        PixelFormats.UYVY => "UYVY",
+        PixelFormats.NV12 => "NV12",
+        _ when !string.IsNullOrWhiteSpace(c.RawPixelFormat) && c.RawPixelFormat.Length <= 8 => c.RawPixelFormat.Trim().ToUpperInvariant(),
+        var p => p.ToString(),
+    };
 
     /// <summary>The device <paramref name="options"/> selects, or null if none matches.</summary>
     public static FlashCapDeviceInfo? Resolve(FlashCapOptions options)
@@ -255,28 +275,35 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
                 $"No DirectShow camera matches {(_options.DeviceIndex is { } i ? $"index {i}" : $"'{_options.DeviceName}'")}. Devices: "
                 + string.Join("; ", descriptors.Select((d, n) => $"{n}: {d.Name}")));
 
-        var jpeg = descriptor.Characteristics
-            .Where(c => c.PixelFormat == PixelFormats.JPEG && c.Width == _options.Width && c.Height == _options.Height)
-            .ToList();
-        if (jpeg.Count == 0)
+        var fourCC = string.IsNullOrWhiteSpace(_options.FourCC) ? "MJPG" : _options.FourCC.Trim().ToUpperInvariant();
+        var passthrough = Core.Devices.CameraModeList.IsMjpeg(fourCC);
+        if (passthrough)
         {
-            var sizes = descriptor.Characteristics.Where(c => c.PixelFormat == PixelFormats.JPEG)
-                .Select(c => $"{c.Width}x{c.Height}").Distinct();
+            fourCC = "MJPG";
+        }
+
+        var format = descriptor.Characteristics
+            .Where(c => c.PixelFormat != PixelFormats.Unknown && FourCCOf(c) == fourCC)
+            .ToList();
+        var matching = format.Where(c => c.Width == _options.Width && c.Height == _options.Height).ToList();
+        if (matching.Count == 0)
+        {
+            var sizes = format.Select(c => $"{c.Width}x{c.Height}").Distinct();
             throw new NotSupportedException(
-                $"{descriptor.Name} offers no MJPEG mode at {_options.Width}x{_options.Height} through FlashCap. MJPEG sizes: {string.Join(", ", sizes)}.");
+                $"{descriptor.Name} offers no {fourCC} mode at {_options.Width}x{_options.Height} through FlashCap. {fourCC} sizes: {string.Join(", ", sizes)}.");
         }
 
         var characteristics = _options.FramesPerSecond is { } want
-            ? jpeg.OrderBy(c => Math.Abs((double)c.FramesPerSecond - want)).First()
-            : jpeg.OrderByDescending(c => (double)c.FramesPerSecond).First();
+            ? matching.OrderBy(c => Math.Abs((double)c.FramesPerSecond - want)).First()
+            : matching.OrderByDescending(c => (double)c.FramesPerSecond).First();
 
         DevicePath = descriptor.Identity?.ToString();
-        Name = $"{descriptor.Name} (FlashCap MJPEG passthrough)";
+        Name = passthrough ? $"{descriptor.Name} (FlashCap MJPEG passthrough)" : $"{descriptor.Name} (FlashCap {fourCC})";
         _mode = new CameraSettings
         {
             Width = characteristics.Width,
             Height = characteristics.Height,
-            FourCC = "MJPG",
+            FourCC = fourCC,
             FramesPerSecond = Math.Round((double)characteristics.FramesPerSecond, 3),
             Backend = "FlashCap DirectShow",
         };
@@ -300,7 +327,7 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
         }
 
         Capabilities = new CameraCapabilities(
-            [.. jpeg.Select(c => new CameraMode(c.Width, c.Height, "MJPG", Math.Round((double)c.FramesPerSecond, 3))).Distinct()],
+            [.. format.Select(c => new CameraMode(c.Width, c.Height, fourCC, Math.Round((double)c.FramesPerSecond, 3))).Distinct()],
             exposureRange,
             gainRange,
             SupportsControl: _control is not null);
@@ -311,10 +338,11 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
         }
 
         // No token: cancelling inside FlashCap's open could leave the DirectShow graph half-built. The device is
-        // kept in _device either way, so StopAsync closes it.
+        // kept in _device either way, so StopAsync closes it. Uncompressed formats are converted to a BMP image
+        // (which Frame decodes and the recorder compresses); MJPEG stays the camera's own bytes.
         _device = await descriptor.OpenAsync(
             characteristics,
-            TranscodeFormats.DoNotTranscode,
+            passthrough ? TranscodeFormats.DoNotTranscode : TranscodeFormats.Auto,
             isScattering: false,
             maxQueuingFrames: 4,
             OnPixelBuffer,

@@ -5,7 +5,7 @@ namespace SkyCam.App;
 
 /// <summary>
 /// Optional start-up settings, bound from configuration (command line: <c>--Replay &lt;path&gt; --Speed 10 --AutoStart true</c>,
-/// <c>--Source Simulator --AutoStart true</c>, or <c>--Source FlashCap --Record true --RecordRoot D:\SkyCam --AutoStart true</c>; add <c>--Theme NightVision</c> for a theme).
+/// <c>--Source Simulator --AutoStart true</c>, or <c>--Source Camera --Record true --RecordRoot D:\SkyCam --AutoStart true</c>; add <c>--Theme NightVision</c> for a theme).
 /// </summary>
 public sealed class AppOptions
 {
@@ -16,10 +16,19 @@ public sealed class AppOptions
     /// <summary>The camera for this run: a DirectShow index (<c>--Device 1</c>) or a name or part of one (<c>--Device "HD USB CAMERA"</c>).</summary>
     public string? Device { get; set; }
 
+    /// <summary>Older OpenCV backend option: <c>--Backend Msmf</c> picks the OpenCV - Media Foundation capture method, <c>DShow</c> OpenCV - DirectShow.</summary>
     public CaptureBackend? Backend { get; set; }
 
-    /// <summary>Which source to select: Webcam, FlashCap, Replay or Simulator.</summary>
-    public SourceKind? Source { get; set; }
+    /// <summary>Camera, Replay or Simulator. The older Webcam (OpenCV) and FlashCap (Standard) still work; see <see cref="StartupSource.From"/>.</summary>
+    public string? Source { get; set; }
+
+    /// <summary>Standard, OpenCvDirectShow or OpenCvMediaFoundation, for this run.</summary>
+    public CaptureMethod? CaptureMethod { get; set; }
+
+    /// <summary>With <see cref="Height"/>: the camera mode nearest this size, for this run.</summary>
+    public int? Width { get; set; }
+
+    public int? Height { get; set; }
 
     /// <summary>The Simulator link channel (default "default").</summary>
     public string? Channel { get; set; }

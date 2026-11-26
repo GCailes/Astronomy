@@ -509,9 +509,9 @@ public sealed class StopTests
 
     private sealed class NoStore : ICameraSelectionStore
     {
-        public CameraSelection? Load() => null;
+        public CameraPreferences Load() => CameraPreferences.Empty;
 
-        public void Save(CameraSelection selection)
+        public void Save(CameraPreferences preferences)
         {
         }
     }

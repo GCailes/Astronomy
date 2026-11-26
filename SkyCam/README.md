@@ -40,17 +40,27 @@ Package versions are managed centrally in `Directory.Packages.props`.
 
 ## Choosing a camera
 
-In SkyCam, the **Webcam** (OpenCV) and **FlashCap** sources share one *Camera* drop-down. Each entry shows the
-camera's name, what it can do and the index it will be opened with:
+Pick the **Camera** source, then the camera and its **Resolution**. That is all most runs need:
 
-![Camera drop-down in Dark](docs/screenshots/app-camera-picker-dark.png)
+![Camera source in Dark: camera, resolution and the Advanced capture method](docs/screenshots/app-camera-panel-dark.png)
 
-- **Index.** FlashCap always uses DirectShow, so the index is the DirectShow one (the same as OpenCV's DSHOW
-  index). For the Webcam source the entry shows the index for the chosen *Backend*: Media Foundation (MSMF, and
-  *Any*, which tries MSMF first) can number cameras differently, so the list matches each camera in MSMF's list by
-  device path and shows "MSMF index n", or says the index may differ if it couldn't be matched.
+- **Camera.** Each entry shows the camera's name, what it can do (e.g. *4K MJPEG*) and its index.
+- **Resolution** lists what the selected camera itself offers (read from the driver without opening it), largest
+  first, e.g. `3840 × 2160 (4K) · MJPEG · 30 fps`. **MJPEG** means the camera compresses each frame to a JPEG: full
+  frame rate, small files, and recordings keep the camera's own JPEGs. **YUY2** is uncompressed: USB limits it to a
+  few frames per second at large sizes, so modes under 5 fps are left out and those under 15 fps are marked
+  *slow*; recordings are compressed to JPEG by SkyCam. The default is the largest MJPEG mode (4K on the fisheye,
+  720p on the laptop camera), and the choice is remembered for each camera. The frame rate shown is the most the
+  mode allows; a long exposure lowers it (≈2 fps at the longest exposure on the fisheye).
+- **Advanced** (collapsed) holds the **Capture method**. Leave it on **Standard (recommended)**: it reads the
+  camera through FlashCap and saves the camera's own JPEGs, at low CPU and the full frame rate. **OpenCV -
+  DirectShow** and **OpenCV - Media Foundation** are there for comparison and testing: they decode every frame (more
+  CPU; recordings are re-compressed), and Media Foundation takes up to a minute or more to start at 4K and may not
+  read exposure and gain back correctly. DirectShow and Media Foundation can number cameras differently; the
+  camera list shows the index the chosen method opens. Recording works with every method.
 - **Same name twice.** A second camera with the same name is listed as `HD USB CAMERA #2`.
-- **Remembered.** The camera you pick is saved by its device id (USB VID/PID and instance) and name in
+- **Remembered.** The camera you pick (with each camera's resolution and the capture method) is saved by its device
+  id (USB VID/PID and instance) and name in
   `%LOCALAPPDATA%\SkyCam\camera-selection.json`, not by index, and selected again on the next start, even if the
   indexes have changed. If it's missing, the drop-down shows it as **not connected** and Start says so; SkyCam never
   quietly switches to a different camera. Moved to another USB port, it is found again by name.
@@ -60,9 +70,22 @@ camera's name, what it can do and the index it will be opened with:
 - **Command line.** `--Device 1` (an index) or `--Device "HD USB CAMERA"` (a name, `HD USB CAMERA #2`, or part of a
   name such as `--Device usb2.0`) picks the camera for that run without changing the remembered one. A part that
   matches several cameras is an error that lists them. (`--FlashCapDevice` still works as an older spelling.)
+  `--Width 1920 --Height 1080` picks the camera's nearest mode, and `--CaptureMethod OpenCvDirectShow` (or
+  `Standard`, `OpenCvMediaFoundation`) the method, both for that run only. The older `--Source FlashCap` means the
+  camera with Standard capture, and `--Source Webcam` the camera with OpenCV (DirectShow, or Media Foundation with
+  `--Backend Msmf`).
 
-[Night vision](docs/screenshots/app-camera-picker-night-vision.png) ·
-[A remembered camera that isn't connected](docs/screenshots/app-camera-picker-not-connected.png)
+**Camera settings** appear while a camera runs. *Exposure time* lists each of the driver's steps as a time (e.g.
+`1/17 s (step -3)`, up to ≈0.46 s on the fisheye, whose times were measured; other cameras show DirectShow's
+nominal times); longer is brighter but gives fewer frames per second. *Gain* (0–255 on the fisheye) brightens
+without slowing the frame rate, at the cost of noise. **Apply** sends both to the camera; **Read from camera**
+shows what it is using.
+
+![Camera settings in Dark](docs/screenshots/app-camera-settings-dark.png)
+
+Night vision: [the Resolution list](docs/screenshots/app-camera-resolution-night-vision.png) ·
+[camera settings](docs/screenshots/app-camera-settings-night-vision.png) ·
+[a remembered camera that isn't connected](docs/screenshots/app-camera-picker-not-connected.png) (earlier layout)
 
 The same list, with both indexes and the device paths, comes from `SkyCam.Recorder --list-devices` and
 `SkyCam.Tools.CameraProbe list` (which also checks that FlashCap's order matches OpenCV's DSHOW order). On the
@@ -101,10 +124,10 @@ saving every frame records ~98 % of the time (the sidecar's `coverage`). `--fps 
 frame and leave about half of each second unrecorded, which loses meteors. Use `--fps` only when you want a sparse
 time-lapse.
 
-**From the app:** choose **FlashCap (MJPEG passthrough)**, press **● Record** (folder, target fps and minimum free
-space are in the *Recording* panel), then **Start**. The status line shows frames, MB, MB/frame, coverage, gaps,
-free space and drops. Or from the command line:
-`dotnet run --project src/SkyCam.App -- --Source FlashCap --Record true --RecordRoot D:\SkyCam\recordings --AutoStart true`
+**From the app:** choose **Camera** (with the default Standard capture method and an MJPEG resolution), press
+**● Record** (folder, target fps and minimum free space are in the *Recording* panel), then **Start**. The status
+line shows frames, MB, MB/frame, coverage, gaps, free space and drops. Or from the command line:
+`dotnet run --project src/SkyCam.App -- --Source Camera --CaptureMethod Standard --Record true --RecordRoot D:\SkyCam\recordings --AutoStart true`
 
 **Play a recorded night back** with the Replay source (it reads the times from the file names):
 `dotnet run --project src/SkyCam.App -- --Replay D:\SkyCam\recordings\2026\2026-12-13\continuous --Speed 60 --AutoStart true`

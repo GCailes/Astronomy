@@ -10,15 +10,18 @@ namespace SkyCam.Core.Devices;
 /// <param name="Name">The driver's friendly name, e.g. <c>HD USB CAMERA</c>.</param>
 /// <param name="DisplayName">The name made unique: a second camera with the same name gets <c>#2</c>, and so on.</param>
 /// <param name="DevicePath">The DirectShow device path (symbolic link), e.g. <c>\\?\usb#vid_32e4&amp;pid_0317&amp;mi_00#…</c>.</param>
-/// <param name="JpegModes">The MJPEG modes the device advertises (may be empty).</param>
+/// <param name="Modes">Every mode the device advertises, in any pixel format (may be empty).</param>
 public sealed record CameraDevice(
     int Index,
     int? MsmfIndex,
     string Name,
     string DisplayName,
     string? DevicePath,
-    IReadOnlyList<CameraMode> JpegModes)
+    IReadOnlyList<CameraMode> Modes)
 {
+    /// <summary>The MJPEG modes among <see cref="Modes"/>.</summary>
+    public IReadOnlyList<CameraMode> JpegModes => [.. Modes.Where(CameraModeList.IsMjpeg)];
+
     /// <summary>The stable id: the device path without its interface GUID (see <see cref="CameraDeviceCatalog.InstanceKey"/>).</summary>
     public string? Id => CameraDeviceCatalog.InstanceKey(DevicePath);
 
@@ -97,7 +100,7 @@ public sealed record CameraLookup(CameraDevice? Device, string? Error)
 public static class CameraDeviceCatalog
 {
     /// <summary>A raw device as an enumerator reads it, before names are made unique.</summary>
-    public sealed record RawDevice(int Index, string Name, string? DevicePath, IReadOnlyList<CameraMode> JpegModes);
+    public sealed record RawDevice(int Index, string Name, string? DevicePath, IReadOnlyList<CameraMode> Modes);
 
     /// <summary>
     /// Builds the picker list: names are made unique (<c>HD USB CAMERA</c>, <c>HD USB CAMERA #2</c>, … in index
@@ -128,7 +131,7 @@ public static class CameraDeviceCatalog
                 msmfIndex = MatchByPath(d.DevicePath, unique ? name : null, msmfList);
             }
 
-            result.Add(new CameraDevice(d.Index, msmfIndex, name, display, d.DevicePath, d.JpegModes));
+            result.Add(new CameraDevice(d.Index, msmfIndex, name, display, d.DevicePath, d.Modes));
         }
 
         return result;
@@ -379,9 +382,9 @@ public static class CameraDeviceCatalog
             return fresh;
         }
 
-        return [.. fresh.Select(d => d.JpegModes.Count == 0 && d.Id is not null
-            && previous.FirstOrDefault(p => p.Id == d.Id && p.JpegModes.Count > 0) is { } known
-                ? d with { JpegModes = known.JpegModes }
+        return [.. fresh.Select(d => d.Modes.Count == 0 && d.Id is not null
+            && previous.FirstOrDefault(p => p.Id == d.Id && p.Modes.Count > 0) is { } known
+                ? d with { Modes = known.Modes }
                 : d)];
     }
 

@@ -18,12 +18,16 @@ namespace SkyCam.App.ViewModels;
 /// <summary>Where frames come from.</summary>
 public enum SourceKind
 {
-    Webcam,
-
-    /// <summary>A webcam through FlashCap, recording the camera's own MJPEG bytes (passthrough).</summary>
-    FlashCap,
+    /// <summary>A connected camera, read with the chosen <see cref="CaptureMethod"/>.</summary>
+    Camera,
     Replay,
     Simulator,
+}
+
+/// <summary>An entry in the exposure drop-down: the driver step and roughly how long it is.</summary>
+public sealed record ExposureStep(double Value, string Label)
+{
+    public override string ToString() => Label;
 }
 
 /// <summary>Where the run is. Only <see cref="Stopped"/> means the device is released.</summary>
@@ -77,6 +81,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _camerasListed;
     private bool _updatingCameras;
     private string? _startupCameraSpec;
+    private CameraPreferences _preferences;
+    private bool _savingSuppressed;
+    private bool _updatingModes;
+    private string? _modesCameraKey;
+    private (int? Width, int? Height)? _startupSize;
+    private double _exposureOffset;
 
     public MainViewModel(
         IFrameSourceFactory factory,
@@ -95,11 +105,87 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _cameraStore = cameraStore;
         _recorders = recorders;
         _ui = SynchronizationContext.Current ?? new SynchronizationContext();
+        _preferences = cameraStore.Load();
+        if (Enum.TryParse<CaptureMethod>(_preferences.CaptureMethod, ignoreCase: true, out var saved) && Enum.IsDefined(saved))
+        {
+            WithoutSaving(() => CaptureMethod = saved);
+        }
     }
 
-    public IReadOnlyList<CaptureBackend> Backends { get; } = Enum.GetValues<CaptureBackend>();
+    /// <summary>The Capture method drop-down (under Advanced).</summary>
+    public IReadOnlyList<CaptureMethodChoice> CaptureMethods { get; } = CaptureMethodChoice.All;
 
-    /// <summary>The camera drop-down (shared by the OpenCV webcam and FlashCap sources).</summary>
+    /// <summary>How the camera is read; Standard (FlashCap, the camera's own JPEGs) unless changed under Advanced.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RecordToolTip), nameof(CaptureMethodNote))]
+    public partial CaptureMethod CaptureMethod { get; set; } = CaptureMethod.Standard;
+
+    /// <summary>The Advanced expander under the camera (collapsed at start).</summary>
+    [ObservableProperty]
+    public partial bool IsAdvancedExpanded { get; set; }
+
+    /// <summary>Shown under the camera when a non-default method is chosen (so it isn't forgotten inside the collapsed expander).</summary>
+    public string CaptureMethodNote => CaptureMethod == CaptureMethod.Standard
+        ? string.Empty
+        : $"Capture method: {CaptureMethodChoice.For(CaptureMethod).Title} (see Advanced)";
+
+    /// <summary>The Resolution drop-down: the selected camera's modes, largest first.</summary>
+    public ObservableCollection<CameraModeChoice> Modes { get; } = [];
+
+    [ObservableProperty]
+    public partial CameraModeChoice? SelectedMode { get; set; }
+
+    /// <summary>Why the Resolution list is empty; empty when all is well.</summary>
+    [ObservableProperty]
+    public partial string ModeMessage { get; set; } = string.Empty;
+
+    /// <summary>What Record saves with the current source and method.</summary>
+    public string RecordToolTip => Kind != SourceKind.Camera
+        ? "Record frames to disk while the source runs (as JPEG files)."
+        : CaptureMethod == CaptureMethod.Standard
+            ? "Record frames to disk while the camera runs. Standard capture saves the camera's own JPEGs unchanged (MJPEG modes)."
+            : "Record frames to disk while the camera runs. With an OpenCV method each frame is decoded and re-compressed to JPEG (more CPU than Standard).";
+
+    partial void OnCaptureMethodChanged(CaptureMethod value)
+    {
+        ShowCameraIndexes();
+        SavePreferences(_preferences with { CaptureMethod = value == CaptureMethod.Standard ? null : value.ToString() });
+    }
+
+    partial void OnSelectedModeChanged(CameraModeChoice? value)
+    {
+        if (!_updatingModes && value is not null && SelectedCamera?.Device is { } device)
+        {
+            SavePreferences(_preferences.WithMode(CameraModeList.PreferenceKey(device), value.ToMode()));
+        }
+    }
+
+    private void SavePreferences(CameraPreferences preferences)
+    {
+        _preferences = preferences;
+        if (!_savingSuppressed)
+        {
+            _cameraStore.Save(preferences);
+        }
+    }
+
+    /// <summary>Changes made by the command line or on loading apply to this run only.</summary>
+    private void WithoutSaving(Action change)
+    {
+        var before = _preferences;
+        _savingSuppressed = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            _savingSuppressed = false;
+            _preferences = before;
+        }
+    }
+
+    /// <summary>The camera drop-down.</summary>
     public ObservableCollection<CameraChoice> Cameras { get; } = [];
 
     /// <summary>The chosen camera; a "not connected" entry when the remembered camera is missing.</summary>
@@ -119,16 +205,69 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         CameraMessage = value is { IsConnected: false } ? value.ToolTip : string.Empty;
         if (!_updatingCameras && value is { IsConnected: true })
         {
-            _cameraStore.Save(value.Selection);
+            SavePreferences(_preferences with { Selection = value.Selection });
         }
+
+        RefreshModes();
     }
 
-    partial void OnBackendChanged(CaptureBackend value) => ShowCameraIndexes();
+    partial void OnKindChanged(SourceKind value) => OnPropertyChanged(nameof(RecordToolTip));
 
-    partial void OnKindChanged(SourceKind value) => ShowCameraIndexes();
+    /// <summary>The backend whose index the picker shows: Standard (FlashCap) opens by DirectShow index.</summary>
+    private CaptureBackend PickerBackend => CaptureMethodChoice.BackendOf(CaptureMethod);
 
-    /// <summary>The backend whose index the picker shows: FlashCap always opens by DirectShow index.</summary>
-    private CaptureBackend PickerBackend => Kind == SourceKind.Webcam ? Backend : CaptureBackend.DShow;
+    /// <summary>
+    /// Fills the Resolution list for the selected camera: the current choice if this is the same camera, else a
+    /// <c>--Width/--Height</c> wish (nearest mode), else the camera's remembered mode, else its largest MJPEG mode.
+    /// </summary>
+    private void RefreshModes()
+    {
+        var device = SelectedCamera?.Device;
+        var key = device is null ? null : CameraModeList.PreferenceKey(device);
+        var choices = device is null ? [] : CameraModeList.Build(device.Modes);
+
+        CameraModeChoice? pick = null;
+        if (key is not null && key == _modesCameraKey && SelectedMode is { } current)
+        {
+            pick = CameraModeList.Find(choices, current.ToMode());
+        }
+
+        if (pick is null && choices.Count > 0 && _startupSize is { } size)
+        {
+            _startupSize = null;
+            pick = CameraModeList.Nearest(choices, size.Width, size.Height);
+            if (pick is not null && ((size.Width is { } w && w != pick.Width) || (size.Height is { } h && h != pick.Height)))
+            {
+                Status = string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{size.Width?.ToString(CultureInfo.InvariantCulture) ?? "?"} × {size.Height?.ToString(CultureInfo.InvariantCulture) ?? "?"} isn't offered by this camera; using the nearest, {pick.Label}.");
+            }
+        }
+
+        pick ??= key is null ? null : CameraModeList.Find(choices, _preferences.ModeFor(key));
+        pick ??= CameraModeList.Default(choices);
+
+        _updatingModes = true;
+        try
+        {
+            Modes.Clear();
+            foreach (var c in choices)
+            {
+                Modes.Add(c);
+            }
+
+            SelectedMode = pick;
+        }
+        finally
+        {
+            _updatingModes = false;
+        }
+
+        _modesCameraKey = key;
+        ModeMessage = device is not null && choices.Count == 0
+            ? "This camera did not list its resolutions (another app may be using it). Close that app and press Refresh."
+            : string.Empty;
+    }
 
     private void ShowCameraIndexes()
     {
@@ -193,7 +332,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 : new CameraSelection(null, spec, null);
         }
 
-        return SelectedCamera?.Selection ?? (_camerasListed ? null : _cameraStore.Load());
+        return SelectedCamera?.Selection ?? (_camerasListed ? null : _preferences.Selection);
     }
 
     private void ApplyCameraList(CameraSelection? wish)
@@ -248,23 +387,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public IReadOnlyList<double> PreviewRates { get; } = [1, 2, 3, 5];
 
     [ObservableProperty]
-    public partial SourceKind Kind { get; set; } = SourceKind.Webcam;
+    public partial SourceKind Kind { get; set; } = SourceKind.Camera;
 
     /// <summary>The Simulator link channel (the Simulator app serves "default" unless told otherwise).</summary>
     [ObservableProperty]
     public partial string SimulatorChannel { get; set; } = "default";
-
-    [ObservableProperty]
-    public partial CaptureBackend Backend { get; set; } = CaptureBackend.DShow;
-
-    [ObservableProperty]
-    public partial int RequestedWidth { get; set; } = 3840;
-
-    [ObservableProperty]
-    public partial int RequestedHeight { get; set; } = 2160;
-
-    [ObservableProperty]
-    public partial string RequestedFourCC { get; set; } = "MJPG";
 
     /// <summary>Record frames to disk while the source runs.</summary>
     [ObservableProperty]
@@ -343,16 +470,83 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Exposure in the driver's units (DirectShow and the Simulator's webcam profile: log₂ seconds).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExposureSeconds))]
     public partial double CameraExposure { get; set; } = -5;
 
     [ObservableProperty]
     public partial double CameraGain { get; set; }
 
-    [ObservableProperty]
-    public partial string ExposureRange { get; set; } = "-";
+    /// <summary>The exposure drop-down: each driver step with its time, longest first.</summary>
+    public ObservableCollection<ExposureStep> ExposureSteps { get; } = [];
 
+    /// <summary>The current exposure as a time, e.g. <c>≈ 1/30 s</c> (or "set by the camera" on auto).</summary>
+    public string ExposureSeconds => CameraAutoExposure
+        ? "set by the camera"
+        : $"≈ {ExposureConversion.FormatSeconds(ExposureConversion.Seconds(CameraExposure, _exposureOffset))}";
+
+    /// <summary>E.g. <c>Exposure: longer = brighter, fewer frames per second; max ≈ 0.47 s on this camera.</c></summary>
     [ObservableProperty]
-    public partial string GainRange { get; set; } = "-";
+    public partial string ExposureHelp { get; set; } = string.Empty;
+
+    /// <summary>E.g. <c>Gain: 0–255. Higher = brighter but noisier; …</c></summary>
+    [ObservableProperty]
+    public partial string GainHelp { get; set; } = string.Empty;
+
+    /// <summary>E.g. <c>0–255</c>, shown beside the gain box.</summary>
+    [ObservableProperty]
+    public partial string GainRange { get; set; } = string.Empty;
+
+    partial void OnCameraAutoExposureChanged(bool value) => OnPropertyChanged(nameof(ExposureSeconds));
+
+    /// <summary>Fills the exposure list and help texts from the running source's ranges.</summary>
+    private void ShowCameraRanges(CameraCapabilities caps)
+    {
+        // The 4K fisheye (and the Simulator, which models it) has a measured offset; other cameras get DirectShow's nominal one.
+        var measured = Kind == SourceKind.Simulator
+            || ExposureConversion.OffsetFor(SelectedCamera?.Device?.UsbId) != 0;
+        _exposureOffset = measured ? ExposureConversion.WebcamLog2Offset : 0;
+        var range = caps.Exposure ?? new ValueRange(-13, 0, 1);
+        var step = range.Step is > 0 ? range.Step.Value : 1;
+
+        var steps = new List<ExposureStep>();
+        for (var v = range.Max; v >= range.Min - 1e-9 && steps.Count < 64; v -= step)
+        {
+            var value = Math.Round(v, 3);
+            steps.Add(new ExposureStep(
+                value,
+                string.Create(CultureInfo.InvariantCulture, $"{ExposureConversion.FormatSeconds(ExposureConversion.Seconds(value, _exposureOffset))}  (step {value:0.###})")));
+        }
+
+        // Clearing the list makes the drop-down push "no selection" back into CameraExposure, so only rebuild it
+        // when it changes, then show the current value again.
+        if (!steps.SequenceEqual(ExposureSteps))
+        {
+            ExposureSteps.Clear();
+            foreach (var s in steps)
+            {
+                ExposureSteps.Add(s);
+            }
+
+            OnPropertyChanged(nameof(CameraExposure));
+        }
+
+        var max = ExposureConversion.FormatSeconds(ExposureConversion.Seconds(range.Max, _exposureOffset));
+        ExposureHelp = measured
+            ? $"Exposure: longer = brighter, fewer frames per second; max ≈ {max} on this camera. Times are measured; the number in brackets is the driver's own step."
+            : $"Exposure: longer = brighter, fewer frames per second; max ≈ {max} (nominal: this camera's real times may differ). The number in brackets is the driver's own step.";
+        OnPropertyChanged(nameof(ExposureSeconds));
+
+        if (caps.Gain is { } g)
+        {
+            GainRange = string.Create(CultureInfo.InvariantCulture, $"{g.Min:0.###}–{g.Max:0.###}");
+            GainHelp = $"Gain: {GainRange} on this camera. Higher = brighter but noisier; it doesn't slow the frame rate. Prefer a longer exposure first.";
+        }
+        else
+        {
+            GainRange = string.Empty;
+            GainHelp = "Gain: higher = brighter but noisier; it doesn't slow the frame rate.";
+        }
+    }
 
     [RelayCommand]
     private void BrowseReplayFile()
@@ -428,7 +622,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     Root = RecordRoot.Trim().Trim('"'),
                     TargetFps = RecordFps,
                     MinFreeGb = RecordMinFreeGb,
-                    Source = new SourceInfo(source.Name, Kind.ToString().ToLowerInvariant()),
+                    Source = new SourceInfo(source.Name, SourceKindTag),
                     Software = SoftwareInfo.FromAssembly(typeof(MainViewModel).Assembly),
                 });
             recorder.Message += (_, e) => _ui.Post(_ => Status = $"Recorder: {e.Message}", null);
@@ -490,7 +684,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         IFrameSource? source = null;
         try
         {
-            if (Kind is SourceKind.Webcam or SourceKind.FlashCap && !_camerasListed)
+            if (Kind == SourceKind.Camera && !_camerasListed)
             {
                 await RefreshCamerasAsync().ConfigureAwait(true);
             }
@@ -554,9 +748,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if (ReferenceEquals(_source, running) && running is ICameraControl control && running.Capabilities.SupportsControl)
             {
                 _control = control;
-                var caps = running.Capabilities;
-                ExposureRange = caps.Exposure is { } e ? $"{e.Min:0.###} … {e.Max:0.###}" : "?";
-                GainRange = caps.Gain is { } g ? $"{g.Min:0.###} … {g.Max:0.###}" : "?";
+                ShowCameraRanges(running.Capabilities);
                 CameraControlAvailable = true;
                 await ReadBackCameraAsync().ConfigureAwait(true);
             }
@@ -742,6 +934,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
+    /// <summary>The source kind written to recordings: "flashcap" or "webcam" (OpenCV) for a camera, as before, else "replay" / "simulator".</summary>
+    private string SourceKindTag => Kind switch
+    {
+        SourceKind.Camera => CaptureMethod == CaptureMethod.Standard ? "flashcap" : "webcam",
+        _ => Kind.ToString().ToLowerInvariant(),
+    };
+
     private SourceRequest BuildRequest()
     {
         if (Kind == SourceKind.Simulator)
@@ -749,30 +948,34 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return new SimulatorSourceRequest(string.IsNullOrWhiteSpace(SimulatorChannel) ? "default" : SimulatorChannel.Trim());
         }
 
-        if (Kind == SourceKind.FlashCap)
-        {
-            // By device path (strict), so a re-plug that renumbers the cameras can't open the wrong one.
-            var camera = RequireCamera();
-            return new FlashCapSourceRequest(
-                camera.Name,
-                camera.Index,
-                RequestedWidth > 0 ? RequestedWidth : 3840,
-                RequestedHeight > 0 ? RequestedHeight : 2160,
-                DeviceId: camera.DevicePath);
-        }
-
-        if (Kind == SourceKind.Webcam)
+        if (Kind == SourceKind.Camera)
         {
             var camera = RequireCamera();
-            return new WebcamSourceRequest(
-                camera.IndexFor(Backend),
-                Backend,
-                new CameraSettings
+            var mode = SelectedMode;
+            if (CaptureMethod == CaptureMethod.Standard)
+            {
+                if (mode is null)
                 {
-                    Width = RequestedWidth > 0 ? RequestedWidth : null,
-                    Height = RequestedHeight > 0 ? RequestedHeight : null,
-                    FourCC = RequestedFourCC.Trim() is { Length: 4 } f ? f.ToUpperInvariant() : null,
-                },
+                    throw new InvalidOperationException(
+                        $"{camera.DisplayName} did not list any resolutions (another app may be using it). Close that app and press Refresh.");
+                }
+
+                // By device path (strict), so a re-plug that renumbers the cameras can't open the wrong one.
+                return new FlashCapSourceRequest(
+                    camera.Name,
+                    camera.Index,
+                    mode.Width,
+                    mode.Height,
+                    mode.FramesPerSecond,
+                    DeviceId: camera.DevicePath,
+                    FourCC: mode.FourCC);
+            }
+
+            var backend = CaptureMethodChoice.BackendOf(CaptureMethod);
+            return new WebcamSourceRequest(
+                camera.IndexFor(backend),
+                backend,
+                new CameraSettings { Width = mode?.Width, Height = mode?.Height, FourCC = mode?.FourCC },
                 camera.DisplayName);
         }
 
@@ -936,13 +1139,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             _startupCameraSpec = options.Device.Trim();
             if (string.IsNullOrWhiteSpace(options.Replay))
             {
-                Kind = SourceKind.Webcam;
+                Kind = SourceKind.Camera;
             }
-        }
-
-        if (options.Backend is { } backend)
-        {
-            Backend = backend;
         }
 
         if (!string.IsNullOrWhiteSpace(options.Channel))
@@ -950,9 +1148,27 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             SimulatorChannel = options.Channel;
         }
 
-        if (options.Source is { } kind)
+        // --Source Camera|Replay|Simulator, the older Webcam / FlashCap, --CaptureMethod and --Backend: this run only.
+        var startup = StartupSource.From(options.Source, options.CaptureMethod, options.Backend);
+        if (startup.Kind is { } kind)
         {
             Kind = kind;
+        }
+
+        if (startup.Method is { } method)
+        {
+            WithoutSaving(() => CaptureMethod = method);
+        }
+
+        if (startup.Error is { } error)
+        {
+            Status = error;
+        }
+
+        // --Width / --Height: the nearest mode the camera offers, picked when its modes are first listed.
+        if (options.Width is > 0 || options.Height is > 0)
+        {
+            _startupSize = (options.Width is > 0 ? options.Width : null, options.Height is > 0 ? options.Height : null);
         }
 
         if (!string.IsNullOrWhiteSpace(options.FlashCapDevice))

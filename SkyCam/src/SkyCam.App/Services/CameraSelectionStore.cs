@@ -2,18 +2,18 @@ using SkyCam.Core.Devices;
 
 namespace SkyCam.App.Services;
 
-/// <summary>Remembers the chosen camera between runs.</summary>
+/// <summary>Remembers the chosen camera, capture method and each camera's resolution between runs.</summary>
 public interface ICameraSelectionStore
 {
-    CameraSelection? Load();
+    CameraPreferences Load();
 
-    void Save(CameraSelection selection);
+    void Save(CameraPreferences preferences);
 }
 
-/// <summary>Keeps the choice in <see cref="CameraSelectionFile.DefaultPath"/>.</summary>
+/// <summary>Keeps the choices in <see cref="CameraSelectionFile.DefaultPath"/>.</summary>
 public sealed class CameraSelectionStore : ICameraSelectionStore
 {
-    public CameraSelection? Load() => CameraSelectionFile.Load();
+    public CameraPreferences Load() => CameraSelectionFile.LoadPreferences();
 
-    public void Save(CameraSelection selection) => CameraSelectionFile.Save(selection);
+    public void Save(CameraPreferences preferences) => CameraSelectionFile.SavePreferences(preferences);
 }

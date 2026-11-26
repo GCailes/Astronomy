@@ -23,6 +23,7 @@ public sealed class FrameSourceFactory(TimeProvider time) : IFrameSourceFactory
                 Width = f.Width,
                 Height = f.Height,
                 FramesPerSecond = f.FramesPerSecond,
+                FourCC = f.FourCC,
             },
             time),
         ReplaySourceRequest r => new ReplaySource(r.Options, time),

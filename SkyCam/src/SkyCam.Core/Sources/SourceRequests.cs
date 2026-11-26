@@ -18,7 +18,7 @@ public interface IFrameSourceFactory
 public sealed record SimulatorSourceRequest(string Channel) : SourceRequest;
 
 /// <summary>
-/// A webcam through FlashCap in MJPEG mode, delivering the camera's own JPEG bytes (passthrough). The device is
+/// A webcam through FlashCap: in MJPEG mode (the default) it delivers the camera's own JPEG bytes (passthrough). The device is
 /// chosen by device id (strictly) when given, else by DirectShow index, otherwise by name.
 /// </summary>
-public sealed record FlashCapSourceRequest(string? DeviceName, int? DeviceIndex, int Width, int Height, double? FramesPerSecond = null, string? DeviceId = null) : SourceRequest;
+public sealed record FlashCapSourceRequest(string? DeviceName, int? DeviceIndex, int Width, int Height, double? FramesPerSecond = null, string? DeviceId = null, string FourCC = "MJPG") : SourceRequest;
