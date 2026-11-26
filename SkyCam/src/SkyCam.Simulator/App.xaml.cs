@@ -1,5 +1,6 @@
 using System.Windows;
 using SkyCam.Presentation;
+using SkyCam.Presentation.Theming;
 using SkyCam.Simulator.Services;
 using SkyCam.Simulator.ViewModels;
 
@@ -8,7 +9,7 @@ namespace SkyCam.Simulator;
 /// <summary>Composition root: builds the view model and shows the main window.</summary>
 /// <remarks>
 /// Command line: <c>--Scenario &lt;file&gt; --Mode Manual|Autonomous|Mixed --Seed &lt;n&gt; --Speed &lt;x&gt;
-/// --Channel &lt;name&gt; --AutoStart true</c>.
+/// --Channel &lt;name&gt; --AutoStart true --Theme Light|Dark|NightVision</c>.
 /// </remarks>
 public partial class App : Application
 {
@@ -26,6 +27,7 @@ public partial class App : Application
             options = new SimulatorOptions();
         }
 
+        ThemeManager.Instance.Initialize(this, options.Theme);
         var viewModel = new SimulatorViewModel(new WpfFileDialogService(), new FramePreviewRenderer(), TimeProvider.System, options);
         var window = new MainWindow(viewModel, options);
         MainWindow = window;

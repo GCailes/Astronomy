@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using SkyCam.Presentation.Theming;
 using SkyCam.Viewer.ViewModels;
 
 namespace SkyCam.Viewer;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel, ViewerOptions options)
     {
         InitializeComponent();
+        ThemeManager.Instance.Attach(this);
         _viewModel = viewModel;
         _options = options;
         DataContext = viewModel;

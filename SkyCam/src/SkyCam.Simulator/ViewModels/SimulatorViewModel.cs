@@ -48,6 +48,9 @@ public sealed record SimulatorOptions
 
     public bool AutoStart { get; init; }
 
+    /// <summary>Light, Dark or NightVision for this run (the saved choice is used otherwise).</summary>
+    public string? Theme { get; init; }
+
     /// <summary>Parses <c>--Name value</c> pairs (case-insensitive).</summary>
     public static SimulatorOptions Parse(IReadOnlyList<string> args)
     {
@@ -64,6 +67,7 @@ public sealed record SimulatorOptions
                 "SEED" => options with { Seed = ulong.Parse(value, CultureInfo.InvariantCulture) },
                 "SPEED" => options with { Speed = double.Parse(value, CultureInfo.InvariantCulture) },
                 "AUTOSTART" => options with { AutoStart = bool.Parse(value) },
+                "THEME" => options with { Theme = value },
                 _ => options,
             };
         }

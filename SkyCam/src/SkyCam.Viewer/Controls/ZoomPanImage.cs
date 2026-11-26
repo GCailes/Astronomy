@@ -40,9 +40,9 @@ public sealed class ZoomPanImage : ContentControl
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = new Grid { Children = { _image } },
-            Background = Brushes.Black,
             Focusable = false,
         };
+        _scroll.SetResourceReference(BackgroundProperty, "Theme.ImageBackground");
         ((Grid)_scroll.Content).HorizontalAlignment = HorizontalAlignment.Center;
         ((Grid)_scroll.Content).VerticalAlignment = VerticalAlignment.Center;
         Content = _scroll;

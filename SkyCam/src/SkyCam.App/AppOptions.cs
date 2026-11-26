@@ -5,7 +5,7 @@ namespace SkyCam.App;
 
 /// <summary>
 /// Optional start-up settings, bound from configuration (command line: <c>--Replay &lt;path&gt; --Speed 10 --AutoStart true</c>,
-/// <c>--Source Simulator --AutoStart true</c>, or <c>--Source FlashCap --Record true --RecordRoot D:\SkyCam --AutoStart true</c>).
+/// <c>--Source Simulator --AutoStart true</c>, or <c>--Source FlashCap --Record true --RecordRoot D:\SkyCam --AutoStart true</c>; add <c>--Theme NightVision</c> for a theme).
 /// </summary>
 public sealed class AppOptions
 {
@@ -37,6 +37,9 @@ public sealed class AppOptions
 
     /// <summary>Recording stops when free space drops below this (default 20 GB).</summary>
     public double? MinFreeGb { get; set; }
+
+    /// <summary>Light, Dark or NightVision for this run (the saved choice is used otherwise).</summary>
+    public string? Theme { get; set; }
 
     /// <summary>Start the chosen source as soon as the window opens.</summary>
     public bool AutoStart { get; set; }

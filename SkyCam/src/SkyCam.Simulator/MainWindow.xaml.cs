@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using SkyCam.Presentation.Theming;
 using SkyCam.Simulator.ViewModels;
 
 namespace SkyCam.Simulator;
@@ -18,6 +19,7 @@ public partial class MainWindow : Window
     public MainWindow(SimulatorViewModel viewModel, SimulatorOptions options)
     {
         InitializeComponent();
+        ThemeManager.Instance.Attach(this);
         _viewModel = viewModel;
         _options = options;
         DataContext = viewModel;

@@ -7,6 +7,7 @@ using SkyCam.App.Services;
 using SkyCam.App.ViewModels;
 using SkyCam.Core.Sources;
 using SkyCam.Presentation;
+using SkyCam.Presentation.Theming;
 
 namespace SkyCam.App;
 
@@ -22,6 +23,7 @@ public partial class App : Application
         var builder = Host.CreateApplicationBuilder(e.Args);
         var options = new AppOptions();
         builder.Configuration.Bind(options);
+        ThemeManager.Instance.Initialize(this, options.Theme);
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(TimeProvider.System);

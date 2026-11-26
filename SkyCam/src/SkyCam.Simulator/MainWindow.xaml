@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SkyCam.Simulator"
         xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
+        xmlns:theming="clr-namespace:SkyCam.Presentation.Theming;assembly=SkyCam.Presentation"
         xmlns:vm="clr-namespace:SkyCam.Simulator.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SimulatorViewModel}"
@@ -14,7 +15,8 @@
         <pres:InverseBooleanConverter x:Key="InverseBool" />
         <pres:EnumToBooleanConverter x:Key="EnumToBool" />
         <local:PauseLabelConverter x:Key="PauseLabel" />
-        <Style TargetType="GroupBox">
+        <!-- Local tweaks are based on the theme's implicit styles (SkyCam.Presentation/Themes/Controls.xaml). -->
+        <Style TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="6" />
         </Style>
@@ -22,20 +24,25 @@
             <Setter Property="Margin" Value="0,4,8,4" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style TargetType="TextBox">
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Margin" Value="0,2" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-        <Style TargetType="ComboBox">
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
             <Setter Property="Margin" Value="0,2" />
         </Style>
-        <Style TargetType="Button">
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="Margin" Value="0,2,6,2" />
         </Style>
     </Window.Resources>
 
     <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="10,5" Background="{DynamicResource Theme.PanelBackground}"
+                BorderBrush="{DynamicResource Theme.PanelBorder}" BorderThickness="0,0,0,1">
+            <theming:ThemeSelector HorizontalAlignment="Right" />
+        </Border>
+
         <StatusBar DockPanel.Dock="Bottom">
             <StatusBarItem>
                 <TextBlock Text="{Binding Status}" />
@@ -82,7 +89,7 @@
                         <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Speed (×)" />
                         <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Speeds}" IsEditable="True" Text="{Binding Speed}"
                                   IsEnabled="True" ToolTip="1 = real time; 0 = as fast as possible. Can be changed while running." />
-                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding Channel, StringFormat='Link channel: {0}'}" Foreground="Gray" Margin="0,4,0,0" />
+                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding Channel, StringFormat='Link channel: {0}'}" Foreground="{DynamicResource Theme.SecondaryText}" Margin="0,4,0,0" />
                     </Grid>
                 </GroupBox>
 
@@ -121,7 +128,7 @@
                             <Button Content="Aircraft" Command="{Binding InjectCommand}" CommandParameter="aircraft" />
                             <Button Content="Satellite" Command="{Binding InjectCommand}" CommandParameter="satellite" />
                         </WrapPanel>
-                        <TextBlock Text="{Binding ArmedInjection, StringFormat='Next click places: {0}'}" Foreground="DarkOrange" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding ArmedInjection, StringFormat='Next click places: {0}'}" Foreground="{DynamicResource Theme.Warning}" FontWeight="SemiBold" Margin="0,4,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
@@ -165,7 +172,7 @@
                 <RowDefinition Height="5" />
                 <RowDefinition Height="220" />
             </Grid.RowDefinitions>
-            <Border Background="Black">
+            <Border Background="{DynamicResource Theme.ImageBackground}">
                 <Image x:Name="Preview" Source="{Binding PreviewImage}" Stretch="Uniform"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        RenderOptions.BitmapScalingMode="LowQuality" Cursor="Cross"

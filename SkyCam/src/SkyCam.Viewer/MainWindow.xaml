@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
+        xmlns:theming="clr-namespace:SkyCam.Presentation.Theming;assembly=SkyCam.Presentation"
         xmlns:vm="clr-namespace:SkyCam.Viewer.ViewModels"
         xmlns:controls="clr-namespace:SkyCam.Viewer.Controls"
         mc:Ignorable="d"
@@ -12,25 +13,25 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <pres:InverseBooleanConverter x:Key="InverseBool" />
-        <Style TargetType="GroupBox">
+        <Style TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="6" />
         </Style>
-        <Style TargetType="Button">
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="Margin" Value="0,2,6,2" />
             <Setter Property="MinWidth" Value="30" />
         </Style>
-        <Style TargetType="ToggleButton">
+        <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="Margin" Value="0,2,6,2" />
         </Style>
-        <Style TargetType="TextBox">
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Margin" Value="0,2,6,2" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#666" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.SecondaryText}" />
             <Setter Property="Margin" Value="0,2,8,2" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
@@ -42,7 +43,7 @@
 
     <DockPanel>
         <!-- Root, follow and output -->
-        <Border DockPanel.Dock="Top" Padding="8,6" Background="#F3F4F6" BorderBrush="#DDD" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Padding="8,6" Background="{DynamicResource Theme.PanelBackground}" BorderBrush="{DynamicResource Theme.PanelBorder}" BorderThickness="0,0,0,1">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -53,6 +54,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -69,6 +71,7 @@
                 <TextBox Grid.Column="7" AutomationProperties.AutomationId="OutputBox" Text="{Binding Output, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Grid.Column="8" Content="…" Command="{Binding BrowseOutputCommand}" ToolTip="Choose the folder for exports and composites" />
                 <Button Grid.Column="9" Content="Open" Command="{Binding OpenOutputCommand}" ToolTip="Open the output folder in Explorer" />
+                <theming:ThemeSelector Grid.Column="10" Margin="12,0,0,0" VerticalAlignment="Center" />
             </Grid>
         </Border>
 
@@ -77,7 +80,7 @@
                 <TextBlock Text="{Binding Status}" AutomationProperties.AutomationId="StatusText" TextTrimming="CharacterEllipsis" />
             </StatusBarItem>
             <StatusBarItem HorizontalAlignment="Right">
-                <TextBlock Text="{Binding FollowStatus}" AutomationProperties.AutomationId="FollowStatusText" Foreground="#B00020" />
+                <TextBlock Text="{Binding FollowStatus}" AutomationProperties.AutomationId="FollowStatusText" Foreground="{DynamicResource Theme.Error}" FontWeight="SemiBold" />
             </StatusBarItem>
         </StatusBar>
 
@@ -98,7 +101,7 @@
                     </DataTemplate>
                 </TreeView.Resources>
                 <TreeView.ItemContainerStyle>
-                    <Style TargetType="TreeViewItem">
+                    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                         <Setter Property="IsExpanded" Value="True" />
                         <Setter Property="AutomationProperties.Name" Value="{Binding Header}" />
                     </Style>
@@ -147,15 +150,15 @@
                         <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding MeanText}" AutomationProperties.AutomationId="Mean" />
                         <TextBlock Grid.Row="8" Style="{StaticResource Label}" Text="σ" />
                         <TextBlock Grid.Row="8" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding StdDevText}" AutomationProperties.AutomationId="StdDev" />
-                        <TextBlock Grid.Row="9" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="#666" FontSize="11" Text="{Binding StatsNote}" AutomationProperties.AutomationId="StatsNote" />
-                        <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="#666" FontSize="11" Text="{Binding IntervalText}" />
-                        <TextBlock Grid.Row="11" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="#B00020" Text="{Binding GapNote}" />
+                        <TextBlock Grid.Row="9" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="{DynamicResource Theme.SecondaryText}" FontSize="11" Text="{Binding StatsNote}" AutomationProperties.AutomationId="StatsNote" />
+                        <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="{DynamicResource Theme.SecondaryText}" FontSize="11" Text="{Binding IntervalText}" />
+                        <TextBlock Grid.Row="11" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="{DynamicResource Theme.Error}" FontWeight="SemiBold" Text="{Binding GapNote}" />
                     </Grid>
                 </GroupBox>
 
                 <GroupBox Header="Max-pixel composite">
                     <StackPanel IsEnabled="{Binding HasSession}">
-                        <TextBlock TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,0,0,4"
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Theme.SecondaryText}" FontSize="11" Margin="0,0,0,4"
                                    Text="Brightest value of every pixel over the range: meteors, satellites and aircraft leave their whole track. Saved as PNG with a JSON sidecar." />
                         <TextBlock Text="{Binding CompositeRangeText}" TextWrapping="Wrap" AutomationProperties.AutomationId="CompositeRange" />
                         <WrapPanel Margin="0,4,0,0">
@@ -178,12 +181,12 @@
                                     ToolTip="Copy the recorded file unchanged to the output folder" />
                             <Button Content="Full-size PNG" Command="{Binding ExportPngCommand}" AutomationProperties.AutomationId="ExportPng" />
                         </WrapPanel>
-                        <TextBlock Text="{Binding LastSavedPath}" TextWrapping="Wrap" Foreground="#666" FontSize="11" AutomationProperties.AutomationId="LastSaved" />
+                        <TextBlock Text="{Binding LastSavedPath}" TextWrapping="Wrap" Foreground="{DynamicResource Theme.SecondaryText}" FontSize="11" AutomationProperties.AutomationId="LastSaved" />
                     </StackPanel>
                 </GroupBox>
 
                 <GroupBox Header="Keys">
-                    <TextBlock Foreground="#666" FontSize="11" TextWrapping="Wrap"
+                    <TextBlock Foreground="{DynamicResource Theme.SecondaryText}" FontSize="11" TextWrapping="Wrap"
                                Text="Space play/pause · ←/→ step a frame · Home/End first/last · wheel zoom · drag pan · double-click fit/100 %" />
                 </GroupBox>
             </StackPanel>
@@ -200,21 +203,21 @@
 
             <StackPanel Grid.Row="0" Margin="0,0,0,6">
                 <TextBlock Text="{Binding SessionTitle}" FontWeight="SemiBold" FontSize="14" AutomationProperties.AutomationId="SessionTitle" />
-                <TextBlock Text="{Binding SessionSummary}" Foreground="#444" FontSize="11.5" TextWrapping="Wrap" AutomationProperties.AutomationId="SessionSummary" />
+                <TextBlock Text="{Binding SessionSummary}" Foreground="{DynamicResource Theme.SecondaryText}" FontSize="11.5" TextWrapping="Wrap" AutomationProperties.AutomationId="SessionSummary" />
             </StackPanel>
 
             <Grid Grid.Row="1">
                 <controls:ZoomPanImage x:Name="Viewport" Source="{Binding Presenter.Image}" OriginalWidth="{Binding OriginalWidth}"
                                        AutomationProperties.AutomationId="Viewport" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Opacity="0.9">
-                    <TextBlock Text="{Binding ZoomText, ElementName=Viewport}" Foreground="White" Background="#80000000" Padding="6,3" Margin="0,0,6,0"
+                    <TextBlock Text="{Binding ZoomText, ElementName=Viewport}" Foreground="{DynamicResource Theme.OverlayText}" Background="{DynamicResource Theme.OverlayBackground}" Padding="6,3" Margin="0,0,6,0"
                                VerticalAlignment="Center" AutomationProperties.AutomationId="ZoomText" />
                     <Button Content="Fit" Click="OnFit" AutomationProperties.AutomationId="ZoomFit" />
                     <Button Content="100 %" Click="OnActualSize" AutomationProperties.AutomationId="Zoom100" />
                     <Button Content="+" Click="OnZoomIn" />
                     <Button Content="−" Click="OnZoomOut" />
                 </StackPanel>
-                <TextBlock Text="COMPOSITE" Foreground="White" Background="#C01E6FD9" Padding="8,3" FontWeight="Bold"
+                <TextBlock Text="COMPOSITE" Foreground="{DynamicResource Theme.BadgeText}" Background="{DynamicResource Theme.BadgeBackground}" Padding="8,3" FontWeight="Bold"
                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
                            Visibility="{Binding ShowingComposite, Converter={StaticResource BoolToVis}}" />
             </Grid>
@@ -223,7 +226,9 @@
                 <Slider Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}"
                         IsMoveToPointEnabled="True" SmallChange="1" LargeChange="60" AutomationProperties.AutomationId="Timeline" />
                 <controls:TimelineBar Height="10" Margin="5,0" Duration="{Binding DurationSeconds}" Gaps="{Binding TimelineGaps}"
-                                      SelectionStart="{Binding CompositeStartSeconds}" SelectionEnd="{Binding CompositeEndSeconds}" />
+                                      SelectionStart="{Binding CompositeStartSeconds}" SelectionEnd="{Binding CompositeEndSeconds}"
+                                      TrackBrush="{DynamicResource Theme.TimelineTrack}" GapBrush="{DynamicResource Theme.TimelineGap}"
+                                      SelectionBrush="{DynamicResource Theme.TimelineSelection}" />
             </StackPanel>
 
             <DockPanel Grid.Row="3" Margin="0,6,0,0" IsEnabled="{Binding HasSession}">
@@ -256,7 +261,7 @@
                     <TextBlock TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="PositionText">
                         <Run Text="{Binding TimeUtc, Mode=OneWay}" />
                         <Run Text="   " />
-                        <Run Text="{Binding PositionText, Mode=OneWay}" Foreground="#666" />
+                        <Run Text="{Binding PositionText, Mode=OneWay}" Foreground="{DynamicResource Theme.SecondaryText}" />
                     </TextBlock>
                 </StackPanel>
             </DockPanel>

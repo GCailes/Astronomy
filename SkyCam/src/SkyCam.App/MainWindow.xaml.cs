@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using SkyCam.App.ViewModels;
+using SkyCam.Presentation.Theming;
 
 namespace SkyCam.App;
 
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel, AppOptions options)
     {
         InitializeComponent();
+        ThemeManager.Instance.Attach(this);
         _viewModel = viewModel;
         _options = options;
         DataContext = viewModel;

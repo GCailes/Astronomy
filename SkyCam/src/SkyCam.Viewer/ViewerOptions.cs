@@ -1,9 +1,10 @@
 using System.IO;
 using System.Text.Json;
+using SkyCam.Presentation.Theming;
 
 namespace SkyCam.Viewer;
 
-/// <summary>Command-line options: <c>--Root &lt;path&gt; --Session &lt;path&gt; --Output &lt;path&gt; --Follow true</c>.</summary>
+/// <summary>Command-line options: <c>--Root &lt;path&gt; --Session &lt;path&gt; --Output &lt;path&gt; --Follow true --Theme NightVision</c>.</summary>
 public sealed record ViewerOptions
 {
     public string? Root { get; init; }
@@ -16,6 +17,9 @@ public sealed record ViewerOptions
 
     /// <summary>Start following the newest session under the root.</summary>
     public bool Follow { get; init; }
+
+    /// <summary>Light, Dark or NightVision for this run (the saved choice is used otherwise).</summary>
+    public string? Theme { get; init; }
 
     public static ViewerOptions Parse(IReadOnlyList<string> args)
     {
@@ -55,8 +59,14 @@ public sealed record ViewerOptions
                         },
                     };
                     break;
+                case "--theme":
+                    var theme = Next();
+                    o = ThemeSettings.TryParseTheme(theme, out _)
+                        ? o with { Theme = theme }
+                        : throw new ArgumentException("--Theme needs Light, Dark or NightVision.");
+                    break;
                 default:
-                    throw new ArgumentException($"Unknown option '{arg}'. Use --Root, --Session, --Output or --Follow.");
+                    throw new ArgumentException($"Unknown option '{arg}'. Use --Root, --Session, --Output, --Follow or --Theme.");
             }
         }
 
