@@ -48,7 +48,9 @@ The camera sits under a perspex (acrylic) dome. A second look at the samples, wi
 - **Most likely dust, smears or water spots on the dome.** Specks a few centimetres from a short-focal-length lens are far out of focus and show up as discs of about the same size. Lit from the side by the lamp, they scatter light into the lens and look brighter than the background. Dust on the front of the lens itself would be almost in focus and much less visible. The lamp's ragged halo in the auto samples and the haze on the lamp side are the same scattered light (veiling glare from a dirty or lightly scuffed surface).
 - **Off-centre flare: not ruled out, but not needed to explain anything.** The haze sits on the lamp side, which scatter alone explains. Centring the lens (below) removes the question.
 
-**Test to confirm (5 minutes, daytime or with the lamp on):** take one frame with the dome on and one with it off, with the camera and lamp not moved. Then put the dome back rotated by about 90° and take a third. If the blobs vanish without the dome and move when it's rotated, they're on the dome. If they stay put, they're on the lens (clean it with a lens cloth).
+**Status: PARKED (open item, not a blocker).** The dome is hard to remove, so the on/off/rotate test and the cleaning are parked for now. Recording real nights doesn't depend on them; the blobs stay a known artefact to mask. Revisit when the camera is next taken apart (for example to fit the heater).
+
+**Test to confirm (parked; 5 minutes, daytime or with the lamp on):** take one frame with the dome on and one with it off, with the camera and lamp not moved. Then put the dome back rotated by about 90° and take a third. If the blobs vanish without the dome and move when it's rotated, they're on the dome. If they stay put, they're on the lens (clean it with a lens cloth).
 
 **What to do about the dome:**
 
@@ -168,7 +170,7 @@ These are still estimates: gain dB per unit, the electrons-per-DN conversion, ze
 
 **With a light on, or in daylight:**
 
-- The dome test: one frame with the dome on, one with it off, one with it rotated (see "The dome"). Then clean the dome inside and out, and centre the lens under it.
+- **Parked (open item, not a blocker):** the dome test (one frame with the dome on, one with it off, one with it rotated; see "The dome") and cleaning the dome inside and out. The dome is hard to remove. Centring the lens under it goes with them.
 - The controls marked inconclusive or "no visible effect": white balance under MSMF, backlight compensation (probably needs auto exposure), pan/tilt, and focus (to confirm it's fixed).
 - Field of view and the image shape: how much of the 170° falls inside 16:9.
 - Exposure linearity with a dim LED (does "0" really integrate for ~0.47 s?).
