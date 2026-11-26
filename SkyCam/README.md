@@ -17,13 +17,15 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | `src/SkyCam.Simulation` | Scene engine, scenarios, camera emulation, ground truth (no UI) |
 | `src/SkyCam.Simulation.Link` | Shared-memory + named-pipe transport between simulator and app |
 | `src/SkyCam.Simulation.Cli` | `skycam-sim`: headless scenario runner and detection scorer |
+| `src/SkyCam.Presentation` | WPF display code shared by the apps (bitmaps, throttled presenter, converters) |
 | `src/SkyCam.App` | Main WPF application |
 | `src/SkyCam.Simulator` | Simulator WPF application |
+| `src/SkyCam.Viewer` | Recordings viewer (WPF): browse, play, follow live, composites, export; never opens a camera |
 | `src/SkyCam.Tools.CameraProbe` | Console tool for webcam characterisation |
 | `tests/` | Unit tests and detector tests scored against simulated ground truth |
 | `scenarios/` | Simulator scenarios (JSON) |
 
-WPF and MVVM types belong only in `SkyCam.App` and `SkyCam.Simulator`.
+WPF types belong only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer` and `SkyCam.Presentation`, and MVVM-framework types only in the three apps.
 
 ## Build
 
@@ -72,6 +74,41 @@ free space and drops. Or from the command line:
 
 **Play a recorded night back** with the Replay source (it reads the times from the file names):
 `dotnet run --project src/SkyCam.App -- --Replay D:\SkyCam\recordings\2026\2026-12-13\continuous --Speed 60 --AutoStart true`
+
+## Viewing recordings
+
+`SkyCam.Viewer` reviews what the recorder wrote. It only reads files (shared, never locked) and never opens a
+camera, so it can run while the recorder is recording.
+
+```powershell
+dotnet run -c Release --project src\SkyCam.Viewer -- --Root D:\SkyCam\recordings
+```
+
+- **Browse.** Pick the recordings root (**Browse…**; it is remembered). The tree lists nights, newest first, and
+  their sessions: time span, frames, size, coverage, gaps, exposure and gain. Images that no session sidecar
+  accounts for (e.g. a folder from `skycam-sim run`) appear as "(no sidecar)" sessions.
+- **Play.** ▶ / ❚❚, speed 1×–600× or **Max** (every frame, as fast as it decodes), ◀| |▶ to step a frame, and the
+  slider to scrub by time; gaps are marked in red under it. Keys: Space, ←/→, Home/End. Frames are decoded at half
+  size for display (4K) with the neighbours prefetched, and again at full size once you pause.
+- **Frame panel.** File, local and UTC time, bytes, exposure (driver value and seconds), gain, and the mean and σ of
+  the grey levels.
+- **Zoom.** Fit or 100 % (one camera pixel per screen pixel), mouse wheel to zoom, drag to pan, double-click to
+  toggle.
+- **● Follow live** opens the newest session under the root and keeps showing its latest frame and counts while the
+  recorder writes it; it moves to a new session when the recorder starts one. Stepping or scrubbing pauses the
+  follow; **⏭ Live** catches up again. Partly written files are skipped until they are complete.
+- **Max-pixel composite.** Set the range with *Start = this frame* / *End = this frame* (or *Whole session*), then
+  **Build composite**: the brightest value of every pixel over the range, so a meteor leaves its whole track in one
+  still. It is saved to the output folder as `composite_max_<start>-<end>.png` with a `.png.json` sidecar (session,
+  range, frames used, camera).
+- **Export this frame** copies the original JPEG unchanged, or saves a full-size PNG, to the output folder
+  (default `%USERPROFILE%\SkyCam\exports`; **Open** shows it in Explorer).
+
+Command line: `--Root <folder>`, `--Session <recording_*.json | recording_*.csv | folder of frames>`,
+`--Output <folder>`, `--Follow true`. For example, to watch tonight's recording as it happens:
+`dotnet run --project src\SkyCam.Viewer -- --Root D:\SkyCam\recordings --Follow true`.
+
+The App's Replay source can still play a recorded folder too; the two overlap until the recorder is scaled back.
 
 ## Using the simulator
 

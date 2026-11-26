@@ -5,7 +5,7 @@
 
 ## Status (26 Nov 2026)
 
-**Phases 0, 1 and 2 are done. Phase 3 Step 1 (Enumerate) is done** on the real 4K fisheye; the bench tests, the night sweep and the dark frames are still to do. **Phase 5 is partial: a basic recorder is done**, so real nights can be recorded before the Geminids. Phase 2 covers the meteor-first scope; the rest of the scene list is deferred (see below).
+**Phases 0, 1 and 2 are done. Phase 3 Step 1 (Enumerate) is done** on the real 4K fisheye; the bench tests, the night sweep and the dark frames are still to do. **Phase 5 is partial: a basic recorder is done**, so real nights can be recorded before the Geminids. **A separate recordings viewer (`SkyCam.Viewer`) is done**; the recorder will be scaled back later, so App/Viewer overlap is expected for now. Phase 2 covers the meteor-first scope; the rest of the scene list is deferred (see below).
 
 - The repo is local only, at `C:\Repos\SkyCam`, with no remote yet.
 - `main` holds the plan commit. `phase0/solution-scaffold` holds the scaffold: `SkyCam.slnx`, .NET SDK 10.0.402, central package management, `TreatWarningsAsErrors`, xUnit tests and a GitHub Actions `build.yml`.
@@ -62,6 +62,12 @@
     - That is **~2.5 GB/hour and ~35 GB per 14-hour night** at exposure 0 (§9.2). The recorded folder replays in SkyCam.App (2.12 fps, original timestamps, 0 dropped), and the App's own FlashCap source recorded with the toggle (30 fps, 0 dropped).
     - Afterwards the camera was put back to the exposure −3 and gain 10 that were found at the start. The auto-exposure flag found then wasn't readable through OpenCV, so it was left at manual.
   - 175 tests in total (Core 62, Simulation 68, CameraProbe 44, Detection 1), all passing; 0 warnings. The new Core tests cover decimation, file naming and the night folder, sidecar and CSV contents, the disk guard, the schedule window, coverage and gaps, the background queue's drops and lazy decoding.
+- `viewer/recordings-viewer` (branched from `phase5/basic-recorder`) holds the **recordings viewer**, a separate application. The recorder and `SkyCam.App` are unchanged in behaviour. **The recorder's scope will be scaled back later, so App and Viewer overlap for now, on purpose.**
+  - `SkyCam.Core.Recordings` (UI-free): `RecordingIndex` (scans `Root\YYYY\YYYY-MM-DD`, finds sessions from the `logs\recording_*.json` sidecars, lists images no sidecar accounts for, opens a sidecar/CSV/folder, finds the newest session), `SessionCsvParser`/`SessionCsvTail` (the per-frame CSV, by column name, incrementally), `FrameIndex` (time ↔ frame, gaps and coverage by the recorder's rule), `SessionTail` (follows a live session), `SharedFile` (read-only, `FileShare.ReadWrite | Delete`, retries, JPEG end-marker check), `MaxPixelComposite`, `ImageStatistics` and reduced-size decoding. It lives in Core rather than a new `SkyCam.Model` project because the types it reads (`RecordingSessionInfo`, `RecordingLayout`, `ExposureConversion`) are already in Core and are written by the recorder; a separate project would have meant moving them out from under the recorder.
+  - `SkyCam.Presentation` (WPF library): `FramePreviewRenderer` and the generic converters moved here unchanged from App and Simulator (each had a copy), plus `MatBitmap` and `ThrottledImagePresenter` (newest image wins). App and Simulator keep their own throttled preview loops (left as is; the Viewer uses the presenter).
+  - `SkyCam.Viewer` (WPF, CommunityToolkit.Mvvm): nights → sessions tree (frames, size, coverage, gaps, exposure/gain, span); playback at 1×–600× or as fast as frames decode, step, a time-based scrub slider with gaps marked in red, local and UTC time; frame info (file, time, bytes, exposure, gain, mean/σ); decoding on a worker at ½ size for 4K with prefetch around the playhead and a full-size decode when paused; zoom (fit, 100 %, wheel) and pan; Follow live; max-pixel composite over a range (PNG + JSON sidecar); export of the original JPEG or a full-size PNG. Command line `--Root --Session --Output --Follow`; the root, output folder and speed are remembered.
+  - Verified on the real camera (26 Nov, indoors by day): a 2-minute recording at exposure 0 (249 frames, 97.6 % coverage, 0 gaps, 0 write errors) followed live from 15 s in (the latest frame and counts kept up; stepping back paused the follow, ⏭ Live caught up), then browsed, played at 1×/10×/max (~32 fps of 4K), scrubbed, stepped, zoomed, composited (249 frames in 1.3 s) and exported. A second, 1-minute recording started while the Viewer was already following: it switched to the new session within seconds and refreshed the browser when the recorder stopped. The recorder restored the camera's 11 driver settings both times.
+  - 202 tests in total (Core 89, Simulation 68, CameraProbe 44, Detection 1), all passing; 0 warnings.
 
 **Deferred from Phase 2** (parts of §6.4 and §6.5 not yet built)
 
@@ -77,7 +83,7 @@
 
 1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold`, `phase1/skeleton`, `phase2/simulator` and `phase3/camera-probe`, and open the PRs.
 2. Phase 3 Step 2 bench tests (`docs/characterisation-results.md`, "Still to do"): dark frames with the lens cap on (black level, read noise, hot pixels, gain dB per unit); controls and field of view with a light on. **Parked (open item, not a blocker):** the dome test (frames with the dome on, off and rotated) and cleaning the dome, because the dome is hard to remove; revisit when the camera is next opened.
-3. **Record real nights** with `SkyCam.Recorder` (see the README, "Recording a night") before the Geminids on 13–14 Dec; those nights are a test corpus and a first night sweep (§7.3) at once. After the first night, check the sidecar's bytes per frame and coverage on real night frames and update §9.2. An 8-hour run is also the long-run stability test (§7.2).
+3. **Record real nights** with `SkyCam.Recorder` (see the README, "Recording a night") before the Geminids on 13–14 Dec; those nights are a test corpus and a first night sweep (§7.3) at once. After the first night, check the sidecar's bytes per frame and coverage on real night frames and update §9.2. An 8-hour run is also the long-run stability test (§7.2). Review the nights in `SkyCam.Viewer` (max-pixel composites over each hour are a quick first look for meteors).
 4. Phase 4 meteor detection, scored with `skycam-sim score` against simulated nights.
 5. The rest of Phase 5: the retention/quota manager (needed before the 1 TB SSD fills, ~20 winter nights; §9.6), the nightly summary, and cloud-aware recording (backlog, below).
 
@@ -92,6 +98,9 @@
   - Behaviour: when overcast, save e.g. 1 frame per N seconds plus a low-rate keogram/timelapse. Keep the in-memory pre-trigger buffer so a sudden clearing isn't lost, and switch back to every frame within seconds of clearing. Use hysteresis so it doesn't flap.
   - Lightning (Phase 7) wants the opposite under overcast storm skies, so the lightning detector must be able to override it.
 - `SkyCam.Tools.CameraProbe` and `SkyCam.Capture.FlashCap` each have their own copy of the DirectShow control interop. Merge them when the probe next changes.
+- **Viewer / App / recorder overlap** (expected until the recorder is scaled back): the App can still replay a recorded folder and record; the Viewer reviews recordings. App and Simulator each keep their own throttled-preview loop rather than `ThrottledImagePresenter`; move them over when they are next touched.
+- The recorder replaces its session sidecar with `File.Move(temp, sidecar, overwrite)`. If a reader (the Viewer, every 5 s while following) has the sidecar open at that instant, Windows refuses the replace; the recorder logs it and writes again 30 s later. Not seen in testing; if it shows up, have the recorder retry the move once.
+- The Viewer's browser tree is a snapshot: while following, it refreshes when the session stops or a new one starts, not with every frame.
 
 **Phase 1 design notes** (small departures from the §5.2 sketch)
 
@@ -122,6 +131,7 @@
 | 3 | **Webcam characterisation** *(Step 1 Enumerate done 26 Nov 2026; bench tests, night sweep and dark frames to do)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
 | 4 | **Meteor detection** | Pre-trigger ring buffer, detectors for video and/or streak mode, event clips and composites, tuning against simulator scores, first real nights |
 | 5 | **Recorder & storage** *(partial, 26 Nov 2026: basic recorder done — FlashCap MJPEG passthrough, every-frame continuous recording, session sidecar/CSV, disk guard, dusk–dawn schedule, App toggle and headless `SkyCam.Recorder`. Still to do: retention/quota manager, nightly summary, cloud-aware recording)* | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary, **cloud-aware recording** (backlog: cut the saved frame rate under overcast skies; see Status) |
+| 5a | **Recordings viewer** *(done 26 Nov 2026; separate app, added alongside Phase 5)* | `SkyCam.Viewer`: browse nights and sessions, play/scrub/step, follow a session live while the recorder writes it, max-pixel composites, frame export. Shared code in `SkyCam.Core.Recordings` and `SkyCam.Presentation`. The recorder's scope will be scaled back later; overlap between App and Viewer is expected for now |
 | 6 | **Aurora mode** | Stacking, keogram, timelapse, green/red index trigger, optional Kp feed |
 | 7 | **Lightning** *(side project)* | Brightness-step detector, lightning preset, daytime storm testing |
 | 8 | **Later** | Fisheye calibration and astrometry, migration to the user's WPF framework, camera upgrade (new emulation profile first), web/remote viewing |
@@ -152,14 +162,14 @@ It is now late November, so the nights are at their longest. The **Geminids** pe
 |---|---|---|
 | Runtime | **.NET 10** (current LTS) | |
 | Imaging library | **OpenCV via OpenCvSharp** | OpenCvSharp5 is the maintainers' recommendation for new .NET 8+ projects. OpenCvSharp4 (4.13) is the fallback if a needed feature or package is missing. **Phase 0:** OpenCvSharp5 5.1.0.20261115 (`OpenCvSharp5` + `OpenCvSharp5.runtime.win`) was chosen and confirmed working: CameraProbe printed "OpenCV 5.1.0". |
-| UI | **WPF, MVVM** | The user's own WPF framework will be adopted later and may need updating for .NET 10. Until then, keep a thin MVVM layer (e.g. CommunityToolkit.Mvvm) confined to the UI projects so switching is cheap. **Phase 0:** the interim CommunityToolkit.Mvvm 8.4.2 layer has been adopted. It is referenced only in `SkyCam.App` and `SkyCam.Simulator`. Updating the user's own WPF framework stays deferred to Phase 8. |
+| UI | **WPF, MVVM** | The user's own WPF framework will be adopted later and may need updating for .NET 10. Until then, keep a thin MVVM layer (e.g. CommunityToolkit.Mvvm) confined to the UI projects so switching is cheap. **Phase 0:** the interim CommunityToolkit.Mvvm 8.4.2 layer has been adopted. It is referenced only in `SkyCam.App`, `SkyCam.Simulator` and `SkyCam.Viewer`. Updating the user's own WPF framework stays deferred to Phase 8. |
 | UI separation | **Main app and simulator are separate applications** | They share UI-free libraries. |
 | Capture fallback | FlashCap | Only if OpenCV's webcam control proves unreliable. It is also a candidate for raw MJPEG passthrough (see §9). |
 | Fisheye calibration | Deferred | Moved to a late phase. |
 
 ### Rule for the UI framework migration
 
-No WPF or MVVM-framework types are allowed in `SkyCam.Core`, `SkyCam.Simulation` or the capture projects. View models only talk to services through interfaces. Adopting the user's framework later then touches only `SkyCam.App` and `SkyCam.Simulator`.
+No WPF or MVVM-framework types are allowed in `SkyCam.Core`, `SkyCam.Simulation` or the capture projects. View models only talk to services through interfaces. Adopting the user's framework later then touches only the WPF projects: `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer` and `SkyCam.Presentation` (WPF display helpers only; no view models and no MVVM framework).
 
 ---
 
@@ -200,8 +210,10 @@ C:\Repos\SkyCam
 │  ├─ SkyCam.Simulation          ← scene engine, scenarios, camera emulation, ground truth (no UI)
 │  ├─ SkyCam.Simulation.Link     ← shared-memory + named-pipe transport (server & client)
 │  ├─ SkyCam.Simulation.Cli      ← headless runner and scorer (skycam-sim)
+│  ├─ SkyCam.Presentation        ← WPF display code shared by the apps (bitmaps, presenter, converters)
 │  ├─ SkyCam.App                 ← main WPF application
 │  ├─ SkyCam.Simulator           ← simulator WPF application
+│  ├─ SkyCam.Viewer              ← recordings viewer (WPF; reads disk only, never opens a camera)
 │  └─ SkyCam.Tools.CameraProbe   ← console tool for webcam characterisation
 └─ tests\
    ├─ SkyCam.Core.Tests
