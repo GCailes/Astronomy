@@ -36,8 +36,27 @@ The device order can change when cameras are plugged in or out. `CameraProbe lis
 ### Image
 
 - **The picture fills the whole 16:9 frame.** There is no visible fisheye circle and no black corners. So "170°" is probably the diagonal (or horizontal) field, and the sky will be cut off at the frame's short sides. This matters for an all-sky mount: the vertical field is the smallest. Measure it in the bench tests (§7.2), for example by photographing a room corner or a ruler at a known distance.
-- **There are out-of-focus blobs on the lens** (dust or smears, visible on the bright ceiling in the long-exposure sample). Clean the lens before the night sweep.
+- **There are out-of-focus blobs in the image, most likely on the perspex (acrylic) dome rather than the lens.** See "The dome" below.
 - Focus is fixed. The driver offers focus 0–1023 and autofocus, but neither changes the image.
+
+### The dome (blobs, ghosts and glare)
+
+The camera sits under a perspex (acrylic) dome. A second look at the samples, with that in mind:
+
+- **What the blobs are.** In `desk-exp0-gain100-dshow-3840x2160.jpg` the evenly lit ceiling carries dozens of soft, round, *bright* discs of similar size, plus fainter ones. They are densest on the left (the side the desk lamp is on) and thin out towards the centre and right. With them comes a milky haze over the left half of the frame.
+- **Not ghost reflections.** A ghost of a bright source off the dome's inner surface would be one (or a few) copies of that source, roughly mirrored through the image centre. Here there are dozens of identical discs, not copies of the lamp or the monitors. In both auto-exposure samples the lamp is a bright patch at the lower left; the mirrored position (upper right) holds only real monitor edges, with no ghost of the lamp. The monitors don't produce mirrored copies either.
+- **Most likely dust, smears or water spots on the dome.** Specks a few centimetres from a short-focal-length lens are far out of focus and show up as discs of about the same size. Lit from the side by the lamp, they scatter light into the lens and look brighter than the background. Dust on the front of the lens itself would be almost in focus and much less visible. The lamp's ragged halo in the auto samples and the haze on the lamp side are the same scattered light (veiling glare from a dirty or lightly scuffed surface).
+- **Off-centre flare: not ruled out, but not needed to explain anything.** The haze sits on the lamp side, which scatter alone explains. Centring the lens (below) removes the question.
+
+**Test to confirm (5 minutes, daytime or with the lamp on):** take one frame with the dome on and one with it off, with the camera and lamp not moved. Then put the dome back rotated by about 90° and take a third. If the blobs vanish without the dome and move when it's rotated, they're on the dome. If they stay put, they're on the lens (clean it with a lens cloth).
+
+**What to do about the dome:**
+
+- **Clean it inside and out** with a plastic-safe cleaner (mild soapy water or an acrylic cleaner and a microfibre cloth). No alcohol, ammonia (most glass cleaners) or solvents: they craze acrylic. Rinse off dust before wiping, so it isn't dragged into scratches.
+- **Centre the lens at the dome's centre of curvature.** For a hemispherical dome that's the centre of its base circle, with the lens's entrance pupil (roughly the front element) at that height. There the dome acts almost like a flat window to every ray: least distortion and least off-axis flare, and the weakest ghosts. Off-centre, a ghost of a bright source tends to land roughly mirrored through the image centre.
+- **Reflections will matter at night.** The Moon, street lights and passing headlights are the bright sources outdoors. Even with a clean, centred dome, a faint ghost of a bright source can still appear. The detector should mask fixed ghosts and expect moving ones (for example a car's headlights) to make a mirrored track.
+- **Dew and frost on the dome are the bigger heater concern.** A dome cools by radiating to the clear sky and fogs before the lens does. The heater (or a fan) should warm the dome, not just the camera.
+- **Acrylic absorbs some UV and a little deep blue.** It's minor for meteors and aurora (the green 557.7 nm line is unaffected), but it slightly reduces blue response. Note it if star colours are ever calibrated.
 
 ### Modes and real frame rates
 
@@ -149,6 +168,7 @@ These are still estimates: gain dB per unit, the electrons-per-DN conversion, ze
 
 **With a light on, or in daylight:**
 
+- The dome test: one frame with the dome on, one with it off, one with it rotated (see "The dome"). Then clean the dome inside and out, and centre the lens under it.
 - The controls marked inconclusive or "no visible effect": white balance under MSMF, backlight compensation (probably needs auto exposure), pan/tilt, and focus (to confirm it's fixed).
 - Field of view and the image shape: how much of the 170° falls inside 16:9.
 - Exposure linearity with a dim LED (does "0" really integrate for ~0.47 s?).

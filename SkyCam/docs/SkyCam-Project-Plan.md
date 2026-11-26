@@ -40,7 +40,7 @@
   - MJPEG passthrough is **not** possible through OpenCV on either backend, so the camera's MJPEG bytes per frame are still unknown (FlashCap or a Media Foundation source reader is needed).
   - Backend quirks, fixed in `OpenCvWebcamSource`: DSHOW needs the size before the FOURCC (otherwise it silently drops to YUY2 at 1 fps); MSMF breaks if any FOURCC is set; manual exposure is `AUTO_EXPOSURE = 0` (MSMF treats 0.25 as auto); the open timeout is now 120 s (MSMF takes ~70 s to the first 4K frame).
   - MSMF repeats frames when the camera is slower than 30 fps, so its fps counts are inflated. **DSHOW is the recommended backend for now.**
-  - The image fills the whole 16:9 frame (no fisheye circle), and the lens has dust or smears.
+  - The image fills the whole 16:9 frame (no fisheye circle). The out-of-focus blobs are most likely dust or smears on the perspex dome, not the lens (side-lit specks, not ghost reflections); a dome on/off/rotated test will confirm.
   - `SkyCam.Tools.CameraProbe` is a real tool: `list`, probe (`--device --backend dshow|msmf|both --out --quick`), `reanalyse` and `restore`. It restores every driver setting on exit, Ctrl+C or an exception. There are 44 tests in `SkyCam.Tools.CameraProbe.Tests`.
   - The webcam emulation profile now has the measured modes, exposure (`log2Offset` −1.12, `maxSeconds` 0.47), gain range (0–255) and quirks. The sensor noise values are still estimates.
   - SkyCam.App on the fisheye at 3840 × 2160 MJPG: DSHOW gave ~21 fps with 0 dropped over 30 s, and manual exposure and gain from the camera panel take effect and read back. MSMF also gave 0 dropped, but its 30 fps includes repeated frames and its read-back is stale.
@@ -59,7 +59,7 @@
 **Next steps**
 
 1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold`, `phase1/skeleton`, `phase2/simulator` and `phase3/camera-probe`, and open the PRs.
-2. Phase 3 Step 2 bench tests (`docs/characterisation-results.md`, "Still to do"): dark frames with the lens cap on (black level, read noise, hot pixels, gain dB per unit); controls and field of view with a light on; clean the lens.
+2. Phase 3 Step 2 bench tests (`docs/characterisation-results.md`, "Still to do"): dark frames with the lens cap on (black level, read noise, hot pixels, gain dB per unit); controls and field of view with a light on; the dome test (frames with the dome on, off and rotated), then clean the dome inside and out with a plastic-safe cleaner and centre the lens at the dome's centre of curvature.
 3. A basic recorder (from Phase 5) that captures the camera's own MJPEG (FlashCap or a Media Foundation source reader), giving the real bytes per frame. Aim to record nights before the Geminids on 13–14 Dec; those nights would be a test corpus and the night sweep (§7.3) at once.
 4. Phase 4 meteor detection, scored with `skycam-sim score` against simulated nights.
 
@@ -143,7 +143,12 @@ No WPF or MVVM-framework types are allowed in `SkyCam.Core`, `SkyCam.Simulation`
 | Controls | Measured (see `docs/characterisation-results.md`) | Exposure −13…0, gain 0…255, brightness, contrast, gamma, saturation, hue, sharpness and white balance all work; no noise-reduction or low-light control is exposed. |
 
 Practical items that are not software, but will decide success:
-- Dew and frost on the lens/dome, so plan a heater.
+- The camera sits under a perspex (acrylic) dome (see `docs/characterisation-results.md`, "The dome"):
+  - Dew and frost on the dome are the main heater concern: the dome radiates to the sky and fogs before the lens. Warm the dome, not just the camera.
+  - Keep it clean inside and out, with plastic-safe cleaner only (no alcohol, ammonia or solvents).
+  - Centre the lens at the dome's centre of curvature to minimise distortion, flare and ghosts.
+  - Bright sources (Moon, street lights, headlights) can still leave ghost reflections at night.
+  - Acrylic absorbs some UV and deep blue; minor for meteors and aurora.
 - USB cable length. USB 3 passive cables are limited to ~3 m, so use an active extension or put the PC near the camera.
 - Weatherproofing and a stable mount.
 
@@ -487,7 +492,8 @@ The in-memory buffer only needs a few seconds. A longer rolling buffer, if wante
 | Is the ≈0.47 s exposure limit (measured; specified 1 s) fatal for aurora? | Stacking tests on an active night; compare against public aurora reports |
 | Will in-camera noise reduction or auto features smear faint, fast objects? | Bench and night tests; disable if possible |
 | Long-run USB stability | 8 h+ soak test; reconnect handling in `OpenCvWebcamSource` |
-| Dew/frost | Heater and dome; check via frame-sharpness monitoring |
+| Dew/frost | Heater that warms the dome; check via frame-sharpness monitoring |
+| Dust, smears and ghost reflections from the perspex dome | Dome on/off/rotated test; clean with plastic-safe cleaner; centre the lens at the dome's centre of curvature; mask fixed ghosts of bright lights in detection |
 | The user's WPF framework needs .NET 10 updates | Decide in Phase 0; keep UI layers thin either way |
 
 ---
