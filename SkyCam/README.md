@@ -17,7 +17,7 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | `src/SkyCam.Simulation` | Scene engine, scenarios, camera emulation, ground truth (no UI) |
 | `src/SkyCam.Simulation.Link` | Shared-memory + named-pipe transport between simulator and app |
 | `src/SkyCam.Simulation.Cli` | `skycam-sim`: headless scenario runner and detection scorer |
-| `src/SkyCam.Presentation` | WPF display code shared by the apps (bitmaps, throttled presenter, converters) |
+| `src/SkyCam.Presentation` | WPF display code shared by the apps (bitmaps, throttled presenter, converters, themes) |
 | `src/SkyCam.App` | Main WPF application |
 | `src/SkyCam.Simulator` | Simulator WPF application |
 | `src/SkyCam.Viewer` | Recordings viewer (WPF): browse, play, follow live, composites, export; never opens a camera |
@@ -146,6 +146,50 @@ dotnet run --project src/SkyCam.Simulation.Cli -- score --truth D:\sim\burst\gro
 `--minutes`, `--start`/`--end`, `--max-frames`, `--every`, `--width`/`--height`, `--exposure`, `--gain` and
 `--format png` to change it. A full night at 1 fps is about 54,000 frames (roughly 9 GB at 1080p).
 `skycam-sim profile` prints the default webcam camera profile; its values are estimates until characterisation.
+
+## Themes: Light, Dark and Night vision
+
+SkyCam, the Viewer and the Simulator share three themes. **Dark** is the default.
+
+| Theme | What it looks like |
+|---|---|
+| **Light** | The stock Windows look the apps had before. |
+| **Dark** | Neutral dark greys, light grey text and one blue accent. The sky image keeps its colours. |
+| **Night vision** | Red on black only, to keep your dark adaptation at the telescope: no white, green or blue pixels anywhere, the title bar and the sky image included. |
+
+**Switching:** use the *Theme* drop-down at the top right of each window, or the hotkeys:
+
+| Keys | Action |
+|---|---|
+| **Ctrl+Shift+N** | Night vision on, or back to the theme you had before |
+| **Ctrl+Shift+D** | Dark, or Light if already Dark |
+
+The switch is immediate, with no restart. The choice is shared by all three apps and remembered in
+`%LOCALAPPDATA%\SkyCam\theme-settings.json`, so an app opened at night starts in night vision rather than flashing a
+bright window. `--Theme Light|Dark|NightVision` on any app's command line picks a theme for that run only.
+
+**In night vision:**
+
+- The sky image is shown as its brightness in the red channel only. This happens only on screen: recordings,
+  exported JPEGs/PNGs and composites keep their real colours.
+- Two sliders next to the drop-down dim the **UI** (controls and text, down to 20 %) and the **Image** (down to 5 %).
+  Both are remembered.
+- Status colours are shades of red rather than green, amber and red: OK is the dimmest, warnings brighter, errors
+  full red, and warning and error notes are also semi-bold. Timeline gaps in the Viewer are full red on a dim track.
+- Windows' own dialogs (Browse…, file pickers, message boxes) are drawn by Windows and stay light or dark grey;
+  avoid them while dark-adapted.
+
+![SkyCam Viewer in night vision](docs/screenshots/viewer-night-vision.png)
+
+More: [App in night vision](docs/screenshots/app-night-vision.png),
+[Simulator in night vision](docs/screenshots/simulator-night-vision.png),
+[Viewer in Dark](docs/screenshots/viewer-dark.jpg), [App in Light](docs/screenshots/app-light.jpg).
+
+For developers: the palettes are `src/SkyCam.Presentation/Themes/Light.xaml`, `Dark.xaml` and `NightVision.xaml`
+(the same `Theme.*` brush keys in each); `Themes/Controls.xaml` styles every control from those keys; and
+`Theming/ThemeManager` swaps the palette at run time. Use `{DynamicResource Theme.…}` for any colour, never a literal:
+a test fails on hard-coded colours in the app windows, and on any green or blue in `NightVision.xaml`. A window-level
+implicit style must be `BasedOn="{StaticResource {x:Type …}}"` or it hides the themed template.
 
 ## Plan
 
