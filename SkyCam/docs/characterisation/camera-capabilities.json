@@ -1,0 +1,4388 @@
+{
+  "tool": "SkyCam.Tools.CameraProbe",
+  "toolVersion": "0.1.0.0",
+  "openCvVersion": "5.1.0",
+  "startedUtc": "2026-11-26T08:27:34.242426+00:00",
+  "finishedUtc": "2026-11-26T08:44:53.2877173+00:00",
+  "quick": false,
+  "sceneNotes": "Indoors on a desk before dawn (08:00-08:45 UK, 26 Nov 2026): dark room lit by monitors and a desk lamp. No sky in view.",
+  "device": {
+    "name": "HD USB CAMERA",
+    "devicePath": "\\\\?\\usb#vid_32e4\u0026pid_0317\u0026mi_00#6\u002637ae7eb1\u00260\u00260000#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\\global",
+    "dShowIndex": 1,
+    "msmfIndex": 1
+  },
+  "advertisedFormats": [
+    {
+      "width": 3840,
+      "height": 2160,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 2592,
+      "height": 1944,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 2048,
+      "height": 1536,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 1600,
+      "height": 1200,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 1280,
+      "height": 960,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 800,
+      "height": 600,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 640,
+      "height": 480,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 320,
+      "height": 240,
+      "fourCC": "MJPG",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "fourCC": "YUY2",
+      "maxFps": 3,
+      "minFps": 3
+    },
+    {
+      "width": 2592,
+      "height": 1944,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 2048,
+      "height": 1536,
+      "fourCC": "YUY2",
+      "maxFps": 3,
+      "minFps": 3
+    },
+    {
+      "width": 1600,
+      "height": 1200,
+      "fourCC": "YUY2",
+      "maxFps": 3,
+      "minFps": 3
+    },
+    {
+      "width": 1280,
+      "height": 960,
+      "fourCC": "YUY2",
+      "maxFps": 5,
+      "minFps": 5
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "fourCC": "YUY2",
+      "maxFps": 10,
+      "minFps": 5
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "fourCC": "YUY2",
+      "maxFps": 10,
+      "minFps": 5
+    },
+    {
+      "width": 800,
+      "height": 600,
+      "fourCC": "YUY2",
+      "maxFps": 20,
+      "minFps": 5
+    },
+    {
+      "width": 640,
+      "height": 480,
+      "fourCC": "YUY2",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 320,
+      "height": 240,
+      "fourCC": "YUY2",
+      "maxFps": 30,
+      "minFps": 5
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 2592,
+      "height": 1944,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 2048,
+      "height": 1536,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1600,
+      "height": 1200,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1280,
+      "height": 960,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 800,
+      "height": 600,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 640,
+      "height": 480,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 320,
+      "height": 240,
+      "fourCC": "MJPG",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 2048,
+      "height": 1536,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1600,
+      "height": 1200,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1280,
+      "height": 960,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 800,
+      "height": 600,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 640,
+      "height": 480,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    },
+    {
+      "width": 320,
+      "height": 240,
+      "fourCC": "YUY2",
+      "maxFps": 1,
+      "minFps": 1
+    }
+  ],
+  "driverControls": [
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Brightness",
+      "propertyId": 0,
+      "min": -64,
+      "max": 64,
+      "step": 1,
+      "default": 0,
+      "canAuto": false,
+      "canManual": true,
+      "value": 0,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Contrast",
+      "propertyId": 1,
+      "min": 0,
+      "max": 95,
+      "step": 1,
+      "default": 1,
+      "canAuto": false,
+      "canManual": true,
+      "value": 50,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Hue",
+      "propertyId": 2,
+      "min": -2000,
+      "max": 2000,
+      "step": 1,
+      "default": 0,
+      "canAuto": false,
+      "canManual": true,
+      "value": 0,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Saturation",
+      "propertyId": 3,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 60,
+      "canAuto": false,
+      "canManual": true,
+      "value": 60,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Sharpness",
+      "propertyId": 4,
+      "min": 0,
+      "max": 7,
+      "step": 1,
+      "default": 0,
+      "canAuto": false,
+      "canManual": true,
+      "value": 0,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Gamma",
+      "propertyId": 5,
+      "min": 64,
+      "max": 300,
+      "step": 1,
+      "default": 100,
+      "canAuto": false,
+      "canManual": true,
+      "value": 100,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "WhiteBalance",
+      "propertyId": 7,
+      "min": 2800,
+      "max": 6500,
+      "step": 1,
+      "default": 4600,
+      "canAuto": true,
+      "canManual": true,
+      "value": 4600,
+      "isAuto": true
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "BacklightCompensation",
+      "propertyId": 8,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 64,
+      "canAuto": false,
+      "canManual": true,
+      "value": 64,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMVideoProcAmp",
+      "name": "Gain",
+      "propertyId": 9,
+      "min": 0,
+      "max": 255,
+      "step": 1,
+      "default": 100,
+      "canAuto": false,
+      "canManual": true,
+      "value": 100,
+      "isAuto": false
+    },
+    {
+      "interface": "IAMCameraControl",
+      "name": "Exposure",
+      "propertyId": 4,
+      "min": -13,
+      "max": 0,
+      "step": 1,
+      "default": -6,
+      "canAuto": true,
+      "canManual": true,
+      "value": 0,
+      "isAuto": true
+    },
+    {
+      "interface": "IAMCameraControl",
+      "name": "Focus",
+      "propertyId": 6,
+      "min": 0,
+      "max": 1023,
+      "step": 1,
+      "default": 0,
+      "canAuto": true,
+      "canManual": true,
+      "value": 0,
+      "isAuto": true
+    }
+  ],
+  "backends": [
+    {
+      "backend": "DSHOW",
+      "deviceIndex": 1,
+      "opened": true,
+      "modes": [
+        {
+          "requestedWidth": 3840,
+          "requestedHeight": 2160,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 3840,
+          "actualHeight": 2160,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 5.14,
+          "timing": {
+            "frames": 61,
+            "failedReads": 0,
+            "seconds": 2.977,
+            "measuredFps": 20.16,
+            "meanIntervalMs": 49.62,
+            "medianIntervalMs": 48.73,
+            "stdDevIntervalMs": 2.35,
+            "maxIntervalMs": 55.72,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 7.89
+        },
+        {
+          "requestedWidth": 2592,
+          "requestedHeight": 1944,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 2592,
+          "actualHeight": 1944,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 5.11,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.006,
+            "measuredFps": 24.62,
+            "meanIntervalMs": 40.62,
+            "medianIntervalMs": 45.31,
+            "stdDevIntervalMs": 7.94,
+            "maxIntervalMs": 51.1,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 5.95
+        },
+        {
+          "requestedWidth": 2048,
+          "requestedHeight": 1536,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 2048,
+          "actualHeight": 1536,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 3.24,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.007,
+            "measuredFps": 24.61,
+            "meanIntervalMs": 40.64,
+            "medianIntervalMs": 46.33,
+            "stdDevIntervalMs": 8.09,
+            "maxIntervalMs": 50.21,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 6.01
+        },
+        {
+          "requestedWidth": 1920,
+          "requestedHeight": 1080,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 1920,
+          "actualHeight": 1080,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 3.61,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.007,
+            "measuredFps": 24.61,
+            "meanIntervalMs": 40.64,
+            "medianIntervalMs": 47.41,
+            "stdDevIntervalMs": 8.48,
+            "maxIntervalMs": 50.37,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 7.63
+        },
+        {
+          "requestedWidth": 1600,
+          "requestedHeight": 1200,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 1600,
+          "actualHeight": 1200,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 3.23,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.007,
+            "measuredFps": 24.61,
+            "meanIntervalMs": 40.64,
+            "medianIntervalMs": 46.79,
+            "stdDevIntervalMs": 8.3,
+            "maxIntervalMs": 50.84,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 5.86
+        },
+        {
+          "requestedWidth": 1280,
+          "requestedHeight": 960,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 1280,
+          "actualHeight": 960,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 2.14,
+          "timing": {
+            "frames": 74,
+            "failedReads": 0,
+            "seconds": 2.96,
+            "measuredFps": 24.66,
+            "meanIntervalMs": 40.55,
+            "medianIntervalMs": 47.19,
+            "stdDevIntervalMs": 8.56,
+            "maxIntervalMs": 50.18,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 5.97
+        },
+        {
+          "requestedWidth": 1280,
+          "requestedHeight": 720,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 1280,
+          "actualHeight": 720,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 1.75,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.01,
+            "measuredFps": 24.59,
+            "meanIntervalMs": 40.67,
+            "medianIntervalMs": 47.07,
+            "stdDevIntervalMs": 8.43,
+            "maxIntervalMs": 50.35,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 7.73
+        },
+        {
+          "requestedWidth": 1024,
+          "requestedHeight": 768,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 1024,
+          "actualHeight": 768,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 1.72,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.005,
+            "measuredFps": 24.62,
+            "meanIntervalMs": 40.61,
+            "medianIntervalMs": 47.24,
+            "stdDevIntervalMs": 9.07,
+            "maxIntervalMs": 52.7,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 6.13
+        },
+        {
+          "requestedWidth": 800,
+          "requestedHeight": 600,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 800,
+          "actualHeight": 600,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 1.45,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 2.994,
+            "measuredFps": 24.71,
+            "meanIntervalMs": 40.46,
+            "medianIntervalMs": 46.07,
+            "stdDevIntervalMs": 8.48,
+            "maxIntervalMs": 52.14,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 5.86
+        },
+        {
+          "requestedWidth": 640,
+          "requestedHeight": 480,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 640,
+          "actualHeight": 480,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 1.42,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 2.994,
+            "measuredFps": 24.72,
+            "meanIntervalMs": 40.45,
+            "medianIntervalMs": 46.19,
+            "stdDevIntervalMs": 8.23,
+            "maxIntervalMs": 51.11,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 6
+        },
+        {
+          "requestedWidth": 320,
+          "requestedHeight": 240,
+          "requestedFourCC": "MJPG",
+          "accepted": true,
+          "actualWidth": 320,
+          "actualHeight": 240,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 1.41,
+          "timing": {
+            "frames": 74,
+            "failedReads": 0,
+            "seconds": 2.96,
+            "measuredFps": 24.66,
+            "meanIntervalMs": 40.55,
+            "medianIntervalMs": 45.03,
+            "stdDevIntervalMs": 7.8,
+            "maxIntervalMs": 49.71,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 5.94
+        },
+        {
+          "requestedWidth": 3840,
+          "requestedHeight": 2160,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 3840,
+          "actualHeight": 2160,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.51,
+          "timing": {
+            "frames": 4,
+            "failedReads": 0,
+            "seconds": 6.443,
+            "measuredFps": 0.47,
+            "meanIntervalMs": 2147.78,
+            "medianIntervalMs": 1294.12,
+            "stdDevIntervalMs": 1211.93,
+            "maxIntervalMs": 3861.71,
+            "gaps": 1,
+            "duplicateFrames": 5
+          },
+          "meanBrightness": 8.89
+        },
+        {
+          "requestedWidth": 2592,
+          "requestedHeight": 1944,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 2592,
+          "actualHeight": 1944,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.52,
+          "timing": {
+            "frames": 4,
+            "failedReads": 0,
+            "seconds": 6.443,
+            "measuredFps": 0.47,
+            "meanIntervalMs": 2147.62,
+            "medianIntervalMs": 1296.41,
+            "stdDevIntervalMs": 1212.52,
+            "maxIntervalMs": 3862.37,
+            "gaps": 1,
+            "duplicateFrames": 5
+          },
+          "meanBrightness": 5.26
+        },
+        {
+          "requestedWidth": 2048,
+          "requestedHeight": 1536,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 2048,
+          "actualHeight": 1536,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.5,
+          "timing": {
+            "frames": 6,
+            "failedReads": 0,
+            "seconds": 2.635,
+            "measuredFps": 1.9,
+            "meanIntervalMs": 527.08,
+            "medianIntervalMs": 447.62,
+            "stdDevIntervalMs": 175.84,
+            "maxIntervalMs": 878.23,
+            "gaps": 1,
+            "duplicateFrames": 1
+          },
+          "meanBrightness": 5.19
+        },
+        {
+          "requestedWidth": 1920,
+          "requestedHeight": 1080,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 1920,
+          "actualHeight": 1080,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.51,
+          "timing": {
+            "frames": 7,
+            "failedReads": 0,
+            "seconds": 2.636,
+            "measuredFps": 2.28,
+            "meanIntervalMs": 439.38,
+            "medianIntervalMs": 439.63,
+            "stdDevIntervalMs": 10.54,
+            "maxIntervalMs": 451.32,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 8.73
+        },
+        {
+          "requestedWidth": 1600,
+          "requestedHeight": 1200,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 1600,
+          "actualHeight": 1200,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.49,
+          "timing": {
+            "frames": 7,
+            "failedReads": 0,
+            "seconds": 2.65,
+            "measuredFps": 2.26,
+            "meanIntervalMs": 441.59,
+            "medianIntervalMs": 444.47,
+            "stdDevIntervalMs": 8.37,
+            "maxIntervalMs": 452.53,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 4.96
+        },
+        {
+          "requestedWidth": 1280,
+          "requestedHeight": 960,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 1280,
+          "actualHeight": 960,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.5,
+          "timing": {
+            "frames": 15,
+            "failedReads": 0,
+            "seconds": 2.835,
+            "measuredFps": 4.94,
+            "meanIntervalMs": 202.54,
+            "medianIntervalMs": 206.36,
+            "stdDevIntervalMs": 8.18,
+            "maxIntervalMs": 211.02,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 2.21
+        },
+        {
+          "requestedWidth": 1280,
+          "requestedHeight": 720,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 1280,
+          "actualHeight": 720,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.46,
+          "timing": {
+            "frames": 30,
+            "failedReads": 0,
+            "seconds": 2.913,
+            "measuredFps": 9.95,
+            "meanIntervalMs": 100.46,
+            "medianIntervalMs": 96.75,
+            "stdDevIntervalMs": 6.96,
+            "maxIntervalMs": 114.26,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 4.86
+        },
+        {
+          "requestedWidth": 1024,
+          "requestedHeight": 768,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 1024,
+          "actualHeight": 768,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.46,
+          "timing": {
+            "frames": 30,
+            "failedReads": 0,
+            "seconds": 2.914,
+            "measuredFps": 9.95,
+            "meanIntervalMs": 100.47,
+            "medianIntervalMs": 96.81,
+            "stdDevIntervalMs": 7.5,
+            "maxIntervalMs": 115.45,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 2.1
+        },
+        {
+          "requestedWidth": 800,
+          "requestedHeight": 600,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 800,
+          "actualHeight": 600,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 1.01,
+          "timing": {
+            "frames": 61,
+            "failedReads": 0,
+            "seconds": 2.991,
+            "measuredFps": 20.06,
+            "meanIntervalMs": 49.86,
+            "medianIntervalMs": 48.14,
+            "stdDevIntervalMs": 5.56,
+            "maxIntervalMs": 68.47,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 2.09
+        },
+        {
+          "requestedWidth": 640,
+          "requestedHeight": 480,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 640,
+          "actualHeight": 480,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 0.93,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 3.01,
+            "measuredFps": 24.58,
+            "meanIntervalMs": 40.68,
+            "medianIntervalMs": 46.65,
+            "stdDevIntervalMs": 8.52,
+            "maxIntervalMs": 51.06,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 2.21
+        },
+        {
+          "requestedWidth": 320,
+          "requestedHeight": 240,
+          "requestedFourCC": "YUY2",
+          "accepted": true,
+          "actualWidth": 320,
+          "actualHeight": 240,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 0.93,
+          "timing": {
+            "frames": 75,
+            "failedReads": 0,
+            "seconds": 2.991,
+            "measuredFps": 24.74,
+            "meanIntervalMs": 40.42,
+            "medianIntervalMs": 46.68,
+            "stdDevIntervalMs": 8.07,
+            "maxIntervalMs": 49.85,
+            "gaps": 0,
+            "duplicateFrames": 0
+          },
+          "meanBrightness": 2.18
+        },
+        {
+          "requestedWidth": 2560,
+          "requestedHeight": 1440,
+          "requestedFourCC": "MJPG",
+          "accepted": false,
+          "actualWidth": 2592,
+          "actualHeight": 1944,
+          "actualFourCC": "MJPG",
+          "switchSeconds": 1.47,
+          "sameAs": "2592x1944 MJPG"
+        },
+        {
+          "requestedWidth": 2560,
+          "requestedHeight": 1440,
+          "requestedFourCC": "YUY2",
+          "accepted": false,
+          "actualWidth": 2592,
+          "actualHeight": 1944,
+          "actualFourCC": "YUY2",
+          "switchSeconds": 2.01,
+          "sameAs": "2592x1944 YUY2"
+        }
+      ],
+      "passthrough": {
+        "works": false,
+        "attempts": [
+          "CONVERT_RGB=0: set True/True, frame 3840x2160 CV_8UC3 -\u003E decoded image",
+          "FORMAT=-1: set False/False, frame 3840x2160 CV_8UC3 -\u003E decoded image"
+        ],
+        "frameSizes": []
+      },
+      "controlSetup": {
+        "width": 1920,
+        "height": 1080,
+        "fourCC": "MJPG",
+        "description": "Manual exposure -5 (auto-exposure off) unless noted; each control set, read back, then returned to its initial value. \u0027Changed\u0027 = beyond 4\u03C3 of frame-to-frame noise over 6 baseline frames, and above a small floor.",
+        "brightRegion": [
+          120,
+          840,
+          120,
+          120
+        ],
+        "baselineMean": 4.28,
+        "baselineRegionMean": 160.59,
+        "noiseMean": 0.025,
+        "noiseRegionMean": 0.117
+      },
+      "controls": [
+        {
+          "name": "Exposure",
+          "propertyId": 15,
+          "initial": 0,
+          "rangeMin": -13,
+          "rangeMax": 0,
+          "rangeStep": 1,
+          "driverDefault": -6,
+          "trials": [
+            {
+              "requested": -10,
+              "setReturned": true,
+              "readBack": -10,
+              "mean": 2.37,
+              "regionMean": 38.14,
+              "stdDev": 8.7,
+              "saturation": 227.88,
+              "blueRed": 2.4222,
+              "sharpness": 14.4,
+              "diffFromBaseline": 3.87,
+              "frameIntervalMs": 63.3,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "blueRed",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": -7,
+              "setReturned": true,
+              "readBack": -7,
+              "mean": 2.89,
+              "regionMean": 77.59,
+              "stdDev": 11.82,
+              "saturation": 238.21,
+              "blueRed": 2.0487,
+              "sharpness": 8,
+              "diffFromBaseline": 3.24,
+              "frameIntervalMs": 61,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "blueRed",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": -3,
+              "setReturned": true,
+              "readBack": -3,
+              "mean": 11.1,
+              "regionMean": 232.47,
+              "stdDev": 33.59,
+              "saturation": 240.07,
+              "blueRed": 0.6369,
+              "sharpness": 37.3,
+              "diffFromBaseline": 8.89,
+              "frameIntervalMs": 93.1,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Gain",
+          "propertyId": 14,
+          "initial": 100,
+          "rangeMin": 0,
+          "rangeMax": 255,
+          "rangeStep": 1,
+          "driverDefault": 100,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 3.49,
+              "regionMean": 110.97,
+              "stdDev": 14.75,
+              "saturation": 235.35,
+              "blueRed": 1.1555,
+              "sharpness": 9.4,
+              "diffFromBaseline": 2.13,
+              "frameIntervalMs": 63.4,
+              "changed": [
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 128,
+              "setReturned": true,
+              "readBack": 128,
+              "mean": 5.23,
+              "regionMean": 184.04,
+              "stdDev": 21.3,
+              "saturation": 233.91,
+              "blueRed": 1.0578,
+              "sharpness": 9.9,
+              "diffFromBaseline": 2.47,
+              "frameIntervalMs": 63.3,
+              "changed": [
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 255,
+              "setReturned": true,
+              "readBack": 255,
+              "mean": 48.3,
+              "regionMean": 249.65,
+              "stdDev": 74.93,
+              "saturation": 144.49,
+              "blueRed": 0.9982,
+              "sharpness": 207.5,
+              "diffFromBaseline": 44.71,
+              "frameIntervalMs": 79.8,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Brightness",
+          "propertyId": 10,
+          "initial": 0,
+          "rangeMin": -64,
+          "rangeMax": 64,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "trials": [
+            {
+              "requested": -64,
+              "setReturned": true,
+              "readBack": -64,
+              "mean": 3.36,
+              "regionMean": 98.69,
+              "stdDev": 13.5,
+              "saturation": 236.38,
+              "blueRed": 1.3129,
+              "sharpness": 6.9,
+              "diffFromBaseline": 2.07,
+              "frameIntervalMs": 63.1,
+              "changed": [
+                "region",
+                "sigma"
+              ]
+            },
+            {
+              "requested": 64,
+              "setReturned": true,
+              "readBack": 64,
+              "mean": 26.4,
+              "regionMean": 230.11,
+              "stdDev": 38.24,
+              "saturation": 114.73,
+              "blueRed": 1.0267,
+              "sharpness": 42.9,
+              "diffFromBaseline": 22.36,
+              "frameIntervalMs": 60.2,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Contrast",
+          "propertyId": 11,
+          "initial": 50,
+          "rangeMin": 0,
+          "rangeMax": 95,
+          "rangeStep": 1,
+          "driverDefault": 1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 24.63,
+              "regionMean": 163.16,
+              "stdDev": 19.84,
+              "saturation": 76.61,
+              "blueRed": 1.0593,
+              "sharpness": 8.9,
+              "diffFromBaseline": 20.6,
+              "frameIntervalMs": 61.8,
+              "changed": [
+                "mean",
+                "sigma",
+                "saturation",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 48,
+              "setReturned": true,
+              "readBack": 48,
+              "mean": 4.27,
+              "regionMean": 161.03,
+              "stdDev": 18.67,
+              "saturation": 235.29,
+              "blueRed": 1.232,
+              "sharpness": 6.8,
+              "diffFromBaseline": 1.33,
+              "frameIntervalMs": 80.6,
+              "changed": []
+            },
+            {
+              "requested": 95,
+              "setReturned": true,
+              "readBack": 95,
+              "mean": 4.18,
+              "regionMean": 159.56,
+              "stdDev": 19,
+              "saturation": 237.52,
+              "blueRed": 0.9766,
+              "sharpness": 9,
+              "diffFromBaseline": 1.43,
+              "frameIntervalMs": 57.9,
+              "changed": [
+                "sharpness"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Gamma",
+          "propertyId": 22,
+          "initial": 100,
+          "rangeMin": 64,
+          "rangeMax": 300,
+          "rangeStep": 1,
+          "driverDefault": 100,
+          "trials": [
+            {
+              "requested": 64,
+              "setReturned": true,
+              "readBack": 64,
+              "mean": 3.84,
+              "regionMean": 130.55,
+              "stdDev": 15.85,
+              "saturation": 239.91,
+              "blueRed": 0.9719,
+              "sharpness": 6.2,
+              "diffFromBaseline": 2.05,
+              "frameIntervalMs": 63,
+              "changed": [
+                "region",
+                "sigma"
+              ]
+            },
+            {
+              "requested": 182,
+              "setReturned": true,
+              "readBack": 182,
+              "mean": 5.78,
+              "regionMean": 205.47,
+              "stdDev": 24.51,
+              "saturation": 233.88,
+              "blueRed": 1.0706,
+              "sharpness": 19.1,
+              "diffFromBaseline": 3.04,
+              "frameIntervalMs": 63.8,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 300,
+              "setReturned": true,
+              "readBack": 300,
+              "mean": 9.12,
+              "regionMean": 234.85,
+              "stdDev": 33.67,
+              "saturation": 226.12,
+              "blueRed": 0.9991,
+              "sharpness": 52,
+              "diffFromBaseline": 6.05,
+              "frameIntervalMs": 61.7,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "BacklightCompensation",
+          "propertyId": 32,
+          "initial": 64,
+          "rangeMin": 0,
+          "rangeMax": 100,
+          "rangeStep": 1,
+          "driverDefault": 64,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 4.26,
+              "regionMean": 160.74,
+              "stdDev": 18.67,
+              "saturation": 235.93,
+              "blueRed": 1.0006,
+              "sharpness": 7,
+              "diffFromBaseline": 1.27,
+              "frameIntervalMs": 63.5,
+              "changed": [
+                "blueRed"
+              ]
+            },
+            {
+              "requested": 50,
+              "setReturned": true,
+              "readBack": 50,
+              "mean": 4.24,
+              "regionMean": 160.84,
+              "stdDev": 18.68,
+              "saturation": 232.23,
+              "blueRed": 1.1937,
+              "sharpness": 6.8,
+              "diffFromBaseline": 1.27,
+              "frameIntervalMs": 63.9,
+              "changed": []
+            },
+            {
+              "requested": 100,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 4.31,
+              "regionMean": 160.73,
+              "stdDev": 18.66,
+              "saturation": 239.65,
+              "blueRed": 0.7915,
+              "sharpness": 7.2,
+              "diffFromBaseline": 1.91,
+              "frameIntervalMs": 61.9,
+              "changed": [
+                "blueRed"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Saturation",
+          "propertyId": 12,
+          "initial": 60,
+          "rangeMin": 0,
+          "rangeMax": 100,
+          "rangeStep": 1,
+          "driverDefault": 60,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 3.82,
+              "regionMean": 161.88,
+              "stdDev": 18.86,
+              "saturation": 167.7,
+              "blueRed": 1,
+              "sharpness": 7,
+              "diffFromBaseline": 2.61,
+              "frameIntervalMs": 79.2,
+              "changed": [
+                "saturation",
+                "blueRed"
+              ]
+            },
+            {
+              "requested": 50,
+              "setReturned": true,
+              "readBack": 50,
+              "mean": 4.14,
+              "regionMean": 161,
+              "stdDev": 18.71,
+              "saturation": 232.85,
+              "blueRed": 1.0699,
+              "sharpness": 7.1,
+              "diffFromBaseline": 1.27,
+              "frameIntervalMs": 61.1,
+              "changed": []
+            },
+            {
+              "requested": 100,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 5.13,
+              "regionMean": 159.91,
+              "stdDev": 18.5,
+              "saturation": 246.77,
+              "blueRed": 1.1063,
+              "sharpness": 7.7,
+              "diffFromBaseline": 2.9,
+              "frameIntervalMs": 62.7,
+              "changed": [
+                "saturation"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Hue",
+          "propertyId": 13,
+          "initial": 0,
+          "rangeMin": -2000,
+          "rangeMax": 2000,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": -2000,
+              "setReturned": true,
+              "readBack": -2000,
+              "mean": 5.17,
+              "regionMean": 160.07,
+              "stdDev": 18.51,
+              "saturation": 250.27,
+              "blueRed": 2.1442,
+              "sharpness": 7.4,
+              "diffFromBaseline": 4.86,
+              "frameIntervalMs": 64.2,
+              "changed": [
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            },
+            {
+              "requested": 2000,
+              "setReturned": true,
+              "readBack": 2000,
+              "mean": 4.87,
+              "regionMean": 160.18,
+              "stdDev": 18.52,
+              "saturation": 251.24,
+              "blueRed": 0.4832,
+              "sharpness": 7.4,
+              "diffFromBaseline": 4.61,
+              "frameIntervalMs": 62.6,
+              "changed": [
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "WhiteBalanceBlueU",
+          "propertyId": 17,
+          "initial": -1,
+          "rangeMin": 2800,
+          "rangeMax": 6500,
+          "rangeStep": 1,
+          "driverDefault": 4600,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": 2800,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.31,
+              "regionMean": 160.83,
+              "stdDev": 18.66,
+              "saturation": 239.03,
+              "blueRed": 0.8543,
+              "sharpness": 7,
+              "diffFromBaseline": 1.73,
+              "frameIntervalMs": 63.3,
+              "changed": []
+            },
+            {
+              "requested": 4650,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.27,
+              "regionMean": 160.96,
+              "stdDev": 18.68,
+              "saturation": 236.34,
+              "blueRed": 1.1011,
+              "sharpness": 6.9,
+              "diffFromBaseline": 1.6,
+              "frameIntervalMs": 63.2,
+              "changed": []
+            },
+            {
+              "requested": 6500,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.27,
+              "regionMean": 161.03,
+              "stdDev": 18.69,
+              "saturation": 235.96,
+              "blueRed": 1.197,
+              "sharpness": 6.9,
+              "diffFromBaseline": 1.28,
+              "frameIntervalMs": 64.7,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "inconclusive"
+        },
+        {
+          "name": "WbTemperature",
+          "propertyId": 45,
+          "initial": 4600,
+          "rangeMin": 2800,
+          "rangeMax": 6500,
+          "rangeStep": 1,
+          "driverDefault": 4600,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": 2800,
+              "setReturned": true,
+              "readBack": 2800,
+              "mean": 5.24,
+              "regionMean": 159.19,
+              "stdDev": 18.54,
+              "saturation": 251.27,
+              "blueRed": 3.8672,
+              "sharpness": 8,
+              "diffFromBaseline": 3.84,
+              "frameIntervalMs": 62.9,
+              "changed": [
+                "saturation",
+                "blueRed",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 4650,
+              "setReturned": true,
+              "readBack": 4650,
+              "mean": 4.25,
+              "regionMean": 161,
+              "stdDev": 18.69,
+              "saturation": 234.59,
+              "blueRed": 1.2269,
+              "sharpness": 6.9,
+              "diffFromBaseline": 1.38,
+              "frameIntervalMs": 61.9,
+              "changed": []
+            },
+            {
+              "requested": 6500,
+              "setReturned": true,
+              "readBack": 6500,
+              "mean": 6.17,
+              "regionMean": 158.98,
+              "stdDev": 18.2,
+              "saturation": 252.46,
+              "blueRed": 0.2039,
+              "sharpness": 7.1,
+              "diffFromBaseline": 5.68,
+              "frameIntervalMs": 82.1,
+              "changed": [
+                "mean",
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Sharpness",
+          "propertyId": 20,
+          "initial": 0,
+          "rangeMin": 0,
+          "rangeMax": 7,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "trials": [
+            {
+              "requested": 4,
+              "setReturned": true,
+              "readBack": 4,
+              "mean": 4.24,
+              "regionMean": 159.42,
+              "stdDev": 18.62,
+              "saturation": 234.73,
+              "blueRed": 1.2018,
+              "sharpness": 33.3,
+              "diffFromBaseline": 1.67,
+              "frameIntervalMs": 62.6,
+              "changed": [
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 7,
+              "setReturned": true,
+              "readBack": 7,
+              "mean": 4.26,
+              "regionMean": 158.05,
+              "stdDev": 18.54,
+              "saturation": 236.46,
+              "blueRed": 1.0297,
+              "sharpness": 59.9,
+              "diffFromBaseline": 1.78,
+              "frameIntervalMs": 62.6,
+              "changed": [
+                "sharpness"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Focus",
+          "propertyId": 28,
+          "initial": 0,
+          "rangeMin": 0,
+          "rangeMax": 1023,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "conditions": "autofocus off",
+          "trials": [
+            {
+              "requested": 512,
+              "setReturned": true,
+              "readBack": 512,
+              "mean": 4.27,
+              "regionMean": 160.79,
+              "stdDev": 18.67,
+              "saturation": 235.15,
+              "blueRed": 1.0799,
+              "sharpness": 7.2,
+              "diffFromBaseline": 1.6,
+              "frameIntervalMs": 79.7,
+              "changed": []
+            },
+            {
+              "requested": 1023,
+              "setReturned": true,
+              "readBack": 1023,
+              "mean": 4.29,
+              "regionMean": 160.85,
+              "stdDev": 18.67,
+              "saturation": 236.92,
+              "blueRed": 1.0947,
+              "sharpness": 6.9,
+              "diffFromBaseline": 1.53,
+              "frameIntervalMs": 62.9,
+              "changed": []
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": false,
+          "verdict": "inconclusive"
+        },
+        {
+          "name": "Zoom",
+          "propertyId": 27,
+          "initial": 0,
+          "trials": [
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.26,
+              "regionMean": 156.64,
+              "stdDev": 18.8,
+              "saturation": 232.42,
+              "blueRed": 1.2127,
+              "sharpness": 6.1,
+              "diffFromBaseline": 1.89,
+              "frameIntervalMs": 62.4,
+              "changed": [
+                "region"
+              ]
+            },
+            {
+              "requested": 10,
+              "setReturned": true,
+              "readBack": 10,
+              "mean": 4.5,
+              "regionMean": 43.87,
+              "stdDev": 20.24,
+              "saturation": 228.88,
+              "blueRed": 1.2992,
+              "sharpness": 5.7,
+              "diffFromBaseline": 4.83,
+              "frameIntervalMs": 62,
+              "changed": [
+                "region",
+                "sigma",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Pan",
+          "propertyId": 33,
+          "initial": 0,
+          "trials": [
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.24,
+              "regionMean": 161,
+              "stdDev": 18.69,
+              "saturation": 232.52,
+              "blueRed": 1.1775,
+              "sharpness": 6.8,
+              "diffFromBaseline": 1.32,
+              "frameIntervalMs": 63,
+              "changed": []
+            },
+            {
+              "requested": 10,
+              "setReturned": true,
+              "readBack": 10,
+              "mean": 4.26,
+              "regionMean": 160.96,
+              "stdDev": 18.68,
+              "saturation": 234.9,
+              "blueRed": 1.097,
+              "sharpness": 7,
+              "diffFromBaseline": 1.65,
+              "frameIntervalMs": 62.4,
+              "changed": []
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": false,
+          "verdict": "inconclusive",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Tilt",
+          "propertyId": 34,
+          "initial": 0,
+          "trials": [
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.27,
+              "regionMean": 160.96,
+              "stdDev": 18.68,
+              "saturation": 235,
+              "blueRed": 1.1224,
+              "sharpness": 7.1,
+              "diffFromBaseline": 1.59,
+              "frameIntervalMs": 63.6,
+              "changed": []
+            },
+            {
+              "requested": 10,
+              "setReturned": true,
+              "readBack": 10,
+              "mean": 4.25,
+              "regionMean": 160.96,
+              "stdDev": 18.69,
+              "saturation": 233.1,
+              "blueRed": 1.1782,
+              "sharpness": 7,
+              "diffFromBaseline": 1.62,
+              "frameIntervalMs": 80.4,
+              "changed": []
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": false,
+          "verdict": "inconclusive",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Roll",
+          "propertyId": 35,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.27,
+              "regionMean": 160.98,
+              "stdDev": 18.68,
+              "saturation": 235.61,
+              "blueRed": 1.0831,
+              "sharpness": 7.1,
+              "diffFromBaseline": 1.64,
+              "frameIntervalMs": 63.6,
+              "changed": []
+            },
+            {
+              "requested": 9,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.26,
+              "regionMean": 160.91,
+              "stdDev": 18.68,
+              "saturation": 234.42,
+              "blueRed": 0.9908,
+              "sharpness": 7.1,
+              "diffFromBaseline": 1.89,
+              "frameIntervalMs": 63.3,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "unsupported",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Iris",
+          "propertyId": 36,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.25,
+              "regionMean": 161.06,
+              "stdDev": 18.69,
+              "saturation": 234.63,
+              "blueRed": 1.2577,
+              "sharpness": 7.1,
+              "diffFromBaseline": 1.49,
+              "frameIntervalMs": 63.1,
+              "changed": []
+            },
+            {
+              "requested": 9,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 4.26,
+              "regionMean": 160.94,
+              "stdDev": 18.68,
+              "saturation": 235.09,
+              "blueRed": 1.1184,
+              "sharpness": 6.9,
+              "diffFromBaseline": 1.52,
+              "frameIntervalMs": 63.4,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "unsupported",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "AutoExposure",
+          "propertyId": 21,
+          "initial": -1,
+          "conditions": "start from manual (first trial is the manual reference); values applied in order without resetting",
+          "trials": [
+            {
+              "requested": "NaN",
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 2.35,
+              "regionMean": 36.38,
+              "stdDev": 8.49,
+              "saturation": 227.19,
+              "blueRed": 2.5416,
+              "sharpness": 14.6,
+              "diffFromBaseline": 1.35,
+              "frameIntervalMs": 63.8,
+              "driverAuto": false,
+              "driverValue": -11,
+              "changed": [
+                "(manual reference)"
+              ]
+            },
+            {
+              "requested": 0.75,
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 7.74,
+              "regionMean": 216.77,
+              "stdDev": 27.35,
+              "saturation": 242.37,
+              "blueRed": 0.6431,
+              "sharpness": 23.5,
+              "diffFromBaseline": 8.66,
+              "frameIntervalMs": 96.8,
+              "driverAuto": true,
+              "driverValue": -11,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 0.25,
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 2.35,
+              "regionMean": 36.43,
+              "stdDev": 8.48,
+              "saturation": 227.43,
+              "blueRed": 2.5494,
+              "sharpness": 14.7,
+              "diffFromBaseline": 1.38,
+              "frameIntervalMs": 63,
+              "driverAuto": false,
+              "driverValue": -11,
+              "changed": []
+            },
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 7.74,
+              "regionMean": 216.81,
+              "stdDev": 27.35,
+              "saturation": 242.47,
+              "blueRed": 0.6437,
+              "sharpness": 23.7,
+              "diffFromBaseline": 8.67,
+              "frameIntervalMs": 79.5,
+              "driverAuto": true,
+              "driverValue": -11,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 2.35,
+              "regionMean": 36.42,
+              "stdDev": 8.49,
+              "saturation": 227.25,
+              "blueRed": 2.5214,
+              "sharpness": 14.5,
+              "diffFromBaseline": 1.36,
+              "frameIntervalMs": 64.3,
+              "driverAuto": false,
+              "driverValue": -11,
+              "changed": []
+            },
+            {
+              "requested": 3,
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 2.35,
+              "regionMean": 36.44,
+              "stdDev": 8.48,
+              "saturation": 226.51,
+              "blueRed": 2.3768,
+              "sharpness": 14.5,
+              "diffFromBaseline": 1.4,
+              "frameIntervalMs": 63.7,
+              "driverAuto": false,
+              "driverValue": -11,
+              "changed": [
+                "blueRed"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Driver auto flag on after: [0.75, 1]; off after: [0.25, 0, 3]."
+        },
+        {
+          "name": "AutoWb",
+          "propertyId": 44,
+          "initial": 1,
+          "conditions": "start from manual (first trial is the manual reference); values applied in order without resetting",
+          "trials": [
+            {
+              "requested": "NaN",
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 5.08,
+              "regionMean": 159.34,
+              "stdDev": 18.56,
+              "saturation": 249.72,
+              "blueRed": 3.6007,
+              "sharpness": 7.5,
+              "diffFromBaseline": 1.44,
+              "frameIntervalMs": 79.4,
+              "driverAuto": false,
+              "driverValue": 2800,
+              "changed": [
+                "(manual reference)"
+              ]
+            },
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.22,
+              "regionMean": 160.03,
+              "stdDev": 18.6,
+              "saturation": 228.16,
+              "blueRed": 0.8818,
+              "sharpness": 7.1,
+              "diffFromBaseline": 4.9,
+              "frameIntervalMs": 65.7,
+              "driverAuto": true,
+              "driverValue": 2800,
+              "changed": [
+                "mean",
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            },
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 4.22,
+              "regionMean": 160.04,
+              "stdDev": 18.6,
+              "saturation": 231.33,
+              "blueRed": 0.7899,
+              "sharpness": 7.1,
+              "diffFromBaseline": 5.14,
+              "frameIntervalMs": 62.2,
+              "driverAuto": false,
+              "driverValue": 4600,
+              "changed": [
+                "mean",
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Driver auto flag on after: [1]; off after: [0]."
+        },
+        {
+          "name": "AutoFocus",
+          "propertyId": 39,
+          "initial": 1,
+          "conditions": "start from manual (first trial is the manual reference); values applied in order without resetting",
+          "trials": [
+            {
+              "requested": "NaN",
+              "setReturned": true,
+              "readBack": 2,
+              "mean": 4.24,
+              "regionMean": 160.07,
+              "stdDev": 18.59,
+              "saturation": 236.12,
+              "blueRed": 0.6869,
+              "sharpness": 7.1,
+              "diffFromBaseline": 1.61,
+              "frameIntervalMs": 63.6,
+              "driverAuto": false,
+              "driverValue": 0,
+              "changed": [
+                "(manual reference)"
+              ]
+            },
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.22,
+              "regionMean": 160.12,
+              "stdDev": 18.61,
+              "saturation": 229.3,
+              "blueRed": 0.8847,
+              "sharpness": 7.2,
+              "diffFromBaseline": 1.57,
+              "frameIntervalMs": 64.3,
+              "driverAuto": true,
+              "driverValue": 0,
+              "changed": []
+            },
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 2,
+              "mean": 4.2,
+              "regionMean": 160.09,
+              "stdDev": 18.61,
+              "saturation": 222.17,
+              "blueRed": 1.0245,
+              "sharpness": 7.2,
+              "diffFromBaseline": 1.68,
+              "frameIntervalMs": 62.4,
+              "driverAuto": false,
+              "driverValue": 0,
+              "changed": []
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": false,
+          "verdict": "works",
+          "notes": "Driver auto flag on after: [1]; off after: [0]."
+        }
+      ],
+      "exposureSweep": {
+        "width": 3840,
+        "height": 2160,
+        "fourCC": "MJPG",
+        "gain": 100,
+        "steps": [
+          {
+            "requested": -13,
+            "readBack": -13,
+            "timing": {
+              "frames": 67,
+              "failedReads": 0,
+              "seconds": 2.989,
+              "measuredFps": 22.08,
+              "meanIntervalMs": 45.29,
+              "medianIntervalMs": 44.78,
+              "stdDevIntervalMs": 1.68,
+              "maxIntervalMs": 52.68,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.26,
+            "regionMean": 26.5,
+            "saturatedFraction": 0.00019
+          },
+          {
+            "requested": -12,
+            "readBack": -12,
+            "timing": {
+              "frames": 66,
+              "failedReads": 0,
+              "seconds": 2.969,
+              "measuredFps": 21.9,
+              "meanIntervalMs": 45.67,
+              "medianIntervalMs": 45.16,
+              "stdDevIntervalMs": 1.89,
+              "maxIntervalMs": 51.41,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.33,
+            "regionMean": 33.73,
+            "saturatedFraction": 0.00058
+          },
+          {
+            "requested": -11,
+            "readBack": -11,
+            "timing": {
+              "frames": 66,
+              "failedReads": 0,
+              "seconds": 2.96,
+              "measuredFps": 21.96,
+              "meanIntervalMs": 45.54,
+              "medianIntervalMs": 45.14,
+              "stdDevIntervalMs": 1.45,
+              "maxIntervalMs": 50.34,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.35,
+            "regionMean": 36.47,
+            "saturatedFraction": 0.00091
+          },
+          {
+            "requested": -10,
+            "readBack": -10,
+            "timing": {
+              "frames": 66,
+              "failedReads": 0,
+              "seconds": 2.973,
+              "measuredFps": 21.87,
+              "meanIntervalMs": 45.73,
+              "medianIntervalMs": 45.4,
+              "stdDevIntervalMs": 1.36,
+              "maxIntervalMs": 48.83,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.37,
+            "regionMean": 38.22,
+            "saturatedFraction": 0.00103
+          },
+          {
+            "requested": -9,
+            "readBack": -9,
+            "timing": {
+              "frames": 67,
+              "failedReads": 0,
+              "seconds": 2.99,
+              "measuredFps": 22.07,
+              "meanIntervalMs": 45.3,
+              "medianIntervalMs": 45.04,
+              "stdDevIntervalMs": 1.15,
+              "maxIntervalMs": 50.19,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.42,
+            "regionMean": 42.12,
+            "saturatedFraction": 0.0011
+          },
+          {
+            "requested": -8,
+            "readBack": -8,
+            "timing": {
+              "frames": 66,
+              "failedReads": 0,
+              "seconds": 2.978,
+              "measuredFps": 21.82,
+              "meanIntervalMs": 45.82,
+              "medianIntervalMs": 45.45,
+              "stdDevIntervalMs": 1.46,
+              "maxIntervalMs": 49.93,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.56,
+            "regionMean": 53.55,
+            "saturatedFraction": 0.00122
+          },
+          {
+            "requested": -7,
+            "readBack": -7,
+            "timing": {
+              "frames": 66,
+              "failedReads": 0,
+              "seconds": 2.996,
+              "measuredFps": 21.7,
+              "meanIntervalMs": 46.09,
+              "medianIntervalMs": 45.68,
+              "stdDevIntervalMs": 1.38,
+              "maxIntervalMs": 50.46,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 2.84,
+            "regionMean": 76.55,
+            "saturatedFraction": 0.00147
+          },
+          {
+            "requested": -6,
+            "readBack": -6,
+            "timing": {
+              "frames": 66,
+              "failedReads": 0,
+              "seconds": 2.99,
+              "measuredFps": 21.74,
+              "meanIntervalMs": 45.99,
+              "medianIntervalMs": 45.58,
+              "stdDevIntervalMs": 1.47,
+              "maxIntervalMs": 50.32,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 3.18,
+            "regionMean": 101.81,
+            "saturatedFraction": 0.00179
+          },
+          {
+            "requested": -5,
+            "readBack": -5,
+            "timing": {
+              "frames": 64,
+              "failedReads": 0,
+              "seconds": 2.952,
+              "measuredFps": 21.34,
+              "meanIntervalMs": 46.85,
+              "medianIntervalMs": 46.63,
+              "stdDevIntervalMs": 1.58,
+              "maxIntervalMs": 55.1,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 4.22,
+            "regionMean": 159.71,
+            "saturatedFraction": 0.00238
+          },
+          {
+            "requested": -4,
+            "readBack": -4,
+            "timing": {
+              "frames": 63,
+              "failedReads": 0,
+              "seconds": 2.95,
+              "measuredFps": 21.02,
+              "meanIntervalMs": 47.57,
+              "medianIntervalMs": 47.17,
+              "stdDevIntervalMs": 1.27,
+              "maxIntervalMs": 50.8,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 8.09,
+            "regionMean": 217.64,
+            "saturatedFraction": 0.00322
+          },
+          {
+            "requested": -3,
+            "readBack": -3,
+            "timing": {
+              "frames": 61,
+              "failedReads": 0,
+              "seconds": 3.004,
+              "measuredFps": 19.97,
+              "meanIntervalMs": 50.07,
+              "medianIntervalMs": 48.2,
+              "stdDevIntervalMs": 4.96,
+              "maxIntervalMs": 65.35,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 10.93,
+            "regionMean": 232.46,
+            "saturatedFraction": 0.00443
+          },
+          {
+            "requested": -2,
+            "readBack": -2,
+            "timing": {
+              "frames": 30,
+              "failedReads": 0,
+              "seconds": 2.925,
+              "measuredFps": 9.92,
+              "meanIntervalMs": 100.85,
+              "medianIntervalMs": 97.24,
+              "stdDevIntervalMs": 8.24,
+              "maxIntervalMs": 117.1,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 29.79,
+            "regionMean": 252.4,
+            "saturatedFraction": 0.01725
+          },
+          {
+            "requested": -1,
+            "readBack": -1,
+            "timing": {
+              "frames": 15,
+              "failedReads": 0,
+              "seconds": 2.825,
+              "measuredFps": 4.96,
+              "meanIntervalMs": 201.76,
+              "medianIntervalMs": 205.1,
+              "stdDevIntervalMs": 5.76,
+              "maxIntervalMs": 208.11,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 65.2,
+            "regionMean": 254.53,
+            "saturatedFraction": 0.04503
+          },
+          {
+            "requested": 0,
+            "readBack": 0,
+            "timing": {
+              "frames": 10,
+              "failedReads": 0,
+              "seconds": 4.239,
+              "measuredFps": 2.12,
+              "meanIntervalMs": 470.95,
+              "medianIntervalMs": 467.29,
+              "stdDevIntervalMs": 7.71,
+              "maxIntervalMs": 483.8,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 160.65,
+            "regionMean": 254.1,
+            "saturatedFraction": 0.19776
+          },
+          {
+            "requested": 1,
+            "readBack": 0,
+            "timing": {
+              "frames": 20,
+              "failedReads": 0,
+              "seconds": 8.958,
+              "measuredFps": 2.12,
+              "meanIntervalMs": 471.47,
+              "medianIntervalMs": 471.63,
+              "stdDevIntervalMs": 7.24,
+              "maxIntervalMs": 481.7,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 161.26,
+            "regionMean": 254,
+            "saturatedFraction": 0.19969
+          },
+          {
+            "requested": 2,
+            "readBack": 0,
+            "timing": {
+              "frames": 39,
+              "failedReads": 0,
+              "seconds": 17.895,
+              "measuredFps": 2.12,
+              "meanIntervalMs": 470.92,
+              "medianIntervalMs": 468.29,
+              "stdDevIntervalMs": 8.76,
+              "maxIntervalMs": 487.71,
+              "gaps": 0,
+              "duplicateFrames": 0
+            },
+            "mean": 164.38,
+            "regionMean": 254,
+            "saturatedFraction": 0.19902
+          }
+        ],
+        "analysis": {
+          "units": "Log2SecondsOffset",
+          "intervalSlope": 1.132,
+          "intervalInterceptLog2Seconds": -1.116,
+          "intervalFitR2": 0.999,
+          "intervalLimitedSteps": 5,
+          "intervalFitSteps": 3,
+          "brightnessSlope": 0.94,
+          "brightnessSteps": 3,
+          "baseIntervalMs": 44.78,
+          "maxAcceptedValue": 0,
+          "maxExposureSeconds": 0.467,
+          "intervalPlateauFrom": 0,
+          "notes": [
+            "Doubles per step like log2 seconds, but value 0 gives 0.46 s, not 1 s (seconds \u2248 2^(value -1.12)).",
+            "Frame interval stops growing above exposure 0."
+          ]
+        }
+      },
+      "longExposureLook": {
+        "exposure": 0,
+        "gain": 100,
+        "darkPixelFraction": 0.068,
+        "darkMean": 7.26,
+        "temporalNoise": 2.091,
+        "hotPixelCandidates": 28,
+        "notes": "Indoor scene, not a dark frame: a first look only. Repeat with the lens cap on (bench test)."
+      },
+      "sampleFiles": [
+        "desk-auto-dshow-3840x2160.jpg",
+        "desk-exp0-gain100-dshow-3840x2160.jpg"
+      ]
+    },
+    {
+      "backend": "MSMF",
+      "deviceIndex": 1,
+      "opened": true,
+      "modes": [
+        {
+          "requestedWidth": 3840,
+          "requestedHeight": 2160,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 3840,
+          "actualHeight": 2160,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 45.11,
+          "timing": {
+            "frames": 72,
+            "failedReads": 0,
+            "seconds": 2.962,
+            "measuredFps": 23.97,
+            "meanIntervalMs": 41.71,
+            "medianIntervalMs": 44.71,
+            "stdDevIntervalMs": 10.57,
+            "maxIntervalMs": 83.42,
+            "gaps": 2,
+            "duplicateFrames": 19
+          },
+          "meanBrightness": 7.89
+        },
+        {
+          "requestedWidth": 2592,
+          "requestedHeight": 1944,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 2592,
+          "actualHeight": 1944,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.01,
+          "timing": {
+            "frames": 74,
+            "failedReads": 0,
+            "seconds": 2.989,
+            "measuredFps": 24.42,
+            "meanIntervalMs": 40.95,
+            "medianIntervalMs": 44.97,
+            "stdDevIntervalMs": 9.04,
+            "maxIntervalMs": 79.71,
+            "gaps": 1,
+            "duplicateFrames": 17
+          },
+          "meanBrightness": 11.1
+        },
+        {
+          "requestedWidth": 2048,
+          "requestedHeight": 1536,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 2048,
+          "actualHeight": 1536,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.01,
+          "timing": {
+            "frames": 72,
+            "failedReads": 0,
+            "seconds": 2.962,
+            "measuredFps": 23.97,
+            "meanIntervalMs": 41.71,
+            "medianIntervalMs": 45.94,
+            "stdDevIntervalMs": 10.88,
+            "maxIntervalMs": 83.21,
+            "gaps": 2,
+            "duplicateFrames": 18
+          },
+          "meanBrightness": 8.82
+        },
+        {
+          "requestedWidth": 1920,
+          "requestedHeight": 1080,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 1920,
+          "actualHeight": 1080,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.01,
+          "timing": {
+            "frames": 72,
+            "failedReads": 0,
+            "seconds": 2.959,
+            "measuredFps": 23.99,
+            "meanIntervalMs": 41.68,
+            "medianIntervalMs": 46.17,
+            "stdDevIntervalMs": 11.7,
+            "maxIntervalMs": 95.57,
+            "gaps": 2,
+            "duplicateFrames": 19
+          },
+          "meanBrightness": 11.34
+        },
+        {
+          "requestedWidth": 1600,
+          "requestedHeight": 1200,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 1600,
+          "actualHeight": 1200,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.03,
+          "timing": {
+            "frames": 73,
+            "failedReads": 0,
+            "seconds": 2.958,
+            "measuredFps": 24.34,
+            "meanIntervalMs": 41.09,
+            "medianIntervalMs": 46.31,
+            "stdDevIntervalMs": 9.97,
+            "maxIntervalMs": 79.67,
+            "gaps": 1,
+            "duplicateFrames": 17
+          },
+          "meanBrightness": 11.49
+        },
+        {
+          "requestedWidth": 1280,
+          "requestedHeight": 960,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 1280,
+          "actualHeight": 960,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.02,
+          "timing": {
+            "frames": 73,
+            "failedReads": 0,
+            "seconds": 2.942,
+            "measuredFps": 24.47,
+            "meanIntervalMs": 40.86,
+            "medianIntervalMs": 45.57,
+            "stdDevIntervalMs": 9.87,
+            "maxIntervalMs": 81.82,
+            "gaps": 1,
+            "duplicateFrames": 18
+          },
+          "meanBrightness": 9.42
+        },
+        {
+          "requestedWidth": 1280,
+          "requestedHeight": 720,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 1280,
+          "actualHeight": 720,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.08,
+          "timing": {
+            "frames": 74,
+            "failedReads": 0,
+            "seconds": 3.003,
+            "measuredFps": 24.31,
+            "meanIntervalMs": 41.14,
+            "medianIntervalMs": 44.28,
+            "stdDevIntervalMs": 10.02,
+            "maxIntervalMs": 84.61,
+            "gaps": 1,
+            "duplicateFrames": 18
+          },
+          "meanBrightness": 9.17
+        },
+        {
+          "requestedWidth": 1024,
+          "requestedHeight": 768,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 1024,
+          "actualHeight": 768,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.02,
+          "timing": {
+            "frames": 73,
+            "failedReads": 0,
+            "seconds": 2.969,
+            "measuredFps": 24.25,
+            "meanIntervalMs": 41.24,
+            "medianIntervalMs": 46.04,
+            "stdDevIntervalMs": 9.56,
+            "maxIntervalMs": 78.57,
+            "gaps": 1,
+            "duplicateFrames": 17
+          },
+          "meanBrightness": 5.33
+        },
+        {
+          "requestedWidth": 800,
+          "requestedHeight": 600,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 800,
+          "actualHeight": 600,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.04,
+          "timing": {
+            "frames": 73,
+            "failedReads": 0,
+            "seconds": 2.989,
+            "measuredFps": 24.09,
+            "meanIntervalMs": 41.51,
+            "medianIntervalMs": 45.48,
+            "stdDevIntervalMs": 10.68,
+            "maxIntervalMs": 84.64,
+            "gaps": 2,
+            "duplicateFrames": 17
+          },
+          "meanBrightness": 5.44
+        },
+        {
+          "requestedWidth": 640,
+          "requestedHeight": 480,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 640,
+          "actualHeight": 480,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.01,
+          "timing": {
+            "frames": 73,
+            "failedReads": 0,
+            "seconds": 2.961,
+            "measuredFps": 24.32,
+            "meanIntervalMs": 41.12,
+            "medianIntervalMs": 46.03,
+            "stdDevIntervalMs": 9.63,
+            "maxIntervalMs": 80.29,
+            "gaps": 1,
+            "duplicateFrames": 17
+          },
+          "meanBrightness": 6.09
+        },
+        {
+          "requestedWidth": 320,
+          "requestedHeight": 240,
+          "requestedFourCC": "auto",
+          "accepted": true,
+          "actualWidth": 320,
+          "actualHeight": 240,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.03,
+          "timing": {
+            "frames": 72,
+            "failedReads": 0,
+            "seconds": 2.965,
+            "measuredFps": 23.95,
+            "meanIntervalMs": 41.76,
+            "medianIntervalMs": 44.99,
+            "stdDevIntervalMs": 10.24,
+            "maxIntervalMs": 80.84,
+            "gaps": 2,
+            "duplicateFrames": 18
+          },
+          "meanBrightness": 3.24
+        },
+        {
+          "requestedWidth": 2560,
+          "requestedHeight": 1440,
+          "requestedFourCC": "auto",
+          "accepted": false,
+          "actualWidth": 2048,
+          "actualHeight": 1536,
+          "actualFourCC": "????",
+          "reportedFps": 30,
+          "switchSeconds": 0.04,
+          "sameAs": "2048x1536 auto"
+        }
+      ],
+      "passthrough": {
+        "works": false,
+        "attempts": [
+          "FOURCC=MJPG: set False/False, frame 3840x2160 CV_8UC3 -\u003E decoded image",
+          "FORMAT=-1: set False/False, frame 3840x2160 CV_8UC3 -\u003E decoded image",
+          "CONVERT_RGB=0: set True/True, frame 12441600x1 CV_8UC1 -\u003E decoded image"
+        ],
+        "frameSizes": []
+      },
+      "controlSetup": {
+        "width": 1920,
+        "height": 1080,
+        "fourCC": "????",
+        "description": "Manual exposure -5 (auto-exposure off) unless noted; each control set, read back, then returned to its initial value. \u0027Changed\u0027 = beyond 4\u03C3 of frame-to-frame noise over 6 baseline frames, and above a small floor.",
+        "brightRegion": [
+          120,
+          840,
+          120,
+          120
+        ],
+        "baselineMean": 4.26,
+        "baselineRegionMean": 160.25,
+        "noiseMean": 0.019,
+        "noiseRegionMean": 0.077
+      },
+      "controls": [
+        {
+          "name": "Exposure",
+          "propertyId": 15,
+          "initial": -6,
+          "rangeMin": -13,
+          "rangeMax": 0,
+          "rangeStep": 1,
+          "driverDefault": -6,
+          "trials": [
+            {
+              "requested": -10,
+              "setReturned": true,
+              "readBack": -6,
+              "mean": 2.38,
+              "regionMean": 38.14,
+              "stdDev": 8.7,
+              "saturation": 207.83,
+              "blueRed": 2.2614,
+              "sharpness": 14.3,
+              "diffFromBaseline": 4.36,
+              "frameIntervalMs": 64.4,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": -7,
+              "setReturned": true,
+              "readBack": -6,
+              "mean": 2.87,
+              "regionMean": 77.35,
+              "stdDev": 11.79,
+              "saturation": 201.65,
+              "blueRed": 1.437,
+              "sharpness": 8.1,
+              "diffFromBaseline": 3.44,
+              "frameIntervalMs": 92,
+              "changed": [
+                "mean",
+                "region",
+                "sigma"
+              ]
+            },
+            {
+              "requested": -3,
+              "setReturned": true,
+              "readBack": -6,
+              "mean": 10.94,
+              "regionMean": 232.04,
+              "stdDev": 33.1,
+              "saturation": 237.85,
+              "blueRed": 0.6715,
+              "sharpness": 39.1,
+              "diffFromBaseline": 7.12,
+              "frameIntervalMs": 66.5,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Gain",
+          "propertyId": 14,
+          "initial": 100,
+          "rangeMin": 0,
+          "rangeMax": 255,
+          "rangeStep": 1,
+          "driverDefault": 100,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 3.49,
+              "regionMean": 110.11,
+              "stdDev": 14.67,
+              "saturation": 205.18,
+              "blueRed": 0.899,
+              "sharpness": 9.4,
+              "diffFromBaseline": 1.98,
+              "frameIntervalMs": 63.4,
+              "changed": [
+                "region",
+                "sigma"
+              ]
+            },
+            {
+              "requested": 128,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 5.17,
+              "regionMean": 183.67,
+              "stdDev": 21.25,
+              "saturation": 205.93,
+              "blueRed": 0.8872,
+              "sharpness": 12.2,
+              "diffFromBaseline": 2.03,
+              "frameIntervalMs": 62.2,
+              "changed": [
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 255,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 47.92,
+              "regionMean": 250.11,
+              "stdDev": 74.42,
+              "saturation": 121.09,
+              "blueRed": 0.982,
+              "sharpness": 222.7,
+              "diffFromBaseline": 44,
+              "frameIntervalMs": 94.5,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Brightness",
+          "propertyId": 10,
+          "initial": 0,
+          "rangeMin": -64,
+          "rangeMax": 64,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "trials": [
+            {
+              "requested": -64,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 3.35,
+              "regionMean": 98.08,
+              "stdDev": 13.45,
+              "saturation": 204.81,
+              "blueRed": 0.9321,
+              "sharpness": 7.2,
+              "diffFromBaseline": 1.99,
+              "frameIntervalMs": 77,
+              "changed": [
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 64,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 25.88,
+              "regionMean": 229.98,
+              "stdDev": 37.95,
+              "saturation": 99.86,
+              "blueRed": 0.9415,
+              "sharpness": 44.1,
+              "diffFromBaseline": 21.64,
+              "frameIntervalMs": 62.3,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Contrast",
+          "propertyId": 11,
+          "initial": 1,
+          "rangeMin": 0,
+          "rangeMax": 95,
+          "rangeStep": 1,
+          "driverDefault": 1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 24.4,
+              "regionMean": 163.04,
+              "stdDev": 19.73,
+              "saturation": 62.48,
+              "blueRed": 0.939,
+              "sharpness": 9.4,
+              "diffFromBaseline": 20.06,
+              "frameIntervalMs": 61.5,
+              "changed": [
+                "mean",
+                "sigma",
+                "saturation",
+                "diff"
+              ]
+            },
+            {
+              "requested": 48,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.26,
+              "regionMean": 160.28,
+              "stdDev": 18.63,
+              "saturation": 204.89,
+              "blueRed": 0.8896,
+              "sharpness": 8.9,
+              "diffFromBaseline": 1.15,
+              "frameIntervalMs": 62.9,
+              "changed": []
+            },
+            {
+              "requested": 95,
+              "setReturned": true,
+              "readBack": 1,
+              "mean": 4.17,
+              "regionMean": 158.9,
+              "stdDev": 18.97,
+              "saturation": 221.27,
+              "blueRed": 0.7568,
+              "sharpness": 11.3,
+              "diffFromBaseline": 1.3,
+              "frameIntervalMs": 61.7,
+              "changed": [
+                "saturation",
+                "blueRed",
+                "sharpness"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Gamma",
+          "propertyId": 22,
+          "initial": 100,
+          "rangeMin": 64,
+          "rangeMax": 300,
+          "rangeStep": 1,
+          "driverDefault": 100,
+          "trials": [
+            {
+              "requested": 64,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 18.97,
+              "regionMean": 145.26,
+              "stdDev": 18.02,
+              "saturation": 75.03,
+              "blueRed": 0.9718,
+              "sharpness": 8.4,
+              "diffFromBaseline": 2.76,
+              "frameIntervalMs": 61.1,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 182,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 23.54,
+              "regionMean": 198.27,
+              "stdDev": 26.03,
+              "saturation": 73.44,
+              "blueRed": 0.9287,
+              "sharpness": 16.1,
+              "diffFromBaseline": 4.23,
+              "frameIntervalMs": 60.9,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 300,
+              "setReturned": true,
+              "readBack": 100,
+              "mean": 28.78,
+              "regionMean": 224.79,
+              "stdDev": 32.78,
+              "saturation": 58.97,
+              "blueRed": 0.9766,
+              "sharpness": 27.9,
+              "diffFromBaseline": 8.61,
+              "frameIntervalMs": 76.9,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "BacklightCompensation",
+          "propertyId": 32,
+          "initial": 64,
+          "rangeMin": 0,
+          "rangeMax": 100,
+          "rangeStep": 1,
+          "driverDefault": 64,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 64,
+              "mean": 20.66,
+              "regionMean": 163.46,
+              "stdDev": 20.32,
+              "saturation": 75.58,
+              "blueRed": 0.9319,
+              "sharpness": 10,
+              "diffFromBaseline": 2.11,
+              "frameIntervalMs": 65.1,
+              "changed": []
+            },
+            {
+              "requested": 50,
+              "setReturned": true,
+              "readBack": 64,
+              "mean": 20.66,
+              "regionMean": 163.5,
+              "stdDev": 20.33,
+              "saturation": 76.29,
+              "blueRed": 0.9322,
+              "sharpness": 9.9,
+              "diffFromBaseline": 2.13,
+              "frameIntervalMs": 64.2,
+              "changed": []
+            },
+            {
+              "requested": 100,
+              "setReturned": true,
+              "readBack": 64,
+              "mean": 20.71,
+              "regionMean": 163.49,
+              "stdDev": 20.32,
+              "saturation": 72.68,
+              "blueRed": 0.9563,
+              "sharpness": 9.9,
+              "diffFromBaseline": 2.07,
+              "frameIntervalMs": 62.5,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "ignored"
+        },
+        {
+          "name": "Saturation",
+          "propertyId": 12,
+          "initial": 60,
+          "rangeMin": 0,
+          "rangeMax": 100,
+          "rangeStep": 1,
+          "driverDefault": 60,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 60,
+              "mean": 20.68,
+              "regionMean": 163.05,
+              "stdDev": 20.35,
+              "saturation": 0,
+              "blueRed": 1,
+              "sharpness": 9.9,
+              "diffFromBaseline": 3.6,
+              "frameIntervalMs": 61.3,
+              "changed": [
+                "saturation"
+              ]
+            },
+            {
+              "requested": 50,
+              "setReturned": true,
+              "readBack": 60,
+              "mean": 20.72,
+              "regionMean": 163.52,
+              "stdDev": 20.36,
+              "saturation": 60.93,
+              "blueRed": 0.9503,
+              "sharpness": 10,
+              "diffFromBaseline": 2.22,
+              "frameIntervalMs": 96.2,
+              "changed": []
+            },
+            {
+              "requested": 100,
+              "setReturned": true,
+              "readBack": 60,
+              "mean": 20.84,
+              "regionMean": 163.52,
+              "stdDev": 20.28,
+              "saturation": 110.58,
+              "blueRed": 0.9133,
+              "sharpness": 10.3,
+              "diffFromBaseline": 3.7,
+              "frameIntervalMs": 63.3,
+              "changed": [
+                "saturation"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Hue",
+          "propertyId": 13,
+          "initial": 0,
+          "rangeMin": -2000,
+          "rangeMax": 2000,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": -2000,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.5,
+              "regionMean": 165.75,
+              "stdDev": 20.54,
+              "saturation": 100.57,
+              "blueRed": 1.1607,
+              "sharpness": 10.1,
+              "diffFromBaseline": 5.42,
+              "frameIntervalMs": 61.8,
+              "changed": [
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            },
+            {
+              "requested": 2000,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.48,
+              "regionMean": 158.5,
+              "stdDev": 20.07,
+              "saturation": 113.43,
+              "blueRed": 0.8371,
+              "sharpness": 10.2,
+              "diffFromBaseline": 5.44,
+              "frameIntervalMs": 62.4,
+              "changed": [
+                "region",
+                "saturation",
+                "blueRed",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "WhiteBalanceBlueU",
+          "propertyId": 17,
+          "initial": 1,
+          "rangeMin": 2800,
+          "rangeMax": 6500,
+          "rangeStep": 1,
+          "driverDefault": 4600,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": 2800,
+              "setReturned": false,
+              "readBack": 1,
+              "mean": 20.74,
+              "regionMean": 163.51,
+              "stdDev": 20.33,
+              "saturation": 73.06,
+              "blueRed": 0.9513,
+              "sharpness": 10.1,
+              "diffFromBaseline": 2.07,
+              "frameIntervalMs": 61.7,
+              "changed": []
+            },
+            {
+              "requested": 4650,
+              "setReturned": false,
+              "readBack": 1,
+              "mean": 20.73,
+              "regionMean": 163.5,
+              "stdDev": 20.33,
+              "saturation": 75.84,
+              "blueRed": 0.9368,
+              "sharpness": 10,
+              "diffFromBaseline": 2.21,
+              "frameIntervalMs": 62,
+              "changed": []
+            },
+            {
+              "requested": 6500,
+              "setReturned": false,
+              "readBack": 1,
+              "mean": 20.74,
+              "regionMean": 163.6,
+              "stdDev": 20.33,
+              "saturation": 73.12,
+              "blueRed": 0.9486,
+              "sharpness": 10.1,
+              "diffFromBaseline": 2.07,
+              "frameIntervalMs": 61.1,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "inconclusive"
+        },
+        {
+          "name": "WbTemperature",
+          "propertyId": 45,
+          "initial": -1,
+          "rangeMin": 2800,
+          "rangeMax": 6500,
+          "rangeStep": 1,
+          "driverDefault": 4600,
+          "conditions": "auto white balance off",
+          "trials": [
+            {
+              "requested": 2800,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.71,
+              "regionMean": 163.53,
+              "stdDev": 20.33,
+              "saturation": 73.94,
+              "blueRed": 0.9401,
+              "sharpness": 10,
+              "diffFromBaseline": 2.06,
+              "frameIntervalMs": 79.3,
+              "changed": []
+            },
+            {
+              "requested": 4650,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.71,
+              "regionMean": 163.51,
+              "stdDev": 20.33,
+              "saturation": 74.09,
+              "blueRed": 0.9393,
+              "sharpness": 10,
+              "diffFromBaseline": 2.07,
+              "frameIntervalMs": 75.4,
+              "changed": []
+            },
+            {
+              "requested": 6500,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.83,
+              "regionMean": 163.6,
+              "stdDev": 20.33,
+              "saturation": 70.02,
+              "blueRed": 0.9843,
+              "sharpness": 10.1,
+              "diffFromBaseline": 2.1,
+              "frameIntervalMs": 79.7,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "inconclusive"
+        },
+        {
+          "name": "Sharpness",
+          "propertyId": 20,
+          "initial": 0,
+          "rangeMin": 0,
+          "rangeMax": 7,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "trials": [
+            {
+              "requested": 4,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.33,
+              "regionMean": 162.3,
+              "stdDev": 20.42,
+              "saturation": 74.46,
+              "blueRed": 0.966,
+              "sharpness": 63.5,
+              "diffFromBaseline": 2.76,
+              "frameIntervalMs": 21,
+              "changed": [
+                "sharpness"
+              ]
+            },
+            {
+              "requested": 7,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 19.82,
+              "regionMean": 161.31,
+              "stdDev": 20.56,
+              "saturation": 87.8,
+              "blueRed": 0.8945,
+              "sharpness": 181.7,
+              "diffFromBaseline": 3.67,
+              "frameIntervalMs": 63.4,
+              "changed": [
+                "saturation",
+                "blueRed",
+                "sharpness"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works"
+        },
+        {
+          "name": "Focus",
+          "propertyId": 28,
+          "initial": 0,
+          "rangeMin": 0,
+          "rangeMax": 1023,
+          "rangeStep": 1,
+          "driverDefault": 0,
+          "conditions": "autofocus off",
+          "trials": [
+            {
+              "requested": 512,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.75,
+              "regionMean": 163.58,
+              "stdDev": 20.33,
+              "saturation": 73.69,
+              "blueRed": 0.9447,
+              "sharpness": 10.1,
+              "diffFromBaseline": 2.09,
+              "frameIntervalMs": 64.2,
+              "changed": []
+            },
+            {
+              "requested": 1023,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.8,
+              "regionMean": 163.63,
+              "stdDev": 20.34,
+              "saturation": 71.6,
+              "blueRed": 0.9632,
+              "sharpness": 10,
+              "diffFromBaseline": 2.04,
+              "frameIntervalMs": 78.4,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "inconclusive"
+        },
+        {
+          "name": "Zoom",
+          "propertyId": 27,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.83,
+              "regionMean": 163.64,
+              "stdDev": 20.33,
+              "saturation": 70.3,
+              "blueRed": 0.9733,
+              "sharpness": 10.1,
+              "diffFromBaseline": 2.04,
+              "frameIntervalMs": 89.9,
+              "changed": []
+            },
+            {
+              "requested": 9,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.23,
+              "regionMean": 85.84,
+              "stdDev": 21.3,
+              "saturation": 71.03,
+              "blueRed": 1.007,
+              "sharpness": 8.1,
+              "diffFromBaseline": 7.4,
+              "frameIntervalMs": 60.1,
+              "changed": [
+                "region",
+                "sigma",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Pan",
+          "propertyId": 33,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.22,
+              "regionMean": 172.62,
+              "stdDev": 21.3,
+              "saturation": 71.24,
+              "blueRed": 1.0017,
+              "sharpness": 8.1,
+              "diffFromBaseline": 2.07,
+              "frameIntervalMs": 62.9,
+              "changed": []
+            },
+            {
+              "requested": 9,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 19.83,
+              "regionMean": 192.33,
+              "stdDev": 21.03,
+              "saturation": 74.31,
+              "blueRed": 0.9901,
+              "sharpness": 7.9,
+              "diffFromBaseline": 4.78,
+              "frameIntervalMs": 62.2,
+              "changed": [
+                "region"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Tilt",
+          "propertyId": 34,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.33,
+              "regionMean": 169.11,
+              "stdDev": 21.32,
+              "saturation": 70.01,
+              "blueRed": 1.0174,
+              "sharpness": 8.2,
+              "diffFromBaseline": 2.04,
+              "frameIntervalMs": 62.3,
+              "changed": []
+            },
+            {
+              "requested": 9,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.28,
+              "regionMean": 162.68,
+              "stdDev": 21.33,
+              "saturation": 77.29,
+              "blueRed": 0.9519,
+              "sharpness": 8.4,
+              "diffFromBaseline": 3.75,
+              "frameIntervalMs": 62.6,
+              "changed": [
+                "region"
+              ]
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Roll",
+          "propertyId": 35,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.23,
+              "regionMean": 169.39,
+              "stdDev": 21.34,
+              "saturation": 81.35,
+              "blueRed": 0.9393,
+              "sharpness": 8.2,
+              "diffFromBaseline": 2.09,
+              "frameIntervalMs": 63.1,
+              "changed": [
+                "saturation",
+                "blueRed"
+              ]
+            },
+            {
+              "requested": 9,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.26,
+              "regionMean": 169.27,
+              "stdDev": 21.34,
+              "saturation": 83.48,
+              "blueRed": 0.9247,
+              "sharpness": 8.3,
+              "diffFromBaseline": 2.08,
+              "frameIntervalMs": 64,
+              "changed": [
+                "saturation",
+                "blueRed"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "unsupported",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "Iris",
+          "propertyId": 36,
+          "initial": -1,
+          "trials": [
+            {
+              "requested": 0,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.28,
+              "regionMean": 169.33,
+              "stdDev": 21.33,
+              "saturation": 78.92,
+              "blueRed": 0.944,
+              "sharpness": 8.2,
+              "diffFromBaseline": 2.1,
+              "frameIntervalMs": 60,
+              "changed": []
+            },
+            {
+              "requested": 9,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.28,
+              "regionMean": 169.37,
+              "stdDev": 21.33,
+              "saturation": 73.21,
+              "blueRed": 0.986,
+              "sharpness": 8.2,
+              "diffFromBaseline": 2.13,
+              "frameIntervalMs": 77.7,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "unsupported",
+          "notes": "Not exposed by the driver\u0027s DirectShow interfaces."
+        },
+        {
+          "name": "AutoExposure",
+          "propertyId": 21,
+          "initial": 0,
+          "conditions": "start from manual (first trial is the manual reference); values applied in order without resetting",
+          "trials": [
+            {
+              "requested": "NaN",
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 2.19,
+              "regionMean": 51.52,
+              "stdDev": 9.03,
+              "saturation": 224.78,
+              "blueRed": 2.3436,
+              "sharpness": 6.7,
+              "diffFromBaseline": 1.13,
+              "frameIntervalMs": 63.9,
+              "driverAuto": false,
+              "driverValue": -11,
+              "changed": [
+                "(manual reference)"
+              ]
+            },
+            {
+              "requested": 0.75,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 33.78,
+              "regionMean": 203.81,
+              "stdDev": 28.52,
+              "saturation": 101.79,
+              "blueRed": 0.753,
+              "sharpness": 11.9,
+              "diffFromBaseline": 30.13,
+              "frameIntervalMs": 80.2,
+              "driverAuto": true,
+              "driverValue": -11,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 0.25,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 33.79,
+              "regionMean": 203.79,
+              "stdDev": 28.52,
+              "saturation": 102.3,
+              "blueRed": 0.7496,
+              "sharpness": 12.2,
+              "diffFromBaseline": 30.14,
+              "frameIntervalMs": 36.8,
+              "driverAuto": true,
+              "driverValue": -11,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 33.82,
+              "regionMean": 203.81,
+              "stdDev": 28.51,
+              "saturation": 102.15,
+              "blueRed": 0.7503,
+              "sharpness": 12.1,
+              "diffFromBaseline": 30.13,
+              "frameIntervalMs": 77.1,
+              "driverAuto": true,
+              "driverValue": -11,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 158.58,
+              "regionMean": 254.91,
+              "stdDev": 47.93,
+              "saturation": 55.73,
+              "blueRed": 0.8366,
+              "sharpness": 49.8,
+              "diffFromBaseline": 152.75,
+              "frameIntervalMs": 479.6,
+              "driverAuto": false,
+              "driverValue": 0,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            },
+            {
+              "requested": 3,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 33.84,
+              "regionMean": 203.82,
+              "stdDev": 28.51,
+              "saturation": 101.42,
+              "blueRed": 0.7529,
+              "sharpness": 12,
+              "diffFromBaseline": 30.22,
+              "frameIntervalMs": 47.9,
+              "driverAuto": true,
+              "driverValue": 0,
+              "changed": [
+                "mean",
+                "region",
+                "sigma",
+                "saturation",
+                "blueRed",
+                "sharpness",
+                "diff"
+              ]
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": true,
+          "verdict": "works",
+          "notes": "Driver auto flag on after: [0.75, 0.25, 1, 3]; off after: [0]."
+        },
+        {
+          "name": "AutoWb",
+          "propertyId": 44,
+          "initial": -1,
+          "conditions": "start from manual (first trial is the manual reference); values applied in order without resetting",
+          "trials": [
+            {
+              "requested": "NaN",
+              "setReturned": true,
+              "readBack": -1,
+              "mean": 20.24,
+              "regionMean": 169.29,
+              "stdDev": 21.32,
+              "saturation": 73.45,
+              "blueRed": 0.9869,
+              "sharpness": 8.4,
+              "diffFromBaseline": 2.1,
+              "frameIntervalMs": 59,
+              "driverAuto": true,
+              "driverValue": 4600,
+              "changed": [
+                "(manual reference)"
+              ]
+            },
+            {
+              "requested": 1,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.24,
+              "regionMean": 169.31,
+              "stdDev": 21.33,
+              "saturation": 77.27,
+              "blueRed": 0.9628,
+              "sharpness": 8.4,
+              "diffFromBaseline": 2.11,
+              "frameIntervalMs": 78.3,
+              "driverAuto": true,
+              "driverValue": 4600,
+              "changed": []
+            },
+            {
+              "requested": 0,
+              "setReturned": false,
+              "readBack": -1,
+              "mean": 20.28,
+              "regionMean": 169.37,
+              "stdDev": 21.33,
+              "saturation": 74.19,
+              "blueRed": 0.9719,
+              "sharpness": 8.3,
+              "diffFromBaseline": 2.17,
+              "frameIntervalMs": 62.4,
+              "driverAuto": true,
+              "driverValue": 4600,
+              "changed": []
+            }
+          ],
+          "readBackFollows": false,
+          "imageChanges": false,
+          "verdict": "works",
+          "notes": "Driver auto flag on after: [1, 0]; off after: []."
+        },
+        {
+          "name": "AutoFocus",
+          "propertyId": 39,
+          "initial": 0,
+          "conditions": "start from manual (first trial is the manual reference); values applied in order without resetting",
+          "trials": [
+            {
+              "requested": "NaN",
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.27,
+              "regionMean": 169.4,
+              "stdDev": 21.34,
+              "saturation": 78.13,
+              "blueRed": 0.951,
+              "sharpness": 8.4,
+              "diffFromBaseline": 2.18,
+              "frameIntervalMs": 31.6,
+              "driverAuto": false,
+              "driverValue": 0,
+              "changed": [
+                "(manual reference)"
+              ]
+            },
+            {
+              "requested": 1,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.3,
+              "regionMean": 169.4,
+              "stdDev": 21.32,
+              "saturation": 72.91,
+              "blueRed": 0.9868,
+              "sharpness": 8.4,
+              "diffFromBaseline": 2.13,
+              "frameIntervalMs": 60.1,
+              "driverAuto": true,
+              "driverValue": 0,
+              "changed": []
+            },
+            {
+              "requested": 0,
+              "setReturned": true,
+              "readBack": 0,
+              "mean": 20.21,
+              "regionMean": 169.38,
+              "stdDev": 21.33,
+              "saturation": 78.69,
+              "blueRed": 0.9458,
+              "sharpness": 8.5,
+              "diffFromBaseline": 2.15,
+              "frameIntervalMs": 62.7,
+              "driverAuto": false,
+              "driverValue": 0,
+              "changed": []
+            }
+          ],
+          "readBackFollows": true,
+          "imageChanges": false,
+          "verdict": "works",
+          "notes": "Driver auto flag on after: [1]; off after: [0]."
+        }
+      ],
+      "exposureSweep": {
+        "width": 3840,
+        "height": 2160,
+        "fourCC": "????",
+        "gain": 100,
+        "steps": [
+          {
+            "requested": -13,
+            "readBack": -6,
+            "timing": {
+              "frames": 89,
+              "failedReads": 0,
+              "seconds": 3.009,
+              "measuredFps": 29.25,
+              "meanIntervalMs": 34.19,
+              "medianIntervalMs": 32.08,
+              "stdDevIntervalMs": 9.06,
+              "maxIntervalMs": 83.18,
+              "gaps": 6,
+              "duplicateFrames": 2
+            },
+            "mean": 2.75,
+            "regionMean": 26.22,
+            "saturatedFraction": 2E-05
+          },
+          {
+            "requested": -12,
+            "readBack": -6,
+            "timing": {
+              "frames": 85,
+              "failedReads": 0,
+              "seconds": 2.995,
+              "measuredFps": 28.05,
+              "meanIntervalMs": 35.66,
+              "medianIntervalMs": 32.22,
+              "stdDevIntervalMs": 9.47,
+              "maxIntervalMs": 67.09,
+              "gaps": 10,
+              "duplicateFrames": 5
+            },
+            "mean": 2.88,
+            "regionMean": 34.96,
+            "saturatedFraction": 0.00029
+          },
+          {
+            "requested": -11,
+            "readBack": -6,
+            "timing": {
+              "frames": 91,
+              "failedReads": 0,
+              "seconds": 2.975,
+              "measuredFps": 30.25,
+              "meanIntervalMs": 33.06,
+              "medianIntervalMs": 32.11,
+              "stdDevIntervalMs": 4.67,
+              "maxIntervalMs": 51.38,
+              "gaps": 6,
+              "duplicateFrames": 0
+            },
+            "mean": 3.06,
+            "regionMean": 42.59,
+            "saturatedFraction": 0.00076
+          },
+          {
+            "requested": -10,
+            "readBack": -6,
+            "timing": {
+              "frames": 83,
+              "failedReads": 0,
+              "seconds": 2.993,
+              "measuredFps": 27.39,
+              "meanIntervalMs": 36.5,
+              "medianIntervalMs": 32.31,
+              "stdDevIntervalMs": 10.9,
+              "maxIntervalMs": 67.34,
+              "gaps": 13,
+              "duplicateFrames": 7
+            },
+            "mean": 3.45,
+            "regionMean": 50.55,
+            "saturatedFraction": 0.00108
+          },
+          {
+            "requested": -9,
+            "readBack": -6,
+            "timing": {
+              "frames": 91,
+              "failedReads": 0,
+              "seconds": 2.995,
+              "measuredFps": 30.05,
+              "meanIntervalMs": 33.28,
+              "medianIntervalMs": 32.15,
+              "stdDevIntervalMs": 4.57,
+              "maxIntervalMs": 50.74,
+              "gaps": 3,
+              "duplicateFrames": 0
+            },
+            "mean": 4.18,
+            "regionMean": 61.95,
+            "saturatedFraction": 0.00115
+          },
+          {
+            "requested": -8,
+            "readBack": -6,
+            "timing": {
+              "frames": 85,
+              "failedReads": 0,
+              "seconds": 2.992,
+              "measuredFps": 28.07,
+              "meanIntervalMs": 35.62,
+              "medianIntervalMs": 31.96,
+              "stdDevIntervalMs": 10.2,
+              "maxIntervalMs": 79.63,
+              "gaps": 9,
+              "duplicateFrames": 6
+            },
+            "mean": 5.78,
+            "regionMean": 79.18,
+            "saturatedFraction": 0.00123
+          },
+          {
+            "requested": -7,
+            "readBack": -6,
+            "timing": {
+              "frames": 90,
+              "failedReads": 0,
+              "seconds": 2.996,
+              "measuredFps": 29.71,
+              "meanIntervalMs": 33.66,
+              "medianIntervalMs": 32.07,
+              "stdDevIntervalMs": 6.01,
+              "maxIntervalMs": 66.45,
+              "gaps": 7,
+              "duplicateFrames": 1
+            },
+            "mean": 8.98,
+            "regionMean": 104.71,
+            "saturatedFraction": 0.00136
+          },
+          {
+            "requested": -6,
+            "readBack": -6,
+            "timing": {
+              "frames": 87,
+              "failedReads": 0,
+              "seconds": 2.991,
+              "measuredFps": 28.76,
+              "meanIntervalMs": 34.78,
+              "medianIntervalMs": 32.09,
+              "stdDevIntervalMs": 9.73,
+              "maxIntervalMs": 84.77,
+              "gaps": 5,
+              "duplicateFrames": 4
+            },
+            "mean": 12.3,
+            "regionMean": 125.21,
+            "saturatedFraction": 0.0015
+          },
+          {
+            "requested": -5,
+            "readBack": -6,
+            "timing": {
+              "frames": 87,
+              "failedReads": 0,
+              "seconds": 2.99,
+              "measuredFps": 28.76,
+              "meanIntervalMs": 34.77,
+              "medianIntervalMs": 32.24,
+              "stdDevIntervalMs": 8.33,
+              "maxIntervalMs": 67.4,
+              "gaps": 8,
+              "duplicateFrames": 4
+            },
+            "mean": 20.72,
+            "regionMean": 162.94,
+            "saturatedFraction": 0.00188
+          },
+          {
+            "requested": -4,
+            "readBack": -6,
+            "timing": {
+              "frames": 73,
+              "failedReads": 0,
+              "seconds": 2.962,
+              "measuredFps": 24.31,
+              "meanIntervalMs": 41.14,
+              "medianIntervalMs": 46.14,
+              "stdDevIntervalMs": 9.96,
+              "maxIntervalMs": 84.06,
+              "gaps": 1,
+              "duplicateFrames": 17
+            },
+            "mean": 35.08,
+            "regionMean": 203.44,
+            "saturatedFraction": 0.00286
+          },
+          {
+            "requested": -3,
+            "readBack": -6,
+            "timing": {
+              "frames": 60,
+              "failedReads": 0,
+              "seconds": 2.996,
+              "measuredFps": 19.69,
+              "meanIntervalMs": 50.78,
+              "medianIntervalMs": 48.12,
+              "stdDevIntervalMs": 6.94,
+              "maxIntervalMs": 71.67,
+              "gaps": 0,
+              "duplicateFrames": 31
+            },
+            "mean": 41.26,
+            "regionMean": 214.8,
+            "saturatedFraction": 0.00332
+          },
+          {
+            "requested": -2,
+            "readBack": -6,
+            "timing": {
+              "frames": 31,
+              "failedReads": 0,
+              "seconds": 2.986,
+              "measuredFps": 10.05,
+              "meanIntervalMs": 99.53,
+              "medianIntervalMs": 96.69,
+              "stdDevIntervalMs": 11.14,
+              "maxIntervalMs": 119.55,
+              "gaps": 0,
+              "duplicateFrames": 61
+            },
+            "mean": 66.41,
+            "regionMean": 241.67,
+            "saturatedFraction": 0.00672
+          },
+          {
+            "requested": -1,
+            "readBack": -6,
+            "timing": {
+              "frames": 16,
+              "failedReads": 0,
+              "seconds": 3.013,
+              "measuredFps": 4.98,
+              "meanIntervalMs": 200.84,
+              "medianIntervalMs": 205.01,
+              "stdDevIntervalMs": 9.45,
+              "maxIntervalMs": 210.09,
+              "gaps": 0,
+              "duplicateFrames": 30
+            },
+            "mean": 104.9,
+            "regionMean": 253.52,
+            "saturatedFraction": 0.01467
+          },
+          {
+            "requested": 0,
+            "readBack": -6,
+            "timing": {
+              "frames": 11,
+              "failedReads": 0,
+              "seconds": 4.653,
+              "measuredFps": 2.15,
+              "meanIntervalMs": 465.27,
+              "medianIntervalMs": 465.55,
+              "stdDevIntervalMs": 21.9,
+              "maxIntervalMs": 489.4,
+              "gaps": 0,
+              "duplicateFrames": 13
+            },
+            "mean": 159.63,
+            "regionMean": 254.23,
+            "saturatedFraction": 0.08064
+          },
+          {
+            "requested": 1,
+            "readBack": -6,
+            "timing": {
+              "frames": 20,
+              "failedReads": 0,
+              "seconds": 8.889,
+              "measuredFps": 2.14,
+              "meanIntervalMs": 467.82,
+              "medianIntervalMs": 469.48,
+              "stdDevIntervalMs": 17.46,
+              "maxIntervalMs": 484.06,
+              "gaps": 0,
+              "duplicateFrames": 24
+            },
+            "mean": 159.68,
+            "regionMean": 254,
+            "saturatedFraction": 0.08127
+          },
+          {
+            "requested": 2,
+            "readBack": -6,
+            "timing": {
+              "frames": 40,
+              "failedReads": 0,
+              "seconds": 18.334,
+              "measuredFps": 2.13,
+              "meanIntervalMs": 470.1,
+              "medianIntervalMs": 469.81,
+              "stdDevIntervalMs": 12.46,
+              "maxIntervalMs": 485.48,
+              "gaps": 0,
+              "duplicateFrames": 46
+            },
+            "mean": 160.41,
+            "regionMean": 254.1,
+            "saturatedFraction": 0.08136
+          }
+        ],
+        "analysis": {
+          "units": "Log2SecondsOffset",
+          "intervalSlope": 1.091,
+          "intervalInterceptLog2Seconds": -1.148,
+          "intervalFitR2": 0.999,
+          "intervalLimitedSteps": 7,
+          "intervalFitSteps": 4,
+          "brightnessSlope": 0.589,
+          "brightnessSteps": 7,
+          "baseIntervalMs": 31.96,
+          "maxExposureSeconds": 0.466,
+          "intervalPlateauFrom": 0,
+          "notes": [
+            "Read-back doesn\u0027t follow the requested value, so the accepted range comes from timing only.",
+            "Doubles per step like log2 seconds, but value 0 gives 0.45 s, not 1 s (seconds \u2248 2^(value -1.15)).",
+            "Frame interval stops growing above exposure 0."
+          ]
+        }
+      },
+      "longExposureLook": {
+        "exposure": -6,
+        "gain": 0,
+        "darkPixelFraction": 0.0937,
+        "darkMean": 9.77,
+        "temporalNoise": 1.727,
+        "hotPixelCandidates": 28,
+        "notes": "Indoor scene, not a dark frame: a first look only. Repeat with the lens cap on (bench test)."
+      },
+      "sampleFiles": [
+        "desk-auto-msmf-3840x2160.jpg"
+      ]
+    }
+  ],
+  "restoreFailures": [],
+  "notes": []
+}
