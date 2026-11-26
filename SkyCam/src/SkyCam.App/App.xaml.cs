@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using SkyCam.App.Services;
 using SkyCam.App.ViewModels;
 using SkyCam.Core.Sources;
+using SkyCam.Presentation;
 
 namespace SkyCam.App;
 

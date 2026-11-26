@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../SkyCam.Presentation/SkyCam.Presentation.csproj" />
     <ProjectReference Include="../SkyCam.Simulation/SkyCam.Simulation.csproj" />
     <ProjectReference Include="../SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />
   </ItemGroup>

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
+    <ProjectReference Include="../SkyCam.Presentation/SkyCam.Presentation.csproj" />
     <ProjectReference Include="../SkyCam.Capture.OpenCv/SkyCam.Capture.OpenCv.csproj" />
     <ProjectReference Include="../SkyCam.Capture.FlashCap/SkyCam.Capture.FlashCap.csproj" />
     <ProjectReference Include="../SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />

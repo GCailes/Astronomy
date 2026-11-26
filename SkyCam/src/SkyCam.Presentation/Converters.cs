@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace SkyCam.App;
+namespace SkyCam.Presentation;
 
 /// <summary>Negates a boolean (both ways), e.g. for "replay" = not "webcam".</summary>
 public sealed class InverseBooleanConverter : IValueConverter

@@ -3,17 +3,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:SkyCam.App"
+        xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
         xmlns:vm="clr-namespace:SkyCam.App.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="SkyCam" Height="760" Width="1280" MinWidth="900" MinHeight="500">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <local:InverseBooleanConverter x:Key="InverseBool" />
-        <local:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
-        <local:EnumToBooleanConverter x:Key="EnumToBool" />
-        <local:EnumToVisibilityConverter x:Key="EnumToVis" />
+        <pres:InverseBooleanConverter x:Key="InverseBool" />
+        <pres:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
+        <pres:EnumToBooleanConverter x:Key="EnumToBool" />
+        <pres:EnumToVisibilityConverter x:Key="EnumToVis" />
         <Style TargetType="GroupBox">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="6" />

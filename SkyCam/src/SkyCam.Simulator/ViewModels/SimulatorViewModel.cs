@@ -5,6 +5,7 @@ using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkyCam.Core;
+using SkyCam.Presentation;
 using SkyCam.Simulation;
 using SkyCam.Simulation.Astronomy;
 using SkyCam.Simulation.Camera;

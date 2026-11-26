@@ -3,7 +3,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using OpenCvSharp;
 
-namespace SkyCam.App.Services;
+namespace SkyCam.Presentation;
 
 /// <summary>Turns frames into something the live view can show.</summary>
 public interface IFramePreviewRenderer

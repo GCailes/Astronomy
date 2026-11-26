@@ -8,6 +8,7 @@ using SkyCam.Core;
 using SkyCam.Core.Recording;
 using SkyCam.Core.Sources;
 using SkyCam.Core.Storage;
+using SkyCam.Presentation;
 
 namespace SkyCam.App.ViewModels;
 

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WPF display code shared by SkyCam.App, SkyCam.Simulator and SkyCam.Viewer. No view models or MVVM framework here. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
+  </ItemGroup>
+</Project>
