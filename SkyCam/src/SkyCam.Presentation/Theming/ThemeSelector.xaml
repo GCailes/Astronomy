@@ -1,0 +1,25 @@
+<!-- The theme drop-down (Light / Dark / Night vision) and, in night vision, the UI and image brightness sliders. -->
+<UserControl x:Class="SkyCam.Presentation.Theming.ThemeSelector"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:theming="clr-namespace:SkyCam.Presentation.Theming">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+    <StackPanel Orientation="Horizontal" DataContext="{x:Static theming:ThemeManager.Instance}">
+        <TextBlock Text="Theme" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox Width="110" VerticalAlignment="Center" AutomationProperties.AutomationId="ThemeChoice" AutomationProperties.Name="Theme"
+                  ItemsSource="{Binding Choices}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Theme}"
+                  ToolTip="Ctrl+Shift+N: night vision on/off · Ctrl+Shift+D: dark/light" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsNightVision, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="UI" VerticalAlignment="Center" Margin="12,0,4,0" />
+            <Slider Width="80" VerticalAlignment="Center" Minimum="0.2" Maximum="1" SmallChange="0.05" LargeChange="0.1"
+                    Value="{Binding UiBrightness}" AutomationProperties.AutomationId="UiBrightness" AutomationProperties.Name="UI brightness"
+                    ToolTip="Dim the controls and text" />
+            <TextBlock Text="Image" VerticalAlignment="Center" Margin="10,0,4,0" />
+            <Slider Width="80" VerticalAlignment="Center" Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1"
+                    Value="{Binding ImageBrightness}" AutomationProperties.AutomationId="ImageBrightness" AutomationProperties.Name="Image brightness"
+                    ToolTip="Dim the sky image (display only; recordings and exports are unchanged)" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

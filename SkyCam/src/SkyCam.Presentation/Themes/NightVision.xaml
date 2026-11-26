@@ -1,0 +1,86 @@
+<!--
+    Night vision: red on black only, to keep the observer's dark adaptation.
+    RULE: every colour in this file has zero green and zero blue (#AARR0000 or #RR0000). A unit test enforces it.
+    Status colours differ by brightness (and the Theme.*Text styles add weight), not by hue.
+    The UI-brightness slider scales these colours at run time (ThemeManager), which keeps them pure red.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Text: grey-scale anti-aliasing, because ClearType adds green and blue fringes. -->
+    <TextRenderingMode x:Key="Theme.TextRenderingMode">Grayscale</TextRenderingMode>
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="Theme.WindowBackground" Color="#0A0000" />
+    <SolidColorBrush x:Key="Theme.PanelBackground" Color="#140000" />
+    <SolidColorBrush x:Key="Theme.PanelBorder" Color="#3A0000" />
+    <SolidColorBrush x:Key="Theme.PopupBackground" Color="#140000" />
+    <SolidColorBrush x:Key="Theme.PopupBorder" Color="#5A0000" />
+
+    <!-- Controls -->
+    <SolidColorBrush x:Key="Theme.ControlBackground" Color="#1E0000" />
+    <SolidColorBrush x:Key="Theme.ControlHoverBackground" Color="#2E0000" />
+    <SolidColorBrush x:Key="Theme.ControlPressedBackground" Color="#420000" />
+    <SolidColorBrush x:Key="Theme.ControlBorder" Color="#5A0000" />
+    <SolidColorBrush x:Key="Theme.ControlHoverBorder" Color="#900000" />
+    <SolidColorBrush x:Key="Theme.InputBackground" Color="#100000" />
+    <SolidColorBrush x:Key="Theme.FocusBorder" Color="#B00000" />
+    <SolidColorBrush x:Key="Theme.DisabledBackground" Color="#120000" />
+    <SolidColorBrush x:Key="Theme.Glyph" Color="#A00000" />
+    <SolidColorBrush x:Key="Theme.HoverBackground" Color="#240000" />
+    <SolidColorBrush x:Key="Theme.ScrollBarTrack" Color="#100000" />
+    <SolidColorBrush x:Key="Theme.ScrollBarThumb" Color="#400000" />
+    <SolidColorBrush x:Key="Theme.ScrollBarThumbHover" Color="#600000" />
+    <SolidColorBrush x:Key="Theme.GridLine" Color="#2A0000" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="Theme.Text" Color="#C00000" />
+    <SolidColorBrush x:Key="Theme.SecondaryText" Color="#880000" />
+    <SolidColorBrush x:Key="Theme.DisabledText" Color="#4A0000" />
+
+    <!-- Accent and selection: deeper red -->
+    <SolidColorBrush x:Key="Theme.Accent" Color="#900000" />
+    <SolidColorBrush x:Key="Theme.AccentText" Color="#000000" />
+    <SolidColorBrush x:Key="Theme.SelectionBackground" Color="#500000" />
+    <SolidColorBrush x:Key="Theme.SelectionText" Color="#FF0000" />
+    <SolidColorBrush x:Key="Theme.InactiveSelectionBackground" Color="#300000" />
+
+    <!-- Status: shades of red, brightest = most urgent -->
+    <SolidColorBrush x:Key="Theme.Ok" Color="#900000" />
+    <SolidColorBrush x:Key="Theme.Warning" Color="#D00000" />
+    <SolidColorBrush x:Key="Theme.Error" Color="#FF0000" />
+
+    <!-- Image area -->
+    <SolidColorBrush x:Key="Theme.ImageBackground" Color="#000000" />
+    <SolidColorBrush x:Key="Theme.OverlayBackground" Color="#C0000000" />
+    <SolidColorBrush x:Key="Theme.OverlayText" Color="#C00000" />
+    <SolidColorBrush x:Key="Theme.BadgeBackground" Color="#C0A00000" />
+    <SolidColorBrush x:Key="Theme.BadgeText" Color="#000000" />
+
+    <!-- Viewer timeline: gaps at full red against a dim track, so they still stand out -->
+    <SolidColorBrush x:Key="Theme.TimelineTrack" Color="#4A0000" />
+    <SolidColorBrush x:Key="Theme.TimelineGap" Color="#FF0000" />
+    <SolidColorBrush x:Key="Theme.TimelineSelection" Color="#90800000" />
+
+    <!-- System colours, so anything still drawn by a stock template stays red. -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#1E0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#C00000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightBrushKey}" Color="#3A0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlLightLightBrushKey}" Color="#140000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkBrushKey}" Color="#5A0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlDarkDarkBrushKey}" Color="#3A0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#100000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#C00000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#500000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FF0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#300000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#C00000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.GrayTextBrushKey}" Color="#4A0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="#140000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuBarBrushKey}" Color="#140000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#C00000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuHighlightBrushKey}" Color="#240000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InfoBrushKey}" Color="#140000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InfoTextBrushKey}" Color="#C00000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ActiveBorderBrushKey}" Color="#3A0000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HotTrackBrushKey}" Color="#900000" />
+</ResourceDictionary>

@@ -1,7 +1,7 @@
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using OpenCvSharp;
+using SkyCam.Presentation.Theming;
 
 namespace SkyCam.Presentation;
 
@@ -18,10 +18,21 @@ public interface IFramePreviewRenderer
     ImageSource Render(Mat prepared);
 }
 
-/// <summary>Downscales on a worker thread, then copies into a reused <see cref="WriteableBitmap"/> on the UI thread.</summary>
+/// <summary>
+/// Downscales on a worker thread, then copies into a reused <see cref="WriteableBitmap"/> on the UI thread.
+/// </summary>
+/// <remarks>
+/// Every image shown by App, Simulator and Viewer passes through <see cref="Render"/>, which applies the display tint
+/// (<see cref="ImageDisplay"/>: red-only and dimmed in night vision) to what goes on screen. The renderer keeps the
+/// last image so that a theme or brightness change redraws it in place at once, even when no new frame is coming
+/// (a paused viewer). Nothing written to disk passes through here.
+/// </remarks>
 public sealed class FramePreviewRenderer : IFramePreviewRenderer
 {
+    private readonly Mat _last = new();
+    private readonly Mat _display = new();
     private WriteableBitmap? _bitmap;
+    private bool _subscribed;
 
     public int MaxWidth { get; init; } = 1280;
 
@@ -58,23 +69,47 @@ public sealed class FramePreviewRenderer : IFramePreviewRenderer
         return result;
     }
 
+    /// <summary>Shows <paramref name="prepared"/> (8-bit, 1/3/4 channels) as a 24-bit BGR bitmap, tinted for the theme.</summary>
     public ImageSource Render(Mat prepared)
     {
-        var format = prepared.Channels() switch
+        ArgumentNullException.ThrowIfNull(prepared);
+        if (prepared.Channels() is not (1 or 3 or 4))
         {
-            1 => PixelFormats.Gray8,
-            3 => PixelFormats.Bgr24,
-            4 => PixelFormats.Bgra32,
-            _ => throw new NotSupportedException($"{prepared.Channels()}-channel images are not supported."),
-        };
-
-        if (_bitmap is null || _bitmap.PixelWidth != prepared.Width || _bitmap.PixelHeight != prepared.Height || _bitmap.Format != format)
-        {
-            _bitmap = new WriteableBitmap(prepared.Width, prepared.Height, 96, 96, format, null);
+            throw new NotSupportedException($"{prepared.Channels()}-channel images are not supported.");
         }
 
-        var stride = (int)prepared.Step();
-        _bitmap.WritePixels(new Int32Rect(0, 0, prepared.Width, prepared.Height), prepared.Data, stride * prepared.Height, stride);
+        if (!_subscribed)
+        {
+            ImageDisplay.Changed += OnDisplayChanged;
+            _subscribed = true;
+        }
+
+        prepared.CopyTo(_last);
+        return Draw();
+    }
+
+    private WriteableBitmap Draw()
+    {
+        DisplayImageFilter.Apply(_last, _display, ImageDisplay.Tint, ImageDisplay.Brightness);
+        _bitmap = MatBitmap.WriteInto(_display, _bitmap);
         return _bitmap;
+    }
+
+    /// <summary>Redraws the last image into the same bitmap (same size and format), so bindings need no update.</summary>
+    private void OnDisplayChanged(object? sender, EventArgs e)
+    {
+        if (_bitmap is null || _last.Empty())
+        {
+            return;
+        }
+
+        if (_bitmap.Dispatcher.CheckAccess())
+        {
+            Draw();
+        }
+        else
+        {
+            _bitmap.Dispatcher.BeginInvoke(Draw);
+        }
     }
 }
