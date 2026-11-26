@@ -22,7 +22,8 @@ public sealed record WebcamOptions
     /// <summary>Consecutive failed reads after which the device is treated as disconnected.</summary>
     public int MaxConsecutiveFailures { get; init; } = 20;
 
-    public TimeSpan OpenTimeout { get; init; } = TimeSpan.FromSeconds(30);
+    /// <summary>How long to wait for the first frame. MSMF takes ~25 s to open the 4K fisheye and up to ~50 s more for the first switch to 4K.</summary>
+    public TimeSpan OpenTimeout { get; init; } = TimeSpan.FromSeconds(120);
 }
 
 /// <summary>
@@ -124,7 +125,7 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
         ArgumentNullException.ThrowIfNull(requested);
         return RunOnCaptureThread(capture =>
         {
-            Apply(capture, requested);
+            Apply(capture, requested, _options.Backend);
             return _applied = ReadBack(capture, _options.Backend);
         });
     }
@@ -159,7 +160,7 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
                         $"Cannot open camera {_options.DeviceIndex} with backend {BackendName(_options.Backend)}.");
                 }
 
-                Apply(capture, _options.Requested);
+                Apply(capture, _options.Requested, _options.Backend);
                 _applied = ReadBack(capture, _options.Backend);
                 Capabilities = new CameraCapabilities(
                     [new CameraMode(_applied.Width ?? 0, _applied.Height ?? 0, _applied.FourCC, _applied.FramesPerSecond)],
@@ -242,14 +243,14 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
         }
     }
 
-    /// <summary>Sets the non-null properties. Format and size go first: DirectShow needs FOURCC before resolution.</summary>
-    internal static void Apply(VideoCapture capture, CameraSettings s)
+    /// <summary>Sets the non-null properties.</summary>
+    /// <remarks>
+    /// Measured on the 4K fisheye (Phase 3): under DSHOW the FOURCC must come <em>after</em> the size, or the driver
+    /// falls back to YUY2 (1 fps at 4K instead of ~22 fps MJPG). Under MSMF, setting any FOURCC makes every read fail
+    /// ("_step &gt;= minstep"), so it is skipped there and MSMF picks the format itself (MJPG at 4K).
+    /// </remarks>
+    internal static void Apply(VideoCapture capture, CameraSettings s, CaptureBackend backend)
     {
-        if (s.FourCC is { Length: 4 } fourcc)
-        {
-            capture.Set(VideoCaptureProperties.FourCC, VideoWriter.FourCC(fourcc[0], fourcc[1], fourcc[2], fourcc[3]));
-        }
-
         if (s.Width is { } w)
         {
             capture.Set(VideoCaptureProperties.FrameWidth, w);
@@ -260,6 +261,11 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
             capture.Set(VideoCaptureProperties.FrameHeight, h);
         }
 
+        if (s.FourCC is { Length: 4 } fourcc && backend != CaptureBackend.Msmf)
+        {
+            capture.Set(VideoCaptureProperties.FourCC, VideoWriter.FourCC(fourcc[0], fourcc[1], fourcc[2], fourcc[3]));
+        }
+
         if (s.FramesPerSecond is { } fps)
         {
             capture.Set(VideoCaptureProperties.Fps, fps);
@@ -267,8 +273,9 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
 
         if (s.AutoExposure is { } auto)
         {
-            // 0.75 = auto, 0.25 = manual is the usual OpenCV convention; drivers vary (verified in Phase 3).
-            capture.Set(VideoCaptureProperties.AutoExposure, auto ? 0.75 : 0.25);
+            // Measured in Phase 3: 0.75 turns auto on under both backends; 0 turns it off under both. The usual
+            // OpenCV "0.25 = manual" works under DSHOW but MSMF treats any non-zero value as auto.
+            capture.Set(VideoCaptureProperties.AutoExposure, auto ? 0.75 : 0);
         }
 
         if (s.Exposure is { } exposure)
@@ -285,7 +292,6 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
     internal static CameraSettings ReadBack(VideoCapture capture, CaptureBackend backend)
     {
         var fourcc = DecodeFourCC((int)capture.Get(VideoCaptureProperties.FourCC));
-        var auto = capture.Get(VideoCaptureProperties.AutoExposure);
         string backendName;
         try
         {
@@ -304,14 +310,15 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
             Height = (int)capture.Get(VideoCaptureProperties.FrameHeight),
             FramesPerSecond = fps > 0 ? fps : null,
             FourCC = fourcc,
-            AutoExposure = auto > 0.5,
+            // Neither backend reports the auto flag (DSHOW returns -1, MSMF always 0), so it is left unknown.
+            AutoExposure = null,
             Exposure = capture.Get(VideoCaptureProperties.Exposure),
             Gain = capture.Get(VideoCaptureProperties.Gain),
             Backend = backendName,
         };
     }
 
-    internal static string? DecodeFourCC(int code)
+    public static string? DecodeFourCC(int code)
     {
         if (code <= 0)
         {
