@@ -6,6 +6,9 @@
     <PackageVersion Include="OpenCvSharp5" Version="5.1.0.20261115" />
     <PackageVersion Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261115" />
   </ItemGroup>
+  <ItemGroup Label="Capture">
+    <PackageVersion Include="FlashCap" Version="1.13.0" />
+  </ItemGroup>
   <ItemGroup Label="Hosting and DI (SkyCam.App composition root)">
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
   </ItemGroup>
