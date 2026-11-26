@@ -144,7 +144,7 @@ public class ScenarioTests
         var scenario = Busy() with
         {
             EndUtc = Start + TimeSpan.FromMinutes(2),
-            Camera = CameraProfile.DefaultWebcam with { Modes = [new ProfileMode(320, 180, "YUY2", 30)], DefaultMode = 0 },
+            Camera = TestScenes.IdealWebcam with { Modes = [new ProfileMode(320, 180, "YUY2", 30)], DefaultMode = 0 },
             CameraSettings = new CameraSettings { Exposure = 0, Gain = 50 },
         };
         using var engine = scenario.CreateEngine();
@@ -183,7 +183,7 @@ public class ScenarioTests
         var scenario = Busy() with
         {
             EndUtc = Start + TimeSpan.FromSeconds(10),
-            Camera = CameraProfile.DefaultWebcam with { Modes = [new ProfileMode(320, 180, "YUY2", 30)], DefaultMode = 0 },
+            Camera = TestScenes.IdealWebcam with { Modes = [new ProfileMode(320, 180, "YUY2", 30)], DefaultMode = 0 },
             CameraSettings = new CameraSettings { Exposure = 0 },
         };
         var engine = scenario.CreateEngine();

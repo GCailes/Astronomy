@@ -6,7 +6,7 @@ namespace SkyCam.Simulation.Tests;
 
 public class EmulatedCameraTests
 {
-    private static CameraProfile SmallProfile(CameraQuirks? quirks = null) => CameraProfile.DefaultWebcam with
+    private static CameraProfile SmallProfile(CameraQuirks? quirks = null) => TestScenes.IdealWebcam with
     {
         Modes = [new ProfileMode(640, 360, "MJPG", 30), new ProfileMode(640, 360, "YUY2", 5), new ProfileMode(1280, 720, "MJPG", 30)],
         DefaultMode = 1,
@@ -15,15 +15,30 @@ public class EmulatedCameraTests
     };
 
     [Fact]
-    public void Default_webcam_profile_loads_with_estimates_marked()
+    public void Default_webcam_profile_has_the_measured_values_and_marks_the_rest()
     {
         var profile = CameraProfile.DefaultWebcam;
-        Assert.Equal(1.0, profile.Exposure.MaxSeconds);
+        Assert.Equal(0.47, profile.Exposure.MaxSeconds);
         Assert.Equal(ExposureUnits.Log2Seconds, profile.Exposure.Units);
-        Assert.Contains(profile.Modes, m => m is { Width: 3840, Height: 2160 });
+        Assert.Equal(0.46, profile.Exposure.ToSeconds(0), 2);
+        Assert.Equal(255, profile.Gain.Max);
+        Assert.Contains(profile.Modes, m => m is { Width: 3840, Height: 2160, FourCC: "MJPG" });
+        Assert.DoesNotContain(profile.Modes, m => m is { Width: 2560, Height: 1440 });
         Assert.Equal(1920, profile.Modes[profile.DefaultMode].Width);
+        Assert.DoesNotContain("modes", profile.ToBeMeasured);
+        Assert.DoesNotContain("exposure", profile.ToBeMeasured);
         Assert.Contains("readNoiseElectrons", profile.ToBeMeasured);
-        Assert.Contains("to be replaced with measured values", profile.Notes, StringComparison.Ordinal);
+        Assert.Contains("still listed in toBeMeasured is an estimate", profile.Notes, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Log2_offset_shifts_the_exposure_mapping_both_ways()
+    {
+        var exposure = new ExposureProfile { Units = ExposureUnits.Log2Seconds, Log2Offset = -1 };
+
+        Assert.Equal(0.5, exposure.ToSeconds(0), 9);
+        Assert.Equal(0.25, exposure.ToSeconds(-1), 9);
+        Assert.Equal(0, exposure.FromSeconds(0.5), 9);
     }
 
     [Fact]
@@ -48,7 +63,7 @@ public class EmulatedCameraTests
         Assert.Equal(1.0, camera.Current.ExposureSeconds);
 
         // A profile whose control goes beyond 1 s still integrates for at most 1 s.
-        var loose = new EmulatedCamera(SmallProfile() with { Exposure = CameraProfile.DefaultWebcam.Exposure with { Max = 3 } });
+        var loose = new EmulatedCamera(SmallProfile() with { Exposure = SmallProfile().Exposure with { Max = 3 } });
         loose.Apply(new CameraSettings { Exposure = 3 });
         Assert.Equal(1.0, loose.Current.ExposureSeconds);
     }

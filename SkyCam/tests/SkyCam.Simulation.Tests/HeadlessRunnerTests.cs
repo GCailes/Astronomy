@@ -17,7 +17,8 @@ public sealed class HeadlessRunnerTests : IDisposable
         }
     }
 
-    private static Scenario TestBurst() => Scenario.Load(Path.Combine(ScenarioTests.RepoRoot(), "scenarios", "test-burst-10min.json"));
+    private static Scenario TestBurst() =>
+        Scenario.Load(Path.Combine(ScenarioTests.RepoRoot(), "scenarios", "test-burst-10min.json")) with { Camera = TestScenes.IdealWebcam };
 
     [Fact]
     public async Task Writes_frames_ground_truth_and_a_summary()

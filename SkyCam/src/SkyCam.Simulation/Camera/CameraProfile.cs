@@ -8,7 +8,7 @@ namespace SkyCam.Simulation.Camera;
 [JsonConverter(typeof(JsonStringEnumConverter<ExposureUnits>))]
 public enum ExposureUnits
 {
-    /// <summary>DirectShow style: log₂ of seconds (0 = 1 s, −5 = 1/32 s).</summary>
+    /// <summary>DirectShow style: log₂ of seconds (0 = 1 s, −5 = 1/32 s), shifted by <see cref="ExposureProfile.Log2Offset"/>.</summary>
     Log2Seconds,
 
     Seconds,
@@ -35,13 +35,19 @@ public sealed record ExposureProfile
 
     public double Default { get; init; } = -5;
 
-    /// <summary>Hard limit on the real integration time, whatever the control says (the current webcam: 1 s).</summary>
+    /// <summary>Hard limit on the real integration time, whatever the control says (the 4K fisheye: ~0.47 s, measured).</summary>
     public double MaxSeconds { get; init; } = 1.0;
+
+    /// <summary>
+    /// For <see cref="ExposureUnits.Log2Seconds"/>: added to the control value before taking 2^x. 0 is the textbook
+    /// DirectShow mapping (0 = 1 s); the 4K fisheye measured about −1.1 (0 ≈ 0.46 s, −1 ≈ 0.2 s, −2 ≈ 0.1 s).
+    /// </summary>
+    public double Log2Offset { get; init; }
 
     /// <summary>Converts a control value to seconds (before the <see cref="MaxSeconds"/> limit).</summary>
     public double ToSeconds(double value) => Units switch
     {
-        ExposureUnits.Log2Seconds => Math.Pow(2, value),
+        ExposureUnits.Log2Seconds => Math.Pow(2, value + Log2Offset),
         ExposureUnits.Seconds => value,
         ExposureUnits.Milliseconds => value / 1000,
         ExposureUnits.HundredMicroseconds => value / 10000,
@@ -51,7 +57,7 @@ public sealed record ExposureProfile
     /// <summary>Converts seconds to a control value.</summary>
     public double FromSeconds(double seconds) => Units switch
     {
-        ExposureUnits.Log2Seconds => Math.Log2(seconds),
+        ExposureUnits.Log2Seconds => Math.Log2(seconds) - Log2Offset,
         ExposureUnits.Seconds => seconds,
         ExposureUnits.Milliseconds => seconds * 1000,
         ExposureUnits.HundredMicroseconds => seconds * 10000,

@@ -20,7 +20,7 @@ public sealed class LinkTests : IAsyncLifetime
 
     public Task InitializeAsync()
     {
-        var profile = CameraProfile.DefaultWebcam with
+        var profile = TestScenes.IdealWebcam with
         {
             Modes = [new ProfileMode(320, 180, "YUY2", 30), new ProfileMode(640, 360, "MJPG", 30)],
             DefaultMode = 0,

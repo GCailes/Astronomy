@@ -1,35 +1,38 @@
 {
-  "name": "4K USB fisheye webcam (estimated)",
-  "notes": "Starting values for the current 170-degree 4K webcam. Everything listed in toBeMeasured is an estimate, to be replaced with measured values from the characterisation period (plan section 7).",
+  "name": "4K USB fisheye webcam (HD USB CAMERA, USB 32E4:0317)",
+  "notes": "Modes, exposure, the gain range and the quirks were measured with CameraProbe on 26 Nov 2026 (docs/characterisation-results.md). Everything still listed in toBeMeasured is an estimate, to be replaced with measured values from the bench tests and night sweep (plan section 7). Mode frame rates are the camera's unique-frame rates at short exposures: 4K MJPG reaches ~28 fps under MSMF but only ~22 fps under DSHOW, where OpenCV's JPEG decoding limits it.",
   "modes": [
-    { "width": 3840, "height": 2160, "fourCC": "MJPG", "framesPerSecond": 30 },
-    { "width": 2560, "height": 1440, "fourCC": "MJPG", "framesPerSecond": 30 },
+    { "width": 3840, "height": 2160, "fourCC": "MJPG", "framesPerSecond": 28 },
+    { "width": 2592, "height": 1944, "fourCC": "MJPG", "framesPerSecond": 30 },
     { "width": 1920, "height": 1080, "fourCC": "MJPG", "framesPerSecond": 30 },
     { "width": 1280, "height": 720, "fourCC": "MJPG", "framesPerSecond": 30 },
-    { "width": 3840, "height": 2160, "fourCC": "YUY2", "framesPerSecond": 2 },
-    { "width": 1920, "height": 1080, "fourCC": "YUY2", "framesPerSecond": 5 }
+    { "width": 3840, "height": 2160, "fourCC": "YUY2", "framesPerSecond": 1 },
+    { "width": 1920, "height": 1080, "fourCC": "YUY2", "framesPerSecond": 2.3 },
+    { "width": 1280, "height": 720, "fourCC": "YUY2", "framesPerSecond": 10 },
+    { "width": 640, "height": 480, "fourCC": "YUY2", "framesPerSecond": 25 }
   ],
   "defaultMode": 2,
   "exposure": {
     "units": "Log2Seconds",
+    "log2Offset": -1.12,
     "min": -13,
     "max": 0,
     "step": 1,
-    "default": -5,
-    "maxSeconds": 1.0
+    "default": -6,
+    "maxSeconds": 0.47
   },
   "gain": {
     "min": 0,
-    "max": 100,
+    "max": 255,
     "step": 1,
-    "default": 50,
-    "dbPerUnit": 0.24
+    "default": 100,
+    "dbPerUnit": 0.094
   },
   "dnPerElectronAtMinGain": 0.125,
   "zeroPointElectronsPerSecond": 25000,
   "readNoiseElectrons": 3.0,
   "darkCurrentElectronsPerSecond": 1.0,
-  "blackLevelDn": 6,
+  "blackLevelDn": 2,
   "hotPixelFraction": 0.0001,
   "hotPixelElectronsPerSecond": 300,
   "jpegQuality": 85,
@@ -40,9 +43,7 @@
     "startsInAutoExposure": true
   },
   "toBeMeasured": [
-    "modes",
-    "exposure",
-    "gain",
+    "gain.dbPerUnit",
     "dnPerElectronAtMinGain",
     "zeroPointElectronsPerSecond",
     "readNoiseElectrons",
@@ -50,7 +51,6 @@
     "blackLevelDn",
     "hotPixelFraction",
     "hotPixelElectronsPerSecond",
-    "jpegQuality",
-    "quirks"
+    "jpegQuality"
   ]
 }

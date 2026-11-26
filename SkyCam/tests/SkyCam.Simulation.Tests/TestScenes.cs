@@ -1,6 +1,7 @@
 using OpenCvSharp;
 using SkyCam.Core;
 using SkyCam.Simulation.Astronomy;
+using SkyCam.Simulation.Camera;
 using SkyCam.Simulation.Objects;
 using SkyCam.Simulation.Rendering;
 
@@ -12,6 +13,16 @@ internal static class TestScenes
     public static readonly DateTimeOffset Night = new(2026, 12, 14, 1, 0, 0, TimeSpan.Zero);
 
     public static SceneOptions Options(ulong seed = 42) => new() { Seed = seed };
+
+    /// <summary>
+    /// The webcam profile with a textbook exposure control (0 = 1 s, 1 s limit) and gain 0-100, so timing tests keep
+    /// round numbers whatever the measured profile says.
+    /// </summary>
+    public static CameraProfile IdealWebcam { get; } = CameraProfile.DefaultWebcam with
+    {
+        Exposure = new ExposureProfile { Units = ExposureUnits.Log2Seconds, Min = -13, Max = 0, Step = 1, Default = -5, MaxSeconds = 1.0 },
+        Gain = new GainProfile { Min = 0, Max = 100, Step = 1, Default = 50, DbPerUnit = 0.24 },
+    };
 
     /// <summary>A smaller frame for fast tests.</summary>
     public static CaptureParameters Small(double exposure = 0.5, double dnPerElectron = 0.1, int jpeg = 0) =>
