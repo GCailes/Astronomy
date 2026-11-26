@@ -11,6 +11,7 @@
     <Project Path="src/SkyCam.Simulation/SkyCam.Simulation.csproj" />
     <Project Path="src/SkyCam.Simulator/SkyCam.Simulator.csproj" />
     <Project Path="src/SkyCam.Tools.CameraProbe/SkyCam.Tools.CameraProbe.csproj" />
+    <Project Path="src/SkyCam.Viewer/SkyCam.Viewer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SkyCam.Core.Tests/SkyCam.Core.Tests.csproj" />

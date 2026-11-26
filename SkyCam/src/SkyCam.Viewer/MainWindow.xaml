@@ -1,0 +1,265 @@
+<Window x:Class="SkyCam.Viewer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
+        xmlns:vm="clr-namespace:SkyCam.Viewer.ViewModels"
+        xmlns:controls="clr-namespace:SkyCam.Viewer.Controls"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+        Title="SkyCam Viewer" Height="900" Width="1500" MinWidth="1000" MinHeight="600">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <pres:InverseBooleanConverter x:Key="InverseBool" />
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="6" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,2,6,2" />
+            <Setter Property="MinWidth" Value="30" />
+        </Style>
+        <Style TargetType="ToggleButton">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,2,6,2" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,2,6,2" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#666" />
+            <Setter Property="Margin" Value="0,2,8,2" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Root, follow and output -->
+        <Border DockPanel.Dock="Top" Padding="8,6" Background="#F3F4F6" BorderBrush="#DDD" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Recordings" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox Grid.Column="1" AutomationProperties.AutomationId="RootBox" Text="{Binding Root, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseRootCommand}" AutomationProperties.AutomationId="BrowseRoot" />
+                <Button Grid.Column="3" Content="⟳ Rescan" Command="{Binding RescanCommand}" AutomationProperties.AutomationId="Rescan" />
+                <ToggleButton Grid.Column="4" Content="● Follow live" IsChecked="{Binding IsFollowing}" Margin="12,2,6,2"
+                              AutomationProperties.AutomationId="FollowLive"
+                              ToolTip="Open the newest session and keep showing its latest frame while the recorder writes it" />
+                <Button Grid.Column="5" Content="⏭ Live" Command="{Binding GoLiveCommand}" AutomationProperties.AutomationId="GoLive"
+                        ToolTip="Jump back to the latest frame and stay there" />
+                <TextBlock Grid.Column="6" Text="Output" VerticalAlignment="Center" Margin="12,0,8,0" />
+                <TextBox Grid.Column="7" AutomationProperties.AutomationId="OutputBox" Text="{Binding Output, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Grid.Column="8" Content="…" Command="{Binding BrowseOutputCommand}" ToolTip="Choose the folder for exports and composites" />
+                <Button Grid.Column="9" Content="Open" Command="{Binding OpenOutputCommand}" ToolTip="Open the output folder in Explorer" />
+            </Grid>
+        </Border>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Status}" AutomationProperties.AutomationId="StatusText" TextTrimming="CharacterEllipsis" />
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock Text="{Binding FollowStatus}" AutomationProperties.AutomationId="FollowStatusText" Foreground="#B00020" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- Nights and sessions -->
+        <DockPanel DockPanel.Dock="Left" Width="370" Margin="6">
+            <TextBlock DockPanel.Dock="Top" Text="Nights and sessions" FontWeight="SemiBold" Margin="2,0,0,4" />
+            <TreeView x:Name="SessionTree" ItemsSource="{Binding Nights}" AutomationProperties.AutomationId="SessionTree"
+                      SelectedItemChanged="OnTreeSelectionChanged">
+                <TreeView.Resources>
+                    <HierarchicalDataTemplate DataType="{x:Type vm:NightNode}" ItemsSource="{Binding Sessions}">
+                        <TextBlock Text="{Binding Header}" FontWeight="SemiBold" Margin="0,2" />
+                    </HierarchicalDataTemplate>
+                    <DataTemplate DataType="{x:Type vm:SessionNode}">
+                        <StackPanel Margin="0,2" AutomationProperties.Name="{Binding Session.Id}">
+                            <TextBlock Text="{Binding Header}" />
+                            <TextBlock Text="{Binding Details}" Opacity="0.75" FontSize="11" TextWrapping="Wrap" MaxWidth="300" />
+                        </StackPanel>
+                    </DataTemplate>
+                </TreeView.Resources>
+                <TreeView.ItemContainerStyle>
+                    <Style TargetType="TreeViewItem">
+                        <Setter Property="IsExpanded" Value="True" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Header}" />
+                    </Style>
+                </TreeView.ItemContainerStyle>
+            </TreeView>
+        </DockPanel>
+
+        <!-- Frame info, composite, export -->
+        <ScrollViewer DockPanel.Dock="Right" Width="340" VerticalScrollBarVisibility="Auto" Margin="0,6,6,6">
+            <StackPanel>
+                <GroupBox Header="Frame">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Style="{StaticResource Label}" Text="Frame" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding FrameNumberText}" AutomationProperties.AutomationId="FrameNumber" />
+                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="File" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding FileName}" AutomationProperties.AutomationId="FileName" />
+                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Local" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding TimeLocal}" AutomationProperties.AutomationId="TimeLocal" />
+                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="UTC" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding TimeUtc}" AutomationProperties.AutomationId="TimeUtc" />
+                        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Size" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding FrameBytes}" AutomationProperties.AutomationId="FrameBytes" />
+                        <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Exposure" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding ExposureText}" AutomationProperties.AutomationId="Exposure" />
+                        <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="Gain" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding GainText}" AutomationProperties.AutomationId="Gain" />
+                        <TextBlock Grid.Row="7" Style="{StaticResource Label}" Text="Mean" />
+                        <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding MeanText}" AutomationProperties.AutomationId="Mean" />
+                        <TextBlock Grid.Row="8" Style="{StaticResource Label}" Text="σ" />
+                        <TextBlock Grid.Row="8" Grid.Column="1" Style="{StaticResource Value}" Text="{Binding StdDevText}" AutomationProperties.AutomationId="StdDev" />
+                        <TextBlock Grid.Row="9" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="#666" FontSize="11" Text="{Binding StatsNote}" AutomationProperties.AutomationId="StatsNote" />
+                        <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="#666" FontSize="11" Text="{Binding IntervalText}" />
+                        <TextBlock Grid.Row="11" Grid.ColumnSpan="2" Style="{StaticResource Value}" Foreground="#B00020" Text="{Binding GapNote}" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Max-pixel composite">
+                    <StackPanel IsEnabled="{Binding HasSession}">
+                        <TextBlock TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,0,0,4"
+                                   Text="Brightest value of every pixel over the range: meteors, satellites and aircraft leave their whole track. Saved as PNG with a JSON sidecar." />
+                        <TextBlock Text="{Binding CompositeRangeText}" TextWrapping="Wrap" AutomationProperties.AutomationId="CompositeRange" />
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button Content="Start = this frame" Command="{Binding SetCompositeStartCommand}" AutomationProperties.AutomationId="CompositeStart" />
+                            <Button Content="End = this frame" Command="{Binding SetCompositeEndCommand}" AutomationProperties.AutomationId="CompositeEnd" />
+                            <Button Content="Whole session" Command="{Binding WholeSessionCompositeCommand}" AutomationProperties.AutomationId="CompositeWhole" />
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Build composite" Command="{Binding BuildCompositeCommand}" AutomationProperties.AutomationId="BuildComposite" FontWeight="SemiBold" />
+                            <Button Content="Cancel" Command="{Binding BuildCompositeCancelCommand}" Visibility="{Binding IsCompositing, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <ProgressBar Height="8" Margin="0,4,0,0" Value="{Binding CompositeProgress}" Visibility="{Binding IsCompositing, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Export this frame">
+                    <StackPanel IsEnabled="{Binding HasSession}">
+                        <WrapPanel>
+                            <Button Content="Original JPEG" Command="{Binding ExportJpegCommand}" AutomationProperties.AutomationId="ExportJpeg"
+                                    ToolTip="Copy the recorded file unchanged to the output folder" />
+                            <Button Content="Full-size PNG" Command="{Binding ExportPngCommand}" AutomationProperties.AutomationId="ExportPng" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding LastSavedPath}" TextWrapping="Wrap" Foreground="#666" FontSize="11" AutomationProperties.AutomationId="LastSaved" />
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Keys">
+                    <TextBlock Foreground="#666" FontSize="11" TextWrapping="Wrap"
+                               Text="Space play/pause · ←/→ step a frame · Home/End first/last · wheel zoom · drag pan · double-click fit/100 %" />
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Session, image, timeline, transport -->
+        <Grid Margin="0,6,6,6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="0,0,0,6">
+                <TextBlock Text="{Binding SessionTitle}" FontWeight="SemiBold" FontSize="14" AutomationProperties.AutomationId="SessionTitle" />
+                <TextBlock Text="{Binding SessionSummary}" Foreground="#444" FontSize="11.5" TextWrapping="Wrap" AutomationProperties.AutomationId="SessionSummary" />
+            </StackPanel>
+
+            <Grid Grid.Row="1">
+                <controls:ZoomPanImage x:Name="Viewport" Source="{Binding Presenter.Image}" OriginalWidth="{Binding OriginalWidth}"
+                                       AutomationProperties.AutomationId="Viewport" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Opacity="0.9">
+                    <TextBlock Text="{Binding ZoomText, ElementName=Viewport}" Foreground="White" Background="#80000000" Padding="6,3" Margin="0,0,6,0"
+                               VerticalAlignment="Center" AutomationProperties.AutomationId="ZoomText" />
+                    <Button Content="Fit" Click="OnFit" AutomationProperties.AutomationId="ZoomFit" />
+                    <Button Content="100 %" Click="OnActualSize" AutomationProperties.AutomationId="Zoom100" />
+                    <Button Content="+" Click="OnZoomIn" />
+                    <Button Content="−" Click="OnZoomOut" />
+                </StackPanel>
+                <TextBlock Text="COMPOSITE" Foreground="White" Background="#C01E6FD9" Padding="8,3" FontWeight="Bold"
+                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                           Visibility="{Binding ShowingComposite, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+
+            <StackPanel Grid.Row="2" Margin="0,6,0,0" IsEnabled="{Binding HasSession}">
+                <Slider Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}"
+                        IsMoveToPointEnabled="True" SmallChange="1" LargeChange="60" AutomationProperties.AutomationId="Timeline" />
+                <controls:TimelineBar Height="10" Margin="5,0" Duration="{Binding DurationSeconds}" Gaps="{Binding TimelineGaps}"
+                                      SelectionStart="{Binding CompositeStartSeconds}" SelectionEnd="{Binding CompositeEndSeconds}" />
+            </StackPanel>
+
+            <DockPanel Grid.Row="3" Margin="0,6,0,0" IsEnabled="{Binding HasSession}">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button Content="⏮" Command="{Binding FirstCommand}" ToolTip="First frame (Home)" AutomationProperties.AutomationId="First" />
+                    <Button Content="◀|" Command="{Binding StepBackCommand}" ToolTip="Previous frame (←)" AutomationProperties.AutomationId="StepBack" />
+                    <Button Command="{Binding PlayPauseCommand}" MinWidth="80" ToolTip="Play / pause (Space)" AutomationProperties.AutomationId="PlayPause">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="▶ Play" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                        <Setter Property="Content" Value="❚❚ Pause" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="|▶" Command="{Binding StepForwardCommand}" ToolTip="Next frame (→)" AutomationProperties.AutomationId="StepForward" />
+                    <Button Content="⏭" Command="{Binding LastCommand}" ToolTip="Last frame (End)" AutomationProperties.AutomationId="Last" />
+                    <TextBlock Text="Speed" VerticalAlignment="Center" Margin="10,0,6,0" />
+                    <ComboBox ItemsSource="{Binding Speeds}" SelectedItem="{Binding SelectedSpeed}" Width="70" VerticalAlignment="Center"
+                              AutomationProperties.AutomationId="Speed" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding FrameNumberText}" Margin="12,0,0,0" FontWeight="SemiBold" />
+                </StackPanel>
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock Text="{Binding TimeLocal}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="Local time" />
+                    <TextBlock TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="PositionText">
+                        <Run Text="{Binding TimeUtc, Mode=OneWay}" />
+                        <Run Text="   " />
+                        <Run Text="{Binding PositionText, Mode=OneWay}" Foreground="#666" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

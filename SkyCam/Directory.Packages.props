@@ -12,7 +12,7 @@
   <ItemGroup Label="Hosting and DI (SkyCam.App composition root)">
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
   </ItemGroup>
-  <ItemGroup Label="UI (SkyCam.App and SkyCam.Simulator only)">
+  <ItemGroup Label="UI (SkyCam.App, SkyCam.Simulator and SkyCam.Viewer only)">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
   <ItemGroup Label="Testing">

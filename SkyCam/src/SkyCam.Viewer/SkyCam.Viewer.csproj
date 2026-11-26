@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reviews recordings from disk. Never opens a camera: no capture project is referenced. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
+    <ProjectReference Include="../SkyCam.Presentation/SkyCam.Presentation.csproj" />
+  </ItemGroup>
+</Project>
