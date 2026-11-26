@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows.Media;
@@ -34,6 +35,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private static readonly TimeSpan StatsInterval = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan FpsWindow = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long a stopped source's frame reader may take to finish before it is cancelled.</summary>
+    private static readonly TimeSpan ConsumerStopTimeout = TimeSpan.FromSeconds(5);
+
     private readonly IFrameSourceFactory _factory;
     private readonly IFileDialogService _dialogs;
     private readonly IFramePreviewRenderer _preview;
@@ -46,11 +50,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private Task? _consumer;
     private int _previewPending;
     private Task? _disposeTask;
-    private volatile ContinuousRecorder? _recorder;
+    private Task? _stopTask;
+    private volatile IFrameRecorder? _recorder;
     private Task _recorderTransition = Task.CompletedTask;
 
     private readonly ICameraDeviceEnumerator _cameras;
     private readonly ICameraSelectionStore _cameraStore;
+    private readonly IRecorderFactory _recorders;
     private IReadOnlyList<CameraDevice> _cameraDevices = [];
     private Task _cameraRefresh = Task.CompletedTask;
     private bool _camerasListed;
@@ -63,7 +69,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         IFramePreviewRenderer preview,
         TimeProvider time,
         ICameraDeviceEnumerator cameras,
-        ICameraSelectionStore cameraStore)
+        ICameraSelectionStore cameraStore,
+        IRecorderFactory recorders)
     {
         _factory = factory;
         _dialogs = dialogs;
@@ -71,6 +78,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _time = time;
         _cameras = cameras;
         _cameraStore = cameraStore;
+        _recorders = recorders;
         _ui = SynchronizationContext.Current ?? new SynchronizationContext();
     }
 
@@ -394,7 +402,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         try
         {
-            var recorder = new ContinuousRecorder(
+            var recorder = _recorders.Create(
                 new RecorderOptions
                 {
                     Root = RecordRoot.Trim().Trim('"'),
@@ -402,8 +410,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     MinFreeGb = RecordMinFreeGb,
                     Source = new SourceInfo(source.Name, Kind.ToString().ToLowerInvariant()),
                     Software = SoftwareInfo.FromAssembly(typeof(MainViewModel).Assembly),
-                },
-                _time);
+                });
             recorder.Message += (_, e) => _ui.Post(_ => Status = $"Recorder: {e.Message}", null);
             _recorder = recorder;
             RecordStatus = $"Recording to {recorder.Layout.GetFolder(ProductKind.Continuous)}";
@@ -426,8 +433,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
-        await recorder.StopAsync().ConfigureAwait(true);
-        RecordStatus = "Stopped. " + FormatRecorderStats(recorder.Stats);
+        try
+        {
+            await recorder.StopAsync().ConfigureAwait(true);
+            RecordStatus = "Stopped. " + FormatRecorderStats(recorder.Stats);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The writer could not finish the session's files (e.g. the drive went away). Say so; the source still stops.
+            Trace.TraceError($"Recorder failed while stopping: {ex}");
+            RecordStatus = $"Recorder stopped with an error: {ex.Message}";
+        }
     }
 
     internal static string FormatRecorderStats(RecorderStats s) => string.Create(
@@ -554,38 +570,62 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         CameraGain = settings.Gain ?? CameraGain;
     }
 
-    private async Task StopCoreAsync()
+    /// <summary>
+    /// Stops the run (UI thread). The Stop button, a source that ends by itself and <see cref="DisposeAsync"/> can
+    /// overlap; a stop already in progress is shared rather than started again.
+    /// </summary>
+    private Task StopCoreAsync() => _stopTask is { IsCompleted: false } running ? running : _stopTask = StopRunAsync();
+
+    private async Task StopRunAsync()
     {
+        // Take the whole run at once, before the first await, so nothing else (a second stop, the consumer's
+        // "source ended" callback) can see half of it.
         var source = _source;
+        var consumer = _consumer;
+        var consumerCts = _consumerCts;
         _source = null;
+        _consumer = null;
+        _consumerCts = null;
         _control = null;
         CameraControlAvailable = false;
-        if (source is not null)
+
+        try
         {
-            await source.StopAsync().ConfigureAwait(true);
-        }
+            // 1. Recorder first, while the source is still open: it stops taking frames, writes what is queued and
+            //    closes the session (final CSV line, log and sidecar).
+            await ChainRecorderTransition(StopRecorderAsync).ConfigureAwait(true);
 
-        if (_consumerCts is not null)
+            // 2. Source: stopping completes its Frames channel, so the consumer's loop ends normally.
+            if (source is not null)
+            {
+                await source.StopAsync().ConfigureAwait(true);
+            }
+
+            // 3. Consumer: normally finished by now. Cancelled only if a source failed to complete its channel.
+            if (consumer is not null)
+            {
+                using var timeout = new CancellationTokenSource();
+                var finished = await Task.WhenAny(consumer, Task.Delay(ConsumerStopTimeout, _time, timeout.Token)).ConfigureAwait(true);
+                await timeout.CancelAsync().ConfigureAwait(true);
+                if (finished != consumer)
+                {
+                    Trace.TraceWarning($"Frame reader did not finish within {ConsumerStopTimeout.TotalSeconds:0} s of stopping the source; cancelling it.");
+                    await consumerCts!.CancelAsync().ConfigureAwait(true);
+                }
+
+                await consumer.ConfigureAwait(true);
+            }
+        }
+        finally
         {
-            await _consumerCts.CancelAsync().ConfigureAwait(true);
+            consumerCts?.Dispose();
+            if (source is not null)
+            {
+                await source.DisposeAsync().ConfigureAwait(true);
+            }
+
+            IsRunning = false;
         }
-
-        if (_consumer is not null)
-        {
-            await _consumer.ConfigureAwait(true);
-        }
-
-        _consumerCts?.Dispose();
-        await ChainRecorderTransition(StopRecorderAsync).ConfigureAwait(true);
-        _consumerCts = null;
-        _consumer = null;
-
-        if (source is not null)
-        {
-            await source.DisposeAsync().ConfigureAwait(true);
-        }
-
-        IsRunning = false;
     }
 
     private SourceRequest BuildRequest()
@@ -702,15 +742,16 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         if (endMessage is not null)
         {
-            _ui.Post(_ => _ = OnSourceEndedAsync(endMessage), null);
+            // async void on the UI thread: a failure reaches the app's unhandled-exception handler instead of vanishing.
+            _ui.Post(async _ => await OnSourceEndedAsync(source, endMessage).ConfigureAwait(true), null);
         }
     }
 
-    private async Task OnSourceEndedAsync(string message)
+    private async Task OnSourceEndedAsync(IFrameSource source, string message)
     {
-        if (_disposeTask is not null)
+        if (_disposeTask is not null || !ReferenceEquals(_source, source))
         {
-            return; // shutting down; DisposeAsync owns the stop.
+            return; // already being stopped (Stop or shutdown), which owns the status, or a later run has started.
         }
 
         await StopCoreAsync().ConfigureAwait(true);

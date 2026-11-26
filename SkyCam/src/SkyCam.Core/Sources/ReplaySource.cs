@@ -172,7 +172,13 @@ public sealed class ReplaySource : IFrameSource
                         var wait = (playOffset / _options.Speed) - _time.GetElapsedTime(startTicks);
                         if (wait > TimeSpan.Zero)
                         {
-                            await Task.Delay(wait, _time, ct).ConfigureAwait(false);
+                            // Stopping cancels the wait; end quietly rather than throwing on every stop.
+                            await Task.Delay(wait, _time, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                            if (ct.IsCancellationRequested)
+                            {
+                                frame.Dispose();
+                                break;
+                            }
                         }
                     }
 

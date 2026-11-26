@@ -20,6 +20,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        CrashLog.Install(this);
         base.OnStartup(e);
 
         var builder = Host.CreateApplicationBuilder(e.Args);
@@ -34,6 +35,7 @@ public partial class App : Application
         builder.Services.AddSingleton<IFramePreviewRenderer, FramePreviewRenderer>();
         builder.Services.AddSingleton<ICameraDeviceEnumerator, DirectShowCameraEnumerator>();
         builder.Services.AddSingleton<ICameraSelectionStore, CameraSelectionStore>();
+        builder.Services.AddSingleton<IRecorderFactory, ContinuousRecorderFactory>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
 

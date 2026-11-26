@@ -321,24 +321,24 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
 
     private async Task WatchdogAsync(CancellationToken ct)
     {
-        try
+        var period = TimeSpan.FromSeconds(Math.Clamp(_options.StallTimeout.TotalSeconds / 4, 0.25, 2));
+        while (true)
         {
-            var period = TimeSpan.FromSeconds(Math.Clamp(_options.StallTimeout.TotalSeconds / 4, 0.25, 2));
-            while (!ct.IsCancellationRequested)
+            // Stopping cancels the wait; end quietly rather than throwing on every stop.
+            await Task.Delay(period, _time, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (ct.IsCancellationRequested)
             {
-                await Task.Delay(period, _time, ct).ConfigureAwait(false);
-                var silent = _time.GetElapsedTime(Volatile.Read(ref _lastFrameTicks));
-                if (silent > _options.StallTimeout)
-                {
-                    await FaultAsync(new IOException(string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"{Name}: no frame for {silent.TotalSeconds:0} s; the camera may have been disconnected."))).ConfigureAwait(false);
-                    return;
-                }
+                return;
             }
-        }
-        catch (OperationCanceledException)
-        {
+
+            var silent = _time.GetElapsedTime(Volatile.Read(ref _lastFrameTicks));
+            if (silent > _options.StallTimeout)
+            {
+                await FaultAsync(new IOException(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{Name}: no frame for {silent.TotalSeconds:0} s; the camera may have been disconnected."))).ConfigureAwait(false);
+                return;
+            }
         }
     }
 

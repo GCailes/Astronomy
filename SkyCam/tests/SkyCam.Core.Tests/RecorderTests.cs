@@ -249,6 +249,56 @@ public sealed class ContinuousRecorderTests : IDisposable
     }
 
     [Fact]
+    public async Task Stop_racing_offers_from_another_thread_leaves_one_complete_session()
+    {
+        // The app's frame reader keeps offering frames on its own thread while Stop runs on the UI thread.
+        for (var run = 0; run < 20; run++)
+        {
+            var root = Path.Combine(_root.Path, $"run{run}");
+            var recorder = new ContinuousRecorder(
+                new RecorderOptions { Root = root, TargetFps = 0, MinFreeGb = 1 },
+                _time,
+                new FakeDisk(100L << 30));
+            var offered = 0;
+            using var started = new ManualResetEventSlim(false);
+            var offering = Task.Run(() =>
+            {
+                for (var i = 0; ; i++)
+                {
+                    using var frame = EncodedFrame(Night.AddMilliseconds(i), i);
+                    var result = recorder.Offer(frame);
+                    if (result == OfferResult.NotRecording)
+                    {
+                        return;
+                    }
+
+                    offered += result == OfferResult.Queued ? 1 : 0;
+                    if (i == 5)
+                    {
+                        started.Set();
+                    }
+                }
+            });
+
+            started.Wait(TimeSpan.FromSeconds(10));
+            await recorder.StopAsync();
+            await offering.WaitAsync(TimeSpan.FromSeconds(10));
+
+            var night = Path.Combine(root, "2026", "2026-12-14");
+            var sidecars = Directory.GetFiles(Path.Combine(night, "logs"), "recording_*.json");
+            var info = await RecordingSessionInfo.ReadAsync(Assert.Single(sidecars));
+            Assert.Equal("stopped", info.StopReason);
+            Assert.NotNull(info.StoppedUtc);
+            var frames = Directory.GetFiles(Path.Combine(night, "continuous"), "*.jpg").Length;
+            var csvLines = File.ReadAllLines(Path.Combine(night, "logs", info.CsvFile!)).Length - 1;
+            Assert.Equal(offered, frames);
+            Assert.Equal(frames, info.FramesWritten);
+            Assert.Equal(frames, csvLines);
+            Assert.Empty(Directory.GetFiles(Path.Combine(night, "continuous"), "*.tmp"));
+        }
+    }
+
+    [Fact]
     public async Task Writes_a_session_sidecar_and_csv()
     {
         var recorder = Create(fps: 0);

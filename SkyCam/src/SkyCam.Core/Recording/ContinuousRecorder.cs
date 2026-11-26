@@ -159,10 +159,12 @@ public sealed class RecorderMessageEventArgs(DateTimeOffset timeUtc, string mess
 /// <c>recording_&lt;id&gt;.log</c>. The id is the first frame's UTC time, <c>yyyyMMdd_HHmmss</c>.
 /// </para>
 /// <para>
-/// <see cref="Offer"/> must be called from one thread at a time. <see cref="Stats"/> may be read from any thread.
+/// <see cref="Offer"/> must be called from one thread at a time; <see cref="StopAsync"/> may run on another thread at the
+/// same time (a frame offered while stopping is either written before the session closes or refused). <see cref="Stats"/>
+/// may be read from any thread.
 /// </para>
 /// </remarks>
-public sealed class ContinuousRecorder : IAsyncDisposable
+public sealed class ContinuousRecorder : IFrameRecorder, IAsyncDisposable
 {
     private const int MaxConsecutiveWriteErrors = 10;
 
@@ -177,6 +179,10 @@ public sealed class ContinuousRecorder : IAsyncDisposable
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = true, AllowSynchronousContinuations = false });
 
     private readonly Lock _statsGate = new();
+
+    // Makes Offer and the start of StopAsync mutually exclusive, so a frame offered while stopping is either queued
+    // before the final CloseSession (and written) or refused; it can never open a session after the stop.
+    private readonly Lock _offerGate = new();
     private readonly Task _writer;
     private RecorderStats _stats = new();
     private int _queuedFrames;
@@ -232,6 +238,14 @@ public sealed class ContinuousRecorder : IAsyncDisposable
     public OfferResult Offer(Frame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
+        lock (_offerGate)
+        {
+            return OfferCore(frame);
+        }
+    }
+
+    private OfferResult OfferCore(Frame frame)
+    {
         if (_terminal || Volatile.Read(ref _stopping) != 0)
         {
             return OfferResult.NotRecording;
@@ -301,15 +315,18 @@ public sealed class ContinuousRecorder : IAsyncDisposable
     /// <summary>Writes what is queued, closes the session and stops. Safe to call more than once.</summary>
     public async Task StopAsync()
     {
-        if (Interlocked.Exchange(ref _stopping, 1) == 0)
+        lock (_offerGate)
         {
-            if (_sessionOpen)
+            if (Interlocked.Exchange(ref _stopping, 1) == 0)
             {
-                _sessionOpen = false;
-                _queue.Writer.TryWrite(new CloseSession("stopped"));
-            }
+                if (_sessionOpen)
+                {
+                    _sessionOpen = false;
+                    _queue.Writer.TryWrite(new CloseSession("stopped"));
+                }
 
-            _queue.Writer.TryComplete();
+                _queue.Writer.TryComplete();
+            }
         }
 
         await _writer.ConfigureAwait(false);
