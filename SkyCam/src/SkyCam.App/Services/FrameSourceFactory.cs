@@ -12,13 +12,14 @@ public sealed class FrameSourceFactory(TimeProvider time) : IFrameSourceFactory
     public IFrameSource Create(SourceRequest request) => request switch
     {
         WebcamSourceRequest w => new OpenCvWebcamSource(
-            new WebcamOptions { DeviceIndex = w.DeviceIndex, Backend = w.Backend, Requested = w.Requested },
+            new WebcamOptions { DeviceIndex = w.DeviceIndex, Backend = w.Backend, Requested = w.Requested, DeviceName = w.DeviceName },
             time),
         FlashCapSourceRequest f => new FlashCapWebcamSource(
             new FlashCapOptions
             {
                 DeviceName = f.DeviceName,
                 DeviceIndex = f.DeviceIndex,
+                DeviceId = f.DeviceId,
                 Width = f.Width,
                 Height = f.Height,
                 FramesPerSecond = f.FramesPerSecond,

@@ -13,7 +13,8 @@ public sealed class AppOptions
 
     public double? Speed { get; set; }
 
-    public int? Device { get; set; }
+    /// <summary>The camera for this run: a DirectShow index (<c>--Device 1</c>) or a name or part of one (<c>--Device "HD USB CAMERA"</c>).</summary>
+    public string? Device { get; set; }
 
     public CaptureBackend? Backend { get; set; }
 
@@ -23,7 +24,7 @@ public sealed class AppOptions
     /// <summary>The Simulator link channel (default "default").</summary>
     public string? Channel { get; set; }
 
-    /// <summary>FlashCap device name, or a DirectShow index (default "HD USB CAMERA").</summary>
+    /// <summary>Older spelling of <see cref="Device"/> (a name or index); <see cref="Device"/> wins when both are given.</summary>
     public string? FlashCapDevice { get; set; }
 
     /// <summary>Turn recording on at start-up (it records whenever the source runs).</summary>

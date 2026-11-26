@@ -35,6 +35,56 @@
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="Margin" Value="0,2,6,2" />
         </Style>
+
+        <!-- Camera drop-down entry: the name, then "4K MJPEG (index 1)" (or "not connected" in the warning colour)
+             on a second line, so it fits the narrow side panel. Screen readers get "HD USB CAMERA — 4K MJPEG (index 1)". -->
+        <DataTemplate x:Key="CameraItemTemplate" DataType="{x:Type vm:CameraChoice}">
+            <StackPanel Margin="0,1" ToolTip="{Binding ToolTip}">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis" FontSize="11">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Opacity" Value="0.8" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsConnected}" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
+                                    <Setter Property="Opacity" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- The camera row shared by the OpenCV webcam and FlashCap sources (DataContext: MainViewModel). -->
+        <DataTemplate x:Key="CameraPickerTemplate" DataType="{x:Type vm:MainViewModel}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding SelectedCamera}"
+                              ItemTemplate="{StaticResource CameraItemTemplate}" HorizontalContentAlignment="Stretch"
+                              AutomationProperties.Name="Camera" MaxDropDownHeight="300" />
+                    <Button Grid.Column="1" Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" Padding="6,3" Margin="4,2,0,2"
+                            Command="{Binding RefreshCamerasCommand}" AutomationProperties.Name="Refresh cameras"
+                            ToolTip="List the cameras again (it also refreshes by itself when one is plugged in or removed)" />
+                </Grid>
+                <TextBlock Text="{Binding CameraMessage}" TextWrapping="Wrap" Margin="0,2" Foreground="{DynamicResource Theme.Warning}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CameraMessage}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
 
     <DockPanel>
@@ -64,10 +114,12 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                             </Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource Label}" Text="Device index" />
-                            <TextBox Grid.Column="1" Text="{Binding DeviceIndex}" />
+                            <TextBlock Style="{StaticResource Label}" Text="Camera" VerticalAlignment="Top" Margin="0,5,8,4" />
+                            <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource CameraPickerTemplate}" Focusable="False" />
                             <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Backend" />
-                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Backends}" SelectedItem="{Binding Backend}" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Backends}" SelectedItem="{Binding Backend}"
+                                      AutomationProperties.Name="Backend"
+                                      ToolTip="OpenCV capture backend. DShow and MSMF can number cameras differently; the camera list shows the index this backend will open." />
                             <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Width" />
                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedWidth}" />
                             <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Height" />
@@ -85,15 +137,17 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition /><RowDefinition /><RowDefinition />
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                             </Grid.RowDefinitions>
-                            <TextBlock Style="{StaticResource Label}" Text="Device" />
-                            <TextBox Grid.Column="1" Text="{Binding FlashCapDevice}"
-                                     ToolTip="Device name (exact, else contained) or a DirectShow index" />
-                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Width" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RequestedWidth}" />
-                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Height" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedHeight}" />
+                            <TextBlock Style="{StaticResource Label}" Text="Camera" VerticalAlignment="Top" Margin="0,5,8,4" />
+                            <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource CameraPickerTemplate}" Focusable="False" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Backend" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="DirectShow (FlashCap)" VerticalAlignment="Center"
+                                       ToolTip="FlashCap always captures through DirectShow, so the index is the DirectShow (OpenCV DSHOW) one" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Width" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RequestedWidth}" />
+                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Height" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RequestedHeight}" />
                         </Grid>
 
                         <RadioButton Content="Replay (video file or image folder)" GroupName="Source" Margin="0,2"

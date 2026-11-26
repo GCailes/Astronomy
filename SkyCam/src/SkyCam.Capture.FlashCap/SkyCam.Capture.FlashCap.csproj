@@ -3,6 +3,7 @@
   <PropertyGroup>
     <!-- DirectShow (FlashCap's capture path and the driver controls) is Windows-only. -->
     <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

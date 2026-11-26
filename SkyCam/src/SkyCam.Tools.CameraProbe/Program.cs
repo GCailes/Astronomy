@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using OpenCvSharp;
+using SkyCam.Capture.FlashCap.Devices;
 using SkyCam.Core;
+using SkyCam.Core.Devices;
 using SkyCam.Tools.CameraProbe.Devices;
 using SkyCam.Tools.CameraProbe.Model;
 using SkyCam.Tools.CameraProbe.Probing;
@@ -43,8 +45,8 @@ if (options.Command == ProbeCommand.Reanalyse)
 }
 
 Console.WriteLine($"SkyCam CameraProbe - OpenCV {Cv2.GetVersionString()}");
-var dshow = DirectShowDevices.List();
-var msmf = MediaFoundationDevices.List();
+// The same enumeration the App's camera picker and SkyCam.Recorder --list-devices use.
+var dshow = new DirectShowCameraEnumerator().List();
 
 if (options.Command == ProbeCommand.Restore)
 {
@@ -66,31 +68,35 @@ if (options.Command == ProbeCommand.Restore)
 
 if (options.Command == ProbeCommand.List)
 {
-    foreach (var d in dshow)
+    foreach (var line in CameraDeviceCatalog.Describe(dshow))
     {
-        var m = DeviceMap.Match(d.DevicePath, d.Name, msmf.Select(x => (x.Index, x.Name, x.SymbolicLink)));
-        var formats = DirectShowDevices.ReadFormats(d.Index);
-        var largest = formats.OrderByDescending(f => f.Width * f.Height).FirstOrDefault();
-        Console.WriteLine($"DSHOW {d.Index} / MSMF {(m?.ToString() ?? "?")}: {d.Name}  (largest {largest?.Width}x{largest?.Height} {largest?.FourCC})");
-        Console.WriteLine($"    {d.DevicePath}");
+        Console.WriteLine(line);
     }
 
-    return 0;
+    // Cross-check: the probe's own DirectShow walk is the order OpenCV's DSHOW backend uses.
+    var walk = DirectShowDevices.List();
+    var sameOrder = walk.Count == dshow.Count
+        && walk.Zip(dshow).All(p => DeviceMap.InstanceKey(p.First.DevicePath) == p.Second.Id);
+    Console.WriteLine(sameOrder
+        ? "Index check: FlashCap's order matches the DirectShow (OpenCV DSHOW) order."
+        : "Index check: FlashCap's order DIFFERS from the DirectShow walk: " +
+          string.Join(", ", walk.Select(w => $"{w.Index}={w.Name}")));
+    return sameOrder ? 0 : 1;
 }
 
-var device = ResolveDevice(options, dshow);
+var (device, deviceError) = ResolveDevice(options, dshow);
 if (device is null)
 {
-    Console.Error.WriteLine("Couldn't pick a device; use --device <index|name>. Devices:");
-    foreach (var d in dshow)
+    Console.Error.WriteLine(deviceError ?? "Couldn't pick a device; use --device <index|name>.");
+    foreach (var line in CameraDeviceCatalog.Describe(dshow))
     {
-        Console.Error.WriteLine($"  {d.Index}: {d.Name}");
+        Console.Error.WriteLine($"  {line}");
     }
 
     return 1;
 }
 
-var msmfIndex = DeviceMap.Match(device.DevicePath, device.Name, msmf.Select(x => (x.Index, x.Name, x.SymbolicLink)));
+var msmfIndex = device.MsmfIndex;
 var advertised = DirectShowDevices.ReadFormats(device.Index);
 var driverControls = DirectShowDevices.ReadControls(device.Index);
 var guard = new RestoreGuard(device.Index, driverControls);
@@ -201,19 +207,14 @@ void Save(CapabilitiesReport r)
     File.WriteAllText(Path.ChangeExtension(outPath, ".md"), SummaryWriter.Write(r));
 }
 
-static DirectShowDevice? ResolveDevice(ProbeOptions options, IReadOnlyList<DirectShowDevice> devices)
+static (CameraDevice? Device, string? Error) ResolveDevice(ProbeOptions options, IReadOnlyList<CameraDevice> devices)
 {
-    if (options.DeviceIndex is { } i)
+    if (options.Device is { } spec)
     {
-        return devices.FirstOrDefault(d => d.Index == i);
-    }
-
-    if (options.Device is { } name)
-    {
-        var matches = devices.Where(d => d.Name.Contains(name, StringComparison.OrdinalIgnoreCase)).ToList();
-        return matches.Count == 1 ? matches[0] : null;
+        var found = CameraDeviceCatalog.Find(devices, spec);
+        return (found.Device, found.Error);
     }
 
     var fourK = devices.Where(d => DirectShowDevices.ReadFormats(d.Index).Any(f => f.Width >= 3840)).ToList();
-    return fourK.Count == 1 ? fourK[0] : null;
+    return fourK.Count == 1 ? (fourK[0], null) : (null, "Couldn't pick a device (not exactly one 4K camera); use --device <index|name>.");
 }

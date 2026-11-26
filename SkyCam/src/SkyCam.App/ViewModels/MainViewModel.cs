@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Windows.Media;
@@ -5,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkyCam.App.Services;
 using SkyCam.Core;
+using SkyCam.Core.Devices;
 using SkyCam.Core.Recording;
 using SkyCam.Core.Sources;
 using SkyCam.Core.Storage;
@@ -47,16 +49,178 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private volatile ContinuousRecorder? _recorder;
     private Task _recorderTransition = Task.CompletedTask;
 
-    public MainViewModel(IFrameSourceFactory factory, IFileDialogService dialogs, IFramePreviewRenderer preview, TimeProvider time)
+    private readonly ICameraDeviceEnumerator _cameras;
+    private readonly ICameraSelectionStore _cameraStore;
+    private IReadOnlyList<CameraDevice> _cameraDevices = [];
+    private Task _cameraRefresh = Task.CompletedTask;
+    private bool _camerasListed;
+    private bool _updatingCameras;
+    private string? _startupCameraSpec;
+
+    public MainViewModel(
+        IFrameSourceFactory factory,
+        IFileDialogService dialogs,
+        IFramePreviewRenderer preview,
+        TimeProvider time,
+        ICameraDeviceEnumerator cameras,
+        ICameraSelectionStore cameraStore)
     {
         _factory = factory;
         _dialogs = dialogs;
         _preview = preview;
         _time = time;
+        _cameras = cameras;
+        _cameraStore = cameraStore;
         _ui = SynchronizationContext.Current ?? new SynchronizationContext();
     }
 
     public IReadOnlyList<CaptureBackend> Backends { get; } = Enum.GetValues<CaptureBackend>();
+
+    /// <summary>The camera drop-down (shared by the OpenCV webcam and FlashCap sources).</summary>
+    public ObservableCollection<CameraChoice> Cameras { get; } = [];
+
+    /// <summary>The chosen camera; a "not connected" entry when the remembered camera is missing.</summary>
+    [ObservableProperty]
+    public partial CameraChoice? SelectedCamera { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCamerasCommand))]
+    public partial bool IsRefreshingCameras { get; set; }
+
+    /// <summary>Why the list is empty or the camera can't be used; empty when all is well.</summary>
+    [ObservableProperty]
+    public partial string CameraMessage { get; set; } = string.Empty;
+
+    partial void OnSelectedCameraChanged(CameraChoice? value)
+    {
+        CameraMessage = value is { IsConnected: false } ? value.ToolTip : string.Empty;
+        if (!_updatingCameras && value is { IsConnected: true })
+        {
+            _cameraStore.Save(value.Selection);
+        }
+    }
+
+    partial void OnBackendChanged(CaptureBackend value) => ShowCameraIndexes();
+
+    partial void OnKindChanged(SourceKind value) => ShowCameraIndexes();
+
+    /// <summary>The backend whose index the picker shows: FlashCap always opens by DirectShow index.</summary>
+    private CaptureBackend PickerBackend => Kind == SourceKind.Webcam ? Backend : CaptureBackend.DShow;
+
+    private void ShowCameraIndexes()
+    {
+        foreach (var c in Cameras)
+        {
+            c.ShowIndexFor(PickerBackend);
+        }
+    }
+
+    private bool CanRefreshCameras() => !IsRefreshingCameras;
+
+    /// <summary>Lists the cameras again (also run when Windows reports a device was added or removed).</summary>
+    [RelayCommand(CanExecute = nameof(CanRefreshCameras))]
+    public Task RefreshCamerasAsync()
+    {
+        // Refreshes run one after another; a request during one runs once more afterwards.
+        _cameraRefresh = _cameraRefresh.ContinueWith(_ => RefreshCamerasCoreAsync(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext()).Unwrap();
+        return _cameraRefresh;
+    }
+
+    private async Task RefreshCamerasCoreAsync()
+    {
+        IsRefreshingCameras = true;
+        try
+        {
+            IReadOnlyList<CameraDevice> devices;
+            try
+            {
+                devices = await Task.Run(_cameras.List).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                CameraMessage = $"Could not list cameras: {ex.Message}";
+                return;
+            }
+
+            _cameraDevices = CameraDeviceCatalog.KeepKnownModes(devices, _cameraDevices);
+            ApplyCameraList(FirstCameraWish());
+            _camerasListed = true;
+        }
+        finally
+        {
+            IsRefreshingCameras = false;
+        }
+    }
+
+    /// <summary>The camera to show: a command-line choice (first listing only), else the current one, else the saved one.</summary>
+    private CameraSelection? FirstCameraWish()
+    {
+        if (_startupCameraSpec is { } spec)
+        {
+            _startupCameraSpec = null;
+            var found = CameraDeviceCatalog.Find(_cameraDevices, spec);
+            if (found.Device is { } device)
+            {
+                return CameraSelection.From(device);
+            }
+
+            Status = found.Error ?? $"No camera matches '{spec}'.";
+            return CameraDeviceCatalog.TryParseIndex(spec, out var index)
+                ? new CameraSelection(null, null, index)
+                : new CameraSelection(null, spec, null);
+        }
+
+        return SelectedCamera?.Selection ?? (_camerasListed ? null : _cameraStore.Load());
+    }
+
+    private void ApplyCameraList(CameraSelection? wish)
+    {
+        _updatingCameras = true;
+        try
+        {
+            var choices = _cameraDevices.Select(d => CameraChoice.Connected(d, PickerBackend)).ToList();
+            CameraChoice? selected;
+            if (wish is null)
+            {
+                var fallback = CameraDeviceCatalog.DefaultChoice(_cameraDevices);
+                selected = choices.FirstOrDefault(c => c.Device == fallback);
+            }
+            else if (CameraDeviceCatalog.Match(_cameraDevices, wish) is { } match)
+            {
+                selected = choices.First(c => c.Device == match);
+            }
+            else
+            {
+                // Remembered but missing: say so rather than silently using another camera.
+                selected = CameraChoice.Missing(wish);
+                choices.Add(selected);
+            }
+
+            Cameras.Clear();
+            foreach (var c in choices)
+            {
+                Cameras.Add(c);
+            }
+
+            SelectedCamera = selected;
+            if (selected is null)
+            {
+                CameraMessage = "No cameras found. Plug one in; the list refreshes by itself.";
+            }
+        }
+        finally
+        {
+            _updatingCameras = false;
+        }
+    }
+
+    /// <summary>The connected camera to open, or an exception that says why there isn't one.</summary>
+    private CameraDevice RequireCamera() => SelectedCamera switch
+    {
+        { Device: { } device } => device,
+        { } missing => throw new InvalidOperationException($"{missing.Title} is not connected. Plug it in or pick another camera."),
+        null => throw new InvalidOperationException("No camera is selected (none found). Plug one in and press Refresh."),
+    };
 
     public IReadOnlyList<double> PreviewRates { get; } = [1, 2, 3, 5];
 
@@ -66,9 +230,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// <summary>The Simulator link channel (the Simulator app serves "default" unless told otherwise).</summary>
     [ObservableProperty]
     public partial string SimulatorChannel { get; set; } = "default";
-
-    [ObservableProperty]
-    public partial int DeviceIndex { get; set; }
 
     [ObservableProperty]
     public partial CaptureBackend Backend { get; set; } = CaptureBackend.DShow;
@@ -81,10 +242,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     [ObservableProperty]
     public partial string RequestedFourCC { get; set; } = "MJPG";
-
-    /// <summary>FlashCap device: a name (exact, else contained) or, if it is a number, a DirectShow index.</summary>
-    [ObservableProperty]
-    public partial string FlashCapDevice { get; set; } = "HD USB CAMERA";
 
     /// <summary>Record frames to disk while the source runs.</summary>
     [ObservableProperty]
@@ -283,6 +440,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         IFrameSource? source = null;
         try
         {
+            if (Kind is SourceKind.Webcam or SourceKind.FlashCap && !_camerasListed)
+            {
+                await RefreshCamerasAsync().ConfigureAwait(true);
+            }
+
             source = _factory.Create(BuildRequest());
             IsRunning = true;
             Status = "Starting…";
@@ -435,26 +597,29 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         if (Kind == SourceKind.FlashCap)
         {
-            var device = FlashCapDevice.Trim();
-            var isIndex = int.TryParse(device, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index);
+            // By device path (strict), so a re-plug that renumbers the cameras can't open the wrong one.
+            var camera = RequireCamera();
             return new FlashCapSourceRequest(
-                isIndex ? null : device,
-                isIndex ? index : null,
+                camera.Name,
+                camera.Index,
                 RequestedWidth > 0 ? RequestedWidth : 3840,
-                RequestedHeight > 0 ? RequestedHeight : 2160);
+                RequestedHeight > 0 ? RequestedHeight : 2160,
+                DeviceId: camera.DevicePath);
         }
 
         if (Kind == SourceKind.Webcam)
         {
+            var camera = RequireCamera();
             return new WebcamSourceRequest(
-                DeviceIndex,
+                camera.IndexFor(Backend),
                 Backend,
                 new CameraSettings
                 {
                     Width = RequestedWidth > 0 ? RequestedWidth : null,
                     Height = RequestedHeight > 0 ? RequestedHeight : null,
                     FourCC = RequestedFourCC.Trim() is { Length: 4 } f ? f.ToUpperInvariant() : null,
-                });
+                },
+                camera.DisplayName);
         }
 
         if (string.IsNullOrWhiteSpace(ReplayPath))
@@ -609,9 +774,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             ReplaySpeed = speed;
         }
 
-        if (options.Device is { } device)
+        // --Device 1 or --Device "HD USB CAMERA" (a name or part of one) picks the camera for this run; it is
+        // looked up when the camera list is first read, and not remembered unless chosen again in the drop-down.
+        if (!string.IsNullOrWhiteSpace(options.Device))
         {
-            DeviceIndex = device;
+            _startupCameraSpec = options.Device.Trim();
             if (string.IsNullOrWhiteSpace(options.Replay))
             {
                 Kind = SourceKind.Webcam;
@@ -635,7 +802,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         if (!string.IsNullOrWhiteSpace(options.FlashCapDevice))
         {
-            FlashCapDevice = options.FlashCapDevice;
+            // Older spelling of --Device; kept so existing shortcuts still work.
+            _startupCameraSpec ??= options.FlashCapDevice.Trim();
         }
 
         if (!string.IsNullOrWhiteSpace(options.RecordRoot))

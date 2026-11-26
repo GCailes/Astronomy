@@ -17,6 +17,12 @@ public sealed record FlashCapOptions
     /// <summary>Device by DirectShow index (the same order as OpenCV's DSHOW indexes). Takes precedence over the name.</summary>
     public int? DeviceIndex { get; init; }
 
+    /// <summary>
+    /// Device by DirectShow device path or its instance id (see <see cref="Core.Devices.CameraDeviceCatalog.InstanceKey"/>).
+    /// Takes precedence over the index and name; if that device isn't connected, starting fails.
+    /// </summary>
+    public string? DeviceId { get; init; }
+
     public int Width { get; init; } = 3840;
 
     public int Height { get; init; } = 2160;
@@ -384,6 +390,12 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
 
     internal static CaptureDeviceDescriptor? Pick(IReadOnlyList<CaptureDeviceDescriptor> devices, FlashCapOptions options)
     {
+        if (Core.Devices.CameraDeviceCatalog.InstanceKey(options.DeviceId) is { } key)
+        {
+            // Strict: a missing camera is an error, not a reason to open whichever device has its old index.
+            return devices.FirstOrDefault(d => Core.Devices.CameraDeviceCatalog.InstanceKey(d.Identity?.ToString()) == key);
+        }
+
         if (options.DeviceIndex is { } index)
         {
             return index >= 0 && index < devices.Count ? devices[index] : null;

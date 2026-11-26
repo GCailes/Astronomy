@@ -3,7 +3,9 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using SkyCam.Capture.FlashCap;
+using SkyCam.Capture.FlashCap.Devices;
 using SkyCam.Core;
+using SkyCam.Core.Devices;
 using SkyCam.Core.Recording;
 using SkyCam.Core.Storage;
 using SkyCam.Recorder;
@@ -28,16 +30,33 @@ if (options.Help)
     return 0;
 }
 
+var cameras = new DirectShowCameraEnumerator();
 if (options.List)
 {
-    foreach (var d in FlashCapWebcamSource.ListDevices())
+    foreach (var line in CameraDeviceCatalog.Describe(cameras.List()))
     {
-        var largest = d.JpegModes.OrderByDescending(m => m.Width * m.Height).ThenByDescending(m => m.FramesPerSecond).FirstOrDefault();
-        Console.WriteLine($"{d.Index}: {d.Name}  (largest MJPEG {largest?.Width}x{largest?.Height} @ {largest?.FramesPerSecond} fps)");
-        Console.WriteLine($"    {d.DevicePath}");
+        Console.WriteLine(line);
     }
 
     return 0;
+}
+
+// Resolve --device once, then follow that camera by id (else name) across reconnects, so a re-plug that
+// changes the indexes can't switch the recording to another camera.
+CameraSelection selection;
+{
+    var devices = cameras.List();
+    var found = options.DeviceSpec is { } spec
+        ? CameraDeviceCatalog.Find(devices, spec)
+        : CameraDeviceCatalog.DefaultChoice(devices) is { } d ? CameraLookup.Found(d) : CameraLookup.NotFound("No cameras are connected.");
+    if (found.Device is not { } chosen)
+    {
+        Console.Error.WriteLine(found.Error);
+        return 1;
+    }
+
+    selection = CameraSelection.From(chosen);
+    Say($"Camera: {chosen.Label()}");
 }
 
 var time = TimeProvider.System;
@@ -133,8 +152,9 @@ try
 {
     var sourceOptions = new FlashCapOptions
     {
-        DeviceIndex = options.DeviceIndex,
-        DeviceName = options.DeviceName,
+        DeviceId = selection.Id,
+        DeviceIndex = selection.Index,
+        DeviceName = selection.Name,
         Width = options.Width,
         Height = options.Height,
         FramesPerSecond = options.ModeFps,
@@ -155,6 +175,20 @@ try
     var first = true;
     while (!cts.IsCancellationRequested)
     {
+        // Find the chosen camera again: after a re-plug into another port its id changes, but its name doesn't.
+        if (!first)
+        {
+            var now = CameraDeviceCatalog.Match(cameras.List(), selection);
+            if (now is null)
+            {
+                Say($"{selection.Describe()} is not connected; retrying in 10 s.");
+                await Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                continue;
+            }
+
+            sourceOptions = sourceOptions with { DeviceId = now.DevicePath, DeviceIndex = now.Index };
+        }
+
         // Initial settings are applied through the driver before streaming starts (and again after a reconnect).
         source = new FlashCapWebcamSource(sourceOptions, time);
         try

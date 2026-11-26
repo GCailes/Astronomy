@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace SkyCam.Tools.CameraProbe.Devices;
+namespace SkyCam.Capture.FlashCap.Devices;
 
 /// <summary>A video capture device as Media Foundation lists it. <see cref="Index"/> is OpenCV's MSMF index.</summary>
 public sealed record MediaFoundationDevice(int Index, string Name, string? SymbolicLink);
@@ -9,7 +9,7 @@ public sealed record MediaFoundationDevice(int Index, string Name, string? Symbo
 /// Lists Media Foundation video capture sources in the order OpenCV's MSMF backend uses (MFEnumDeviceSources).
 /// IMFAttributes / IMFActivate are called through their vtables to avoid declaring the 30-method interfaces.
 /// </summary>
-internal static unsafe class MediaFoundationDevices
+public static unsafe class MediaFoundationDevices
 {
     private const uint MfVersion = 0x00020070;
 

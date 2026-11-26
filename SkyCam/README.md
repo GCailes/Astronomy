@@ -38,6 +38,37 @@ dotnet test SkyCam.slnx
 
 Package versions are managed centrally in `Directory.Packages.props`.
 
+## Choosing a camera
+
+In SkyCam, the **Webcam** (OpenCV) and **FlashCap** sources share one *Camera* drop-down. Each entry shows the
+camera's name, what it can do and the index it will be opened with:
+
+![Camera drop-down in Dark](docs/screenshots/app-camera-picker-dark.png)
+
+- **Index.** FlashCap always uses DirectShow, so the index is the DirectShow one (the same as OpenCV's DSHOW
+  index). For the Webcam source the entry shows the index for the chosen *Backend*: Media Foundation (MSMF, and
+  *Any*, which tries MSMF first) can number cameras differently, so the list matches each camera in MSMF's list by
+  device path and shows "MSMF index n", or says the index may differ if it couldn't be matched.
+- **Same name twice.** A second camera with the same name is listed as `HD USB CAMERA #2`.
+- **Remembered.** The camera you pick is saved by its device id (USB VID/PID and instance) and name in
+  `%LOCALAPPDATA%\SkyCam\camera-selection.json`, not by index, and selected again on the next start, even if the
+  indexes have changed. If it's missing, the drop-down shows it as **not connected** and Start says so; SkyCam never
+  quietly switches to a different camera. Moved to another USB port, it is found again by name.
+- **Plugging in and out.** The list refreshes by itself when a device is added, removed, enabled or disabled; the
+  ⟳ button next to it refreshes on demand. With nothing remembered, the camera with the largest MJPEG mode (the
+  4K fisheye rather than a laptop's built-in webcam) is pre-selected.
+- **Command line.** `--Device 1` (an index) or `--Device "HD USB CAMERA"` (a name, `HD USB CAMERA #2`, or part of a
+  name such as `--Device usb2.0`) picks the camera for that run without changing the remembered one. A part that
+  matches several cameras is an error that lists them. (`--FlashCapDevice` still works as an older spelling.)
+
+[Night vision](docs/screenshots/app-camera-picker-night-vision.png) ·
+[A remembered camera that isn't connected](docs/screenshots/app-camera-picker-not-connected.png)
+
+The same list, with both indexes and the device paths, comes from `SkyCam.Recorder --list-devices` and
+`SkyCam.Tools.CameraProbe list` (which also checks that FlashCap's order matches OpenCV's DSHOW order). On the
+development PC: `0: USB2.0 HD UVC WebCam` (laptop, 720p MJPEG) and `1: HD USB CAMERA` (fisheye, 4K MJPEG), the same
+in DSHOW and MSMF.
+
 ## Recording a night
 
 The recorder saves the camera's own JPEG frames unchanged (FlashCap MJPEG passthrough, no decoding or
@@ -56,8 +87,11 @@ dotnet run -c Release --project src\SkyCam.Recorder -- --exposure 0 --gain 200 -
 - Set `--lat` / `--lon` (east positive) to your site. Leave the window open overnight; **Ctrl+C** stops cleanly
   (closing the window also finishes the files). Outside the schedule it keeps the camera open and waits.
 - If the camera stops delivering frames (e.g. the USB cable is pulled), it reopens it every few seconds.
-- `SkyCam.Recorder --list` shows the cameras; `--help` lists every option (`--device`, `--fps`, `--duration`,
-  `--restore-settings`, …).
+- `SkyCam.Recorder --list-devices` shows the cameras (`--list` also works); `--help` lists every option (`--fps`,
+  `--duration`, `--restore-settings`, …).
+- `--device` takes an index or a name: `--device 1`, `--device "HD USB CAMERA"`, `--device "HD USB CAMERA #2"` or
+  part of a name. Without it, the camera with the largest MJPEG mode is used. The recorder follows that camera by
+  device id (else name) when it reconnects, so a re-plug that renumbers the cameras can't switch it to another one.
 - The driver keeps exposure and gain after the recorder exits. `--restore-settings` puts back what it found.
 - At exposure 0 and gain 200 (desk scene) a frame is ~0.32 MB, ~2.5 GB per hour, **~35 GB per 14-hour night**.
   Dark, noisy night frames may compress differently, so check the sidecar's `averageFrameBytes` after the first night.

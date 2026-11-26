@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SkyCam.Recorder.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
     <ProjectReference Include="../SkyCam.Capture.FlashCap/SkyCam.Capture.FlashCap.csproj" />
   </ItemGroup>

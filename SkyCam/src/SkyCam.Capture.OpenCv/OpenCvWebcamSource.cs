@@ -12,6 +12,9 @@ public sealed record WebcamOptions
 
     public CaptureBackend Backend { get; init; } = CaptureBackend.DShow;
 
+    /// <summary>The device's name, for <see cref="OpenCvWebcamSource.Name"/> only (OpenCV opens by index).</summary>
+    public string? DeviceName { get; init; }
+
     /// <summary>Settings to request when the device is opened. Null properties are left at the driver's defaults.</summary>
     public CameraSettings Requested { get; init; } = new() { FourCC = "MJPG" };
 
@@ -61,7 +64,9 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
         _options = options;
         _time = time;
         _channel = FrameChannel.Create(options.ChannelCapacity, options.FullPolicy);
-        Name = $"Webcam {options.DeviceIndex} ({BackendName(options.Backend)})";
+        Name = string.IsNullOrWhiteSpace(options.DeviceName)
+            ? $"Webcam {options.DeviceIndex} ({BackendName(options.Backend)})"
+            : $"{options.DeviceName} (index {options.DeviceIndex}, {BackendName(options.Backend)})";
     }
 
     public event EventHandler<FrameSourceFaultedEventArgs>? Faulted;

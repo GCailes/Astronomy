@@ -1,6 +1,7 @@
 using System.Globalization;
 using SkyCam.Core;
 using SkyCam.Core.Astronomy;
+using SkyCam.Core.Devices;
 
 namespace SkyCam.Recorder;
 
@@ -11,9 +12,11 @@ internal sealed record RecorderCliOptions
         SkyCam.Recorder - records the camera's own MJPEG frames (FlashCap passthrough) to disk, unattended.
 
         Usage: SkyCam.Recorder [options]          (Ctrl+C stops cleanly)
-               SkyCam.Recorder --list
+               SkyCam.Recorder --list-devices      (or --list)
 
-          --device <index|name>    DirectShow index or name (default "HD USB CAMERA")
+          --device <index|name>    DirectShow index (as --list-devices shows), or a name: exact,
+                                   "HD USB CAMERA #2" for a second camera of that name, or part
+                                   of one (default: the camera with the largest MJPEG mode)
           --size <WxH>             MJPEG mode size (default 3840x2160)
           --mode-fps <n>           the mode's nominal rate (default: the fastest)
           --exposure <n|auto>      driver units: 0 = 0.47 s (longest), -1 = 0.21 s, ... -13; default: leave as is
@@ -34,9 +37,12 @@ internal sealed record RecorderCliOptions
 
     public bool Help { get; init; }
 
-    public string? DeviceName { get; init; } = "HD USB CAMERA";
+    public string? DeviceName { get; init; }
 
     public int? DeviceIndex { get; init; }
+
+    /// <summary>The --device value to look up (index or name), or null for the default camera.</summary>
+    public string? DeviceSpec => DeviceIndex?.ToString(CultureInfo.InvariantCulture) ?? DeviceName;
 
     public int Width { get; init; } = 3840;
 
@@ -94,12 +100,12 @@ internal sealed record RecorderCliOptions
                 case "--help" or "-h" or "-?":
                     o = o with { Help = true };
                     break;
-                case "--list":
+                case "--list" or "--list-devices":
                     o = o with { List = true };
                     break;
                 case "--device":
                     var d = Next();
-                    o = int.TryParse(d, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index)
+                    o = CameraDeviceCatalog.TryParseIndex(d, out var index)
                         ? o with { DeviceIndex = index, DeviceName = null }
                         : o with { DeviceName = d, DeviceIndex = null };
                     break;

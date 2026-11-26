@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using SkyCam.App.ViewModels;
 using SkyCam.Presentation.Theming;
 
@@ -11,7 +13,14 @@ public partial class MainWindow : Window
     /// <summary>How long shutdown waits for the source to stop before closing anyway.</summary>
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
 
+    private const int WmDeviceChange = 0x0219;
+    private const int DbtDeviceArrival = 0x8000;
+    private const int DbtDeviceRemoveComplete = 0x8004;
+    private const int DbtDevNodesChanged = 0x0007;
+    private static readonly TimeSpan DeviceChangeSettle = TimeSpan.FromSeconds(1);
+
     private readonly MainViewModel _viewModel;
+    private DispatcherTimer? _deviceChangeTimer;
     private readonly AppOptions _options;
     private CloseState _closeState;
 
@@ -35,9 +44,43 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        var listing = _viewModel.RefreshCamerasAsync();
         if (_options.AutoStart)
         {
+            await listing;
             await _viewModel.StartAsync();
+        }
+    }
+
+    /// <summary>
+    /// Windows broadcasts WM_DEVICECHANGE / DBT_DEVNODES_CHANGED to top-level windows whenever a device is added,
+    /// removed, enabled or disabled. It comes in bursts, so the camera list is refreshed once things settle.
+    /// </summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        _deviceChangeTimer = new DispatcherTimer(DeviceChangeSettle, DispatcherPriority.Background, OnDevicesSettled, Dispatcher);
+        _deviceChangeTimer.Stop();
+        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmDeviceChange && (int)wParam is DbtDevNodesChanged or DbtDeviceArrival or DbtDeviceRemoveComplete)
+        {
+            _deviceChangeTimer?.Stop();
+            _deviceChangeTimer?.Start();
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private void OnDevicesSettled(object? sender, EventArgs e)
+    {
+        _deviceChangeTimer?.Stop();
+        if (_closeState == CloseState.Open)
+        {
+            _ = _viewModel.RefreshCamerasAsync();
         }
     }
 

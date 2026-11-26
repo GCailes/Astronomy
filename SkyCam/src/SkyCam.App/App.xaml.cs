@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SkyCam.App.Services;
 using SkyCam.App.ViewModels;
+using SkyCam.Capture.FlashCap.Devices;
+using SkyCam.Core.Devices;
 using SkyCam.Core.Sources;
 using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;
@@ -30,6 +32,8 @@ public partial class App : Application
         builder.Services.AddSingleton<IFrameSourceFactory, FrameSourceFactory>();
         builder.Services.AddSingleton<IFileDialogService, WpfFileDialogService>();
         builder.Services.AddSingleton<IFramePreviewRenderer, FramePreviewRenderer>();
+        builder.Services.AddSingleton<ICameraDeviceEnumerator, DirectShowCameraEnumerator>();
+        builder.Services.AddSingleton<ICameraSelectionStore, CameraSelectionStore>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
 
