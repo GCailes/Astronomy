@@ -141,22 +141,51 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
         return picked is null ? null : ListDevices()[devices.IndexOf(picked)];
     }
 
-    public async Task StartAsync(CancellationToken ct)
+    /// <remarks>
+    /// FlashCap's open and start are not interrupted part-way (they get no token), so a cancelled start never
+    /// leaves a half-built graph behind: the device is closed as soon as the current step returns.
+    /// </remarks>
+    public Task StartAsync(CancellationToken ct)
     {
         if (Interlocked.Exchange(ref _started, 1) != 0)
         {
             throw new InvalidOperationException("A frame source can only be started once.");
         }
 
+        // A fault just as the start is abandoned may leave _firstFrame faulted with nobody to await it.
+        _ = _firstFrame.Task.ContinueWith(
+            static t => _ = t.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return StartCoreAsync(ct).CancelledUnlessStarted(ct);
+    }
+
+    /// <summary>True once the first frame arrived; false if cancelled (the device is then closed).</summary>
+    private async Task<bool> StartCoreAsync(CancellationToken ct)
+    {
         try
         {
-            await Task.Run(() => OpenAsync(ct), ct).ConfigureAwait(false);
-            await _firstFrame.Task.WaitAsync(_options.OpenTimeout, _time, ct).ConfigureAwait(false);
-        }
-        catch (TimeoutException)
-        {
-            await StopAsync().ConfigureAwait(false);
-            throw new TimeoutException($"{Name}: no frame within {_options.OpenTimeout.TotalSeconds:0} s of opening {_mode}.");
+            if (!await Task.Run(() => OpenAsync(ct), CancellationToken.None).ConfigureAwait(false))
+            {
+                await StopAsync().ConfigureAwait(false);
+                return false;
+            }
+
+            var first = _firstFrame.Task;
+            await first.WaitAsync(_options.OpenTimeout, _time, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (ct.IsCancellationRequested)
+            {
+                await StopAsync().ConfigureAwait(false);
+                return false;
+            }
+
+            if (!first.IsCompleted)
+            {
+                throw new TimeoutException($"{Name}: no frame within {_options.OpenTimeout.TotalSeconds:0} s of opening {_mode}.");
+            }
+
+            await first.ConfigureAwait(false); // rethrows a fault before the first frame
         }
         catch
         {
@@ -165,6 +194,7 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
         }
 
         _watchdog = Task.Run(() => WatchdogAsync(_cts.Token), CancellationToken.None);
+        return true;
     }
 
     public async Task StopAsync()
@@ -211,8 +241,14 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
         return _applied = Merge(readBack);
     }
 
-    private async Task OpenAsync(CancellationToken ct)
+    /// <summary>Opens and starts the device; false if <paramref name="ct"/> was cancelled (whatever opened is left for <see cref="StopAsync"/>).</summary>
+    private async Task<bool> OpenAsync(CancellationToken ct)
     {
+        if (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+
         var descriptors = DirectShowDescriptors();
         var descriptor = Pick(descriptors, _options)
             ?? throw new InvalidOperationException(
@@ -269,15 +305,28 @@ public sealed class FlashCapWebcamSource : IFrameSource, ICameraControl
             gainRange,
             SupportsControl: _control is not null);
 
+        if (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        // No token: cancelling inside FlashCap's open could leave the DirectShow graph half-built. The device is
+        // kept in _device either way, so StopAsync closes it.
         _device = await descriptor.OpenAsync(
             characteristics,
             TranscodeFormats.DoNotTranscode,
             isScattering: false,
             maxQueuingFrames: 4,
             OnPixelBuffer,
-            ct).ConfigureAwait(false);
+            CancellationToken.None).ConfigureAwait(false);
+        if (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+
         Volatile.Write(ref _lastFrameTicks, _time.GetTimestamp());
-        await _device.StartAsync(ct).ConfigureAwait(false);
+        await _device.StartAsync(CancellationToken.None).ConfigureAwait(false);
+        return !ct.IsCancellationRequested;
     }
 
     private void OnPixelBuffer(PixelBufferScope scope)

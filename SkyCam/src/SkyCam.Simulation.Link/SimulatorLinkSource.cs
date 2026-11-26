@@ -51,13 +51,19 @@ public sealed class SimulatorLinkSource : IFrameSource, ICameraControl
 
     public long DroppedFrames => _channel.DroppedCount + (_client?.TornFrames ?? 0);
 
-    public async Task StartAsync(CancellationToken ct)
+    public Task StartAsync(CancellationToken ct)
     {
         if (Interlocked.Exchange(ref _started, 1) != 0)
         {
             throw new InvalidOperationException("A frame source can only be started once.");
         }
 
+        return StartCoreAsync(ct).CancelledUnlessStarted(ct);
+    }
+
+    /// <summary>True once streaming; false if cancelled after connecting (StopAsync then closes the link).</summary>
+    private async Task<bool> StartCoreAsync(CancellationToken ct)
+    {
         var client = await SimulatorLinkClient.ConnectAsync(_options.Channel, _options.ConnectTimeout, ct).ConfigureAwait(false);
         client.FrameReceived += OnFrame;
         client.GroundTruthReceived += OnGroundTruth;
@@ -68,7 +74,13 @@ public sealed class SimulatorLinkSource : IFrameSource, ICameraControl
             Name = $"{name} ({_options.Channel})";
         }
 
+        if (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+
         await client.StartStreamingAsync().ConfigureAwait(false);
+        return true;
     }
 
     public async Task StopAsync()

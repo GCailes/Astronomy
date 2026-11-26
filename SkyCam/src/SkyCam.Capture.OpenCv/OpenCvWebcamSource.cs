@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Threading.Channels;
 using OpenCvSharp;
 using SkyCam.Core;
@@ -82,7 +83,12 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
     /// <summary>The settings the device reported after the last open or apply.</summary>
     public CameraSettings AppliedSettings => _applied;
 
-    public async Task StartAsync(CancellationToken ct)
+    /// <remarks>
+    /// Opening a <see cref="VideoCapture"/> is a blocking native call that cannot be interrupted (DSHOW takes ~6 s
+    /// on the 4K fisheye, MSMF over a minute). Cancelling returns at once; the capture thread releases the device as
+    /// soon as the open returns, and <see cref="StopAsync"/> / disposing wait for that.
+    /// </remarks>
+    public Task StartAsync(CancellationToken ct)
     {
         if (Interlocked.Exchange(ref _started, 1) != 0)
         {
@@ -96,15 +102,34 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
         };
         _thread.Start();
 
-        try
-        {
-            await _opened.Task.WaitAsync(_options.OpenTimeout, _time, ct).ConfigureAwait(false);
-        }
-        catch
+        // An open that fails just as the start is abandoned may fault _opened with nobody left to await it.
+        _ = _opened.Task.ContinueWith(
+            static t => _ = t.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return WaitForOpenAsync(ct).CancelledUnlessStarted(ct);
+    }
+
+    /// <summary>True once open; false if cancelled (the capture thread is then told to release the device).</summary>
+    private async Task<bool> WaitForOpenAsync(CancellationToken ct)
+    {
+        var opened = _opened.Task;
+        await opened.WaitAsync(_options.OpenTimeout, _time, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (ct.IsCancellationRequested)
         {
             _stopRequested = true;
-            throw;
+            return false;
         }
+
+        if (opened.IsCompleted)
+        {
+            await opened.ConfigureAwait(false); // rethrows the open's error
+            return true;
+        }
+
+        _stopRequested = true;
+        throw new TimeoutException($"{Name}: not open within {_options.OpenTimeout.TotalSeconds:0} s.");
     }
 
     public async Task StopAsync()
@@ -165,6 +190,11 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
                         $"Cannot open camera {_options.DeviceIndex} with backend {BackendName(_options.Backend)}.");
                 }
 
+                if (_stopRequested)
+                {
+                    return; // stopped while the open was blocking: release the device at once (finally)
+                }
+
                 Apply(capture, _options.Requested, _options.Backend);
                 _applied = ReadBack(capture, _options.Backend);
                 Capabilities = new CameraCapabilities(
@@ -173,6 +203,14 @@ public sealed class OpenCvWebcamSource : IFrameSource, ICameraControl
             }
             catch (Exception ex)
             {
+                if (_stopRequested)
+                {
+                    // Nobody is waiting for this open any more (the start was cancelled or timed out).
+                    Trace.TraceWarning($"{Name}: open failed after the start was abandoned: {ex.Message}");
+                    _opened.TrySetCanceled();
+                    return;
+                }
+
                 _opened.TrySetException(ex);
                 fault = ex;
                 return;

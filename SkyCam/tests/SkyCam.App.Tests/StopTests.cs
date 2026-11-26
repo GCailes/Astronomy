@@ -15,7 +15,7 @@ using SkyCam.Presentation;
 
 namespace SkyCam.App.Tests;
 
-/// <summary>Stopping while recording: the Stop button, a source that ends by itself and closing the window.</summary>
+/// <summary>Stopping while starting or recording: the Stop button, a source that ends by itself and closing the window.</summary>
 public sealed class StopTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
@@ -103,6 +103,150 @@ public sealed class StopTests
         Assert.Equal("Source finished", vm.Status);
     });
 
+    /// <summary>
+    /// The bug: Stop during a slow open found no source yet, said "stopped" and re-enabled Start, then the open
+    /// finished and the camera ran (and recorded) with nothing owning it.
+    /// </summary>
+    [Fact]
+    public Task Stop_during_a_slow_start_cancels_it_and_says_stopped_only_once_the_device_is_released() => OnDispatcher(async h =>
+    {
+        var open = h.SlowOpen();
+        var vm = h.NewViewModel(recording: true);
+
+        vm.StartCommand.Execute(null);
+        await WaitFor(() => h.Sources.Count == 1 && h.Source.StartCalls == 1);
+        Assert.Equal(RunState.Starting, vm.State);
+        Assert.True(vm.StopCommand.CanExecute(null), "Stop must be enabled while starting.");
+        Assert.False(vm.StartCommand.CanExecute(null));
+
+        vm.StopCommand.Execute(null);
+        await WaitFor(() => h.Source.StartToken.IsCancellationRequested);
+        await Task.Delay(100);
+
+        // The open is still blocking: not stopped yet, and Start stays disabled.
+        Assert.Equal(RunState.Stopping, vm.State);
+        Assert.True(vm.IsRunning);
+        Assert.Equal("Stopping…", vm.Status);
+        Assert.False(vm.StartCommand.CanExecute(null));
+        Assert.Equal(0, h.Source.DisposeCalls);
+
+        open.SetResult(); // the open returns; the source sees the cancellation and releases
+        await WaitFor(() => vm.State == RunState.Stopped && !vm.StopCommand.IsRunning && !vm.StartCommand.IsRunning);
+        await Task.Delay(100);
+
+        Assert.Empty(h.Unhandled);
+        Assert.Equal(1, h.Source.DisposeCalls);
+        Assert.Null(h.Recorder); // never started for the cancelled run
+        Assert.False(vm.IsRunning);
+        Assert.Equal("Stopped", vm.Status);
+        Assert.True(vm.StartCommand.CanExecute(null));
+    });
+
+    [Fact]
+    public Task Closing_the_window_during_a_slow_start_cancels_it_and_releases_the_device() => OnDispatcher(async h =>
+    {
+        var open = h.SlowOpen();
+        var vm = h.NewViewModel(recording: true);
+
+        vm.StartCommand.Execute(null);
+        await WaitFor(() => h.Sources.Count == 1 && h.Source.StartCalls == 1);
+
+        var dispose = vm.DisposeAsync().AsTask();
+        await WaitFor(() => h.Source.StartToken.IsCancellationRequested);
+        await Task.Delay(100);
+        Assert.False(dispose.IsCompleted, "Closing must wait for the open to return and the device to be released.");
+
+        open.SetResult();
+        await dispose.WaitAsync(Timeout);
+        await WaitFor(() => !vm.StartCommand.IsRunning);
+
+        Assert.Empty(h.Unhandled);
+        Assert.Equal(1, h.Source.DisposeCalls);
+        Assert.Null(h.Recorder);
+        Assert.Equal(RunState.Stopped, vm.State);
+        Assert.False(vm.StartCommand.CanExecute(null)); // shut down: no new run
+    });
+
+    [Fact]
+    public Task Start_stop_start_quickly_ignores_start_while_stopping_then_runs_a_fresh_source() => OnDispatcher(async h =>
+    {
+        var open = h.SlowOpen();
+        var vm = h.NewViewModel(recording: false);
+
+        vm.StartCommand.Execute(null);
+        await WaitFor(() => h.Sources.Count == 1 && h.Source.StartCalls == 1);
+        vm.StopCommand.Execute(null);
+        await WaitFor(() => vm.State == RunState.Stopping);
+
+        // Start again while the first start is still unwinding: ignored, not queued behind it.
+        vm.StartCommand.Execute(null);
+        await vm.StartAsync();
+        Assert.Single(h.Sources);
+
+        open.SetResult();
+        await WaitFor(() => vm.State == RunState.Stopped && !vm.StopCommand.IsRunning);
+        Assert.Equal(1, h.Sources[0].DisposeCalls);
+
+        h.StartBehaviour = null; // the next source opens at once
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.Equal(RunState.Running, vm.State);
+        Assert.Equal("Running", vm.Status);
+        Assert.Equal(2, h.Sources.Count);
+        Assert.Equal(0, h.Sources[1].DisposeCalls);
+
+        h.Sources[1].Push(1);
+        await WaitFor(() => vm.FramesReceived == 1); // the new run is the one being read
+
+        await vm.StopCommand.ExecuteAsync(null);
+        Assert.Empty(h.Unhandled);
+        Assert.Equal(1, h.Sources[1].DisposeCalls);
+        Assert.Equal(RunState.Stopped, vm.State);
+    });
+
+    [Fact]
+    public Task A_start_that_fails_after_stop_was_pressed_ends_stopped_without_errors() => OnDispatcher(async h =>
+    {
+        var open = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        h.QuickStops = true;
+        h.StartBehaviour = async _ =>
+        {
+            await open.Task;
+            throw new InvalidOperationException("Cannot open camera 0.");
+        };
+        var vm = h.NewViewModel(recording: true);
+
+        vm.StartCommand.Execute(null);
+        await WaitFor(() => h.Sources.Count == 1 && h.Source.StartCalls == 1);
+        vm.StopCommand.Execute(null);
+        await WaitFor(() => h.Source.StartToken.IsCancellationRequested);
+
+        open.SetResult();
+        await WaitFor(() => vm.State == RunState.Stopped && !vm.StopCommand.IsRunning && !vm.StartCommand.IsRunning);
+        await Task.Delay(100);
+
+        Assert.Empty(h.Unhandled);
+        Assert.Equal(1, h.Source.DisposeCalls);
+        Assert.Null(h.Recorder);
+        Assert.Equal("Stopped", vm.Status); // the user asked to stop; the late failure is only logged
+    });
+
+    [Fact]
+    public Task A_start_that_fails_by_itself_says_why_and_releases_the_source() => OnDispatcher(async h =>
+    {
+        h.QuickStops = true;
+        h.StartBehaviour = _ => Task.FromException(new InvalidOperationException("Cannot open camera 0."));
+        var vm = h.NewViewModel(recording: true);
+
+        await vm.StartCommand.ExecuteAsync(null);
+
+        Assert.Empty(h.Unhandled);
+        Assert.Equal(RunState.Stopped, vm.State);
+        Assert.Equal("Could not start: Cannot open camera 0.", vm.Status);
+        Assert.Equal(1, h.Source.DisposeCalls);
+        Assert.Null(h.Recorder);
+        Assert.True(vm.StartCommand.CanExecute(null));
+    });
+
     private static async Task WaitFor(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow + Timeout;
@@ -159,20 +303,58 @@ public sealed class StopTests
 
         public FakeSource Source { get; private set; } = null!;
 
+        /// <summary>Every source created, oldest first.</summary>
+        public List<FakeSource> Sources { get; } = [];
+
         public FakeRecorder? Recorder { get; private set; }
 
-        public IFrameSource Create(SourceRequest request) => Source = new FakeSource(Events);
+        /// <summary>What the next sources do in StartAsync (null: start at once).</summary>
+        public Func<CancellationToken, Task>? StartBehaviour { get; set; }
+
+        /// <summary>Let new sources' StopAsync return at once.</summary>
+        public bool QuickStops { get; set; }
+
+        public IFrameSource Create(SourceRequest request)
+        {
+            Source = new FakeSource(Events) { OnStart = StartBehaviour };
+            if (QuickStops)
+            {
+                Source.ReleaseStop.TrySetResult();
+            }
+
+            Sources.Add(Source);
+            return Source;
+        }
 
         public IFrameRecorder Create(RecorderOptions options) => Recorder = new FakeRecorder(options.Root, Events);
 
-        public async Task<MainViewModel> StartRecordingAsync()
-        {
-            var vm = new MainViewModel(this, new NoDialogs(), new NoPreview(), TimeProvider.System, new NoCameras(), new NoStore(), this)
+        public MainViewModel NewViewModel(bool recording) =>
+            new(this, new NoDialogs(), new NoPreview(), TimeProvider.System, new NoCameras(), new NoStore(), this)
             {
                 Kind = SourceKind.Simulator,
                 RecordRoot = Path.GetTempPath(),
-                IsRecording = true,
+                IsRecording = recording,
             };
+
+        /// <summary>
+        /// Next sources open like an OpenCV webcam: a blocking open that ignores the token until the returned
+        /// gate is set, then ends cancelled if the token was cancelled meanwhile.
+        /// </summary>
+        public TaskCompletionSource SlowOpen()
+        {
+            var open = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            QuickStops = true;
+            StartBehaviour = async ct =>
+            {
+                await open.Task;
+                ct.ThrowIfCancellationRequested();
+            };
+            return open;
+        }
+
+        public async Task<MainViewModel> StartRecordingAsync()
+        {
+            var vm = NewViewModel(recording: true);
             await vm.StartCommand.ExecuteAsync(null);
             Assert.Equal("Running", vm.Status);
             await WaitFor(() => Recorder is not null);
@@ -213,7 +395,19 @@ public sealed class StopTests
             remove { }
         }
 
-        public Task StartAsync(CancellationToken ct) => Task.CompletedTask;
+        public Func<CancellationToken, Task>? OnStart { get; init; }
+
+        public int StartCalls { get; private set; }
+
+        /// <summary>The token StartAsync was given.</summary>
+        public CancellationToken StartToken { get; private set; }
+
+        public Task StartAsync(CancellationToken ct)
+        {
+            StartCalls++;
+            StartToken = ct;
+            return OnStart?.Invoke(ct) ?? Task.CompletedTask;
+        }
 
         public void Push(int sequence) =>
             _frames.Writer.TryWrite(new Frame(new Mat(2, 2, MatType.CV_8UC3), DateTimeOffset.UtcNow, sequence, new CameraSettings(), new byte[] { 0xFF, 0xD8, 0, 0, 0 }));

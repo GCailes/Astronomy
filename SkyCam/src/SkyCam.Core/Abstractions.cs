@@ -25,6 +25,12 @@ public interface IFrameSource : IAsyncDisposable
     /// <summary>Modes and control ranges. May be <see cref="CameraCapabilities.None"/> until started.</summary>
     CameraCapabilities Capabilities { get; }
 
+    /// <summary>Opens the device and starts delivering frames.</summary>
+    /// <remarks>
+    /// Cancelling <paramref name="ct"/> abandons the start: the returned task ends cancelled (or faulted) and
+    /// whatever was opened is released, or is released by <see cref="StopAsync"/> / disposing, which wait for it.
+    /// An open that cannot be interrupted (a native call) is released as soon as it returns.
+    /// </remarks>
     Task StartAsync(CancellationToken ct);
 
     Task StopAsync();

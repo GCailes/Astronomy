@@ -26,6 +26,19 @@ public enum SourceKind
     Simulator,
 }
 
+/// <summary>Where the run is. Only <see cref="Stopped"/> means the device is released.</summary>
+public enum RunState
+{
+    Stopped,
+
+    /// <summary>The source is opening (a 4K webcam can take seconds to over a minute). Stop cancels it.</summary>
+    Starting,
+    Running,
+
+    /// <summary>Stop was pressed (or the window closed); waiting for the source to release the device.</summary>
+    Stopping,
+}
+
 /// <summary>
 /// Source picker, start/stop and a throttled live view. Talks to capture only through
 /// <see cref="IFrameSourceFactory"/> / <see cref="IFrameSource"/>.
@@ -45,6 +58,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly SynchronizationContext _ui;
 
     private IFrameSource? _source;
+    private CancellationTokenSource? _startCts;
+    private Task _startPhase = Task.CompletedTask;
     private ICameraControl? _control;
     private CancellationTokenSource? _consumerCts;
     private Task? _consumer;
@@ -287,8 +302,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public partial double PreviewFps { get; set; } = 3;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRunning))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand))]
-    public partial bool IsRunning { get; set; }
+    public partial RunState State { get; private set; }
+
+    /// <summary>True from Start until the device is released again (the source settings are locked meanwhile).</summary>
+    public bool IsRunning => State != RunState.Stopped;
 
     [ObservableProperty]
     public partial string Status { get; set; } = "Stopped";
@@ -395,7 +414,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private Task StartRecorderAsync(IFrameSource source)
     {
-        if (_recorder is not null || !IsRecording)
+        // Not for a run that has been stopped (or cancelled while starting) since this was queued.
+        if (_recorder is not null || !IsRecording || !ReferenceEquals(_source, source) || State != RunState.Running)
         {
             return Task.CompletedTask;
         }
@@ -450,9 +470,23 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         CultureInfo.InvariantCulture,
         $"{s.State}: {s.FramesWritten} frames, {s.BytesWritten / 1e6:0.0} MB, {s.AverageFrameBytes / 1e6:0.000} MB/frame, coverage {(s.Coverage is { } c ? $"{c:P0}" : "?")}, gaps {s.Gaps}, free {(s.FreeBytes is { } f ? $"{f / 1e9:0.0} GB" : "?")}, dropped {s.FramesDropped}{(s.WriteErrors > 0 ? $", write errors {s.WriteErrors}" : "")}");
 
+    /// <summary>Starts a run. Ignored unless stopped (e.g. pressed again while the last run is still stopping).</summary>
     [RelayCommand(CanExecute = nameof(CanStart))]
-    public async Task StartAsync()
+    public Task StartAsync() => CanStart() ? _startPhase = StartRunAsync() : Task.CompletedTask;
+
+    private bool CanStart() => State == RunState.Stopped && _disposeTask is null;
+
+    /// <summary>
+    /// The starting phase (UI thread). Ends with the run either Running or, if it failed or Stop / close cancelled
+    /// it, with everything it opened released. Never throws.
+    /// </summary>
+    private async Task StartRunAsync()
     {
+        using var startCts = new CancellationTokenSource();
+        var ct = startCts.Token;
+        _startCts = startCts;
+        State = RunState.Starting;
+        Status = "Starting…";
         IFrameSource? source = null;
         try
         {
@@ -461,9 +495,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 await RefreshCamerasAsync().ConfigureAwait(true);
             }
 
+            if (StartAbandoned(ct))
+            {
+                return; // Stop owns the state from here.
+            }
+
             source = _factory.Create(BuildRequest());
-            IsRunning = true;
-            Status = "Starting…";
             SourceName = source.Name;
             FramesReceived = 0;
             DroppedFrames = 0;
@@ -471,24 +508,53 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             AppliedSettings = "-";
             LastFrameTime = "-";
 
-            await Task.Run(() => source.StartAsync(CancellationToken.None)).ConfigureAwait(true);
+            var opening = source;
+            var start = Task.Run(() => opening.StartAsync(ct), CancellationToken.None);
+            await start.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
 
-            SourceName = source.Name;
-            _source = source;
-            if (IsRecording)
+            if (StartAbandoned(ct))
             {
-                await ChainRecorderTransition(() => StartRecorderAsync(source)).ConfigureAwait(true);
+                if (start.Exception is { } late)
+                {
+                    Trace.TraceWarning($"{source.Name} failed to start after Stop was pressed: {late.GetBaseException().Message}");
+                }
+
+                // Stop is waiting for this: release the device before the state says Stopped.
+                await ReleaseAsync(source).ConfigureAwait(true);
+                source = null;
+                return;
             }
 
+            if (!start.IsCompletedSuccessfully)
+            {
+                await ReleaseAsync(source).ConfigureAwait(true);
+                source = null;
+                State = RunState.Stopped;
+                Status = $"Could not start: {start.Exception?.GetBaseException().Message ?? "cancelled"}";
+                return;
+            }
+
+            // Running. Hand the whole run over in one go on the UI thread, so a Stop sees all of it or none.
+            SourceName = source.Name;
+            _source = source;
+            _startCts = null;
             _consumerCts = new CancellationTokenSource();
             var token = _consumerCts.Token;
-            _consumer = Task.Run(() => ConsumeAsync(source, token), CancellationToken.None);
+            var running = source;
+            _consumer = Task.Run(() => ConsumeAsync(running, token), CancellationToken.None);
+            State = RunState.Running;
             Status = "Running";
+            source = null; // owned by the run (and its stop) now
 
-            if (source is ICameraControl control && source.Capabilities.SupportsControl)
+            if (IsRecording)
+            {
+                await ChainRecorderTransition(() => StartRecorderAsync(running)).ConfigureAwait(true);
+            }
+
+            if (ReferenceEquals(_source, running) && running is ICameraControl control && running.Capabilities.SupportsControl)
             {
                 _control = control;
-                var caps = source.Capabilities;
+                var caps = running.Capabilities;
                 ExposureRange = caps.Exposure is { } e ? $"{e.Min:0.###} … {e.Max:0.###}" : "?";
                 GainRange = caps.Gain is { } g ? $"{g.Min:0.###} … {g.Max:0.###}" : "?";
                 CameraControlAvailable = true;
@@ -497,19 +563,47 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         catch (Exception ex)
         {
+            // Our own errors before the source started (no camera selected, nothing to replay, …).
             if (source is not null)
             {
-                await source.DisposeAsync().ConfigureAwait(true);
+                await ReleaseAsync(source).ConfigureAwait(true);
             }
 
-            IsRunning = false;
-            Status = $"Could not start: {ex.Message}";
+            if (!StartAbandoned(ct))
+            {
+                State = RunState.Stopped;
+                Status = $"Could not start: {ex.Message}";
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_startCts, startCts))
+            {
+                _startCts = null;
+            }
         }
     }
 
-    private bool CanStart() => !IsRunning;
+    /// <summary>True when Stop or close has taken over a start in progress.</summary>
+    private bool StartAbandoned(CancellationToken ct) => ct.IsCancellationRequested || State != RunState.Starting;
 
-    [RelayCommand(CanExecute = nameof(IsRunning))]
+    /// <summary>Stops and disposes a source that never became the run; failures are logged, not thrown.</summary>
+    private static async Task ReleaseAsync(IFrameSource source)
+    {
+        try
+        {
+            await source.DisposeAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Error releasing {source.Name}: {ex}");
+        }
+    }
+
+    private bool CanStop() => State is RunState.Starting or RunState.Running;
+
+    /// <summary>Stops the run, or cancels a start in progress. The state reads Stopped once the device is released.</summary>
+    [RelayCommand(CanExecute = nameof(CanStop))]
     public async Task StopAsync()
     {
         await StopCoreAsync().ConfigureAwait(true);
@@ -578,7 +672,27 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task StopRunAsync()
     {
-        // Take the whole run at once, before the first await, so nothing else (a second stop, the consumer's
+        if (State == RunState.Stopped)
+        {
+            return;
+        }
+
+        // Starting: cancel the start and wait for it to unwind. It releases whatever it opened (an uninterruptible
+        // native open is released as soon as it returns), so this waits as long as the device stays open.
+        var wasStarting = State == RunState.Starting;
+        State = RunState.Stopping;
+        Status = "Stopping…";
+        if (wasStarting)
+        {
+            if (_startCts is { } startCts)
+            {
+                await startCts.CancelAsync().ConfigureAwait(true);
+            }
+
+            await _startPhase.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        }
+
+        // Take the whole run at once, with no await in between, so nothing else (a second stop, the consumer's
         // "source ended" callback) can see half of it.
         var source = _source;
         var consumer = _consumer;
@@ -624,7 +738,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 await source.DisposeAsync().ConfigureAwait(true);
             }
 
-            IsRunning = false;
+            State = RunState.Stopped;
         }
     }
 
