@@ -1,4 +1,4 @@
-﻿<!-- The window behind the themed open-file, save-file and pick-folder dialogs. Behaviour lives in FileBrowserModel. -->
+<!-- The window behind the themed open-file, save-file and pick-folder dialogs. Behaviour lives in FileBrowserModel. -->
 <Window x:Class="SkyCam.Dialogs.Files.FileBrowserWindow" x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

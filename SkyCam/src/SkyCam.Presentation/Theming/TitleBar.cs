@@ -7,8 +7,8 @@ using System.Windows.Media;
 namespace SkyCam.Presentation.Theming;
 
 /// <summary>
-/// Colours the OS-drawn title bar through DWM: dark mode for Dark and Night vision (Windows 10 20H1+), and on
-/// Windows 11 an explicit caption, caption-text and border colour (black with red text for Night vision).
+/// Colours the OS-drawn title bar through DWM: dark mode for dark themes (Windows 10 20H1+), and on Windows 11 an
+/// explicit caption, caption-text and border colour (black with red text for night vision).
 /// Older Windows ignores what it does not support; nothing here throws.
 /// </summary>
 internal static class TitleBar
@@ -33,7 +33,7 @@ internal static class TitleBar
 
         try
         {
-            var dark = theme == AppTheme.Light ? 0 : 1;
+            var dark = theme.IsDark ? 1 : 0;
             if (Set(hwnd, DwmwaUseImmersiveDarkMode, dark) != 0)
             {
                 Set(hwnd, DwmwaUseImmersiveDarkModeBefore20H1, dark);
@@ -41,9 +41,9 @@ internal static class TitleBar
 
             if (SupportsCaptionColors)
             {
-                var custom = theme != AppTheme.Light;
+                var custom = theme.IsDark;
                 Set(hwnd, DwmwaCaptionColor, custom ? ColorRef(caption) : DwmwaColorDefault);
-                Set(hwnd, DwmwaTextColor, theme == AppTheme.NightVision ? ColorRef(text) : DwmwaColorDefault);
+                Set(hwnd, DwmwaTextColor, theme.IsNightVision ? ColorRef(text) : DwmwaColorDefault);
                 Set(hwnd, DwmwaBorderColor, custom ? ColorRef(border) : DwmwaColorDefault);
             }
         }

@@ -18,6 +18,7 @@
     <Project Path="tests/SkyCam.App.Tests/SkyCam.App.Tests.csproj" />
     <Project Path="tests/SkyCam.Core.Tests/SkyCam.Core.Tests.csproj" />
     <Project Path="tests/SkyCam.Detection.Tests/SkyCam.Detection.Tests.csproj" />
+    <Project Path="tests/SkyCam.Dialogs.Tests/SkyCam.Dialogs.Tests.csproj" />
     <Project Path="tests/SkyCam.Presentation.Tests/SkyCam.Presentation.Tests.csproj" />
     <Project Path="tests/SkyCam.Recorder.Tests/SkyCam.Recorder.Tests.csproj" />
     <Project Path="tests/SkyCam.Simulation.Tests/SkyCam.Simulation.Tests.csproj" />

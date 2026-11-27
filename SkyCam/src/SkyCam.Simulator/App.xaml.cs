@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using SkyCam.Dialogs.Messages;
 using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;

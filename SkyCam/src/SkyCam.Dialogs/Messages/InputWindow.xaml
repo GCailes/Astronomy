@@ -1,4 +1,4 @@
-﻿<!-- The window behind ThemedInputBox: a prompt, one text box, OK and Cancel. -->
+<!-- The window behind ThemedInputBox: a prompt, one text box, OK and Cancel. -->
 <Window x:Class="SkyCam.Dialogs.Messages.InputWindow" x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

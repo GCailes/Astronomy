@@ -18,6 +18,7 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | `src/SkyCam.Simulation.Link` | Shared-memory + named-pipe transport between simulator and app |
 | `src/SkyCam.Simulation.Cli` | `skycam-sim`: headless scenario runner and detection scorer |
 | `src/SkyCam.Presentation` | WPF display code shared by the apps (bitmaps, throttled presenter, converters, themes) |
+| `src/SkyCam.Dialogs` | Themed dialogs (open file, save file, select folder, message box, input box) that follow the app theme |
 | `src/SkyCam.App` | Main WPF application |
 | `src/SkyCam.Simulator` | Simulator WPF application |
 | `src/SkyCam.Viewer` | Recordings viewer (WPF): browse, play, follow live, composites, export; never opens a camera |
@@ -25,7 +26,7 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | `tests/` | Unit tests and detector tests scored against simulated ground truth |
 | `scenarios/` | Simulator scenarios (JSON) |
 
-WPF types belong only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer` and `SkyCam.Presentation`, and MVVM-framework types only in the three apps.
+WPF types belong only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer`, `SkyCam.Presentation` and `SkyCam.Dialogs`, and MVVM-framework types only in the three apps.
 
 ## Build
 
@@ -233,20 +234,35 @@ bright window. `--Theme Light|Dark|NightVision` on any app's command line picks 
   Both are remembered.
 - Status colours are shades of red rather than green, amber and red: OK is the dimmest, warnings brighter, errors
   full red, and warning and error notes are also semi-bold. Timeline gaps in the Viewer are full red on a dim track.
-- Windows' own dialogs (Browse…, file pickers, message boxes) are drawn by Windows and stay light or dark grey;
-  avoid them while dark-adapted.
+- File pickers, folder pickers and message boxes are SkyCam's own (`SkyCam.Dialogs`), so they follow the theme too,
+  including red-only night vision with its own red title bar. They remember the last folder each app used.
 
 ![SkyCam Viewer in night vision](docs/screenshots/viewer-night-vision.png)
 
 More: [App in night vision](docs/screenshots/app-night-vision.png),
 [Simulator in night vision](docs/screenshots/simulator-night-vision.png),
-[Viewer in Dark](docs/screenshots/viewer-dark.jpg), [App in Light](docs/screenshots/app-light.jpg).
+[Viewer in Dark](docs/screenshots/viewer-dark.jpg), [App in Light](docs/screenshots/app-light.jpg),
+[file picker in night vision](docs/screenshots/dialog-open-night-vision.png),
+[message box in night vision](docs/screenshots/dialog-message-night-vision.png).
 
 For developers: the palettes are `src/SkyCam.Presentation/Themes/Light.xaml`, `Dark.xaml` and `NightVision.xaml`
 (the same `Theme.*` brush keys in each); `Themes/Controls.xaml` styles every control from those keys; and
 `Theming/ThemeManager` swaps the palette at run time. Use `{DynamicResource Theme.…}` for any colour, never a literal:
 a test fails on hard-coded colours in the app windows, and on any green or blue in `NightVision.xaml`. A window-level
 implicit style must be `BasedOn="{StaticResource {x:Type …}}"` or it hides the themed template.
+
+**Adding a theme:** copy one of the palettes in `src/SkyCam.Presentation/Themes/` to a new file (say `Ocean.xaml`),
+change its colours, and add one line to the built-in list in `Theming/AppTheme.cs` (`ThemeRegistry`): its id, the
+name shown in the drop-down, the palette file, whether it is dark, and whether it is a night-vision theme (red only;
+dimmable; Ctrl+Shift+N goes to it). The drop-down, the saved setting, `--Theme Ocean`, every window and the dialogs
+then pick it up. Tests check that every palette has the same keys and is registered, and that night-vision palettes
+are red only. Another assembly can call `ThemeRegistry.Register(...)` with its own palette before
+`ThemeManager.Initialize` instead.
+
+**Dialogs:** use `ThemedOpenFileDialog`, `ThemedSaveFileDialog` and `ThemedFolderDialog` (`SkyCam.Dialogs.Files`;
+the same properties as the `Microsoft.Win32` ones), and `ThemedMessageBox` / `ThemedInputBox`
+(`SkyCam.Dialogs.Messages`), never the Windows dialogs. They draw only `Theme.*` colours, so they need no change for
+a new theme.
 
 ## Plan
 

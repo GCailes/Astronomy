@@ -1,4 +1,4 @@
-﻿<!-- The window behind ThemedMessageBox: an icon, the message (selectable, so paths can be copied) and the buttons. -->
+<!-- The window behind ThemedMessageBox: an icon, the message (selectable, so paths can be copied) and the buttons. -->
 <Window x:Class="SkyCam.Dialogs.Messages.MessageWindow" x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -1,4 +1,4 @@
-﻿using SkyCam.Dialogs.Files;
+using SkyCam.Dialogs.Files;
 
 namespace SkyCam.App.Services;
 

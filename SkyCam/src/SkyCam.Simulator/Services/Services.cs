@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using SkyCam.Core;
 using SkyCam.Dialogs.Files;
 using SkyCam.Simulation;

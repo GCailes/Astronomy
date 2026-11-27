@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -102,7 +102,7 @@ internal partial class FileBrowserWindow : Window
         }
         else
         {
-            StatusText.Text = _model.IsLoading ? "Loadingâ€¦" : count == 1 ? "1 item" : $"{count:N0} items";
+            StatusText.Text = _model.IsLoading ? "Loading…" : count == 1 ? "1 item" : $"{count:N0} items";
             StatusText.SetResourceReference(TextBlock.ForegroundProperty, "Theme.SecondaryText");
         }
 

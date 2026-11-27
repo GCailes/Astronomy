@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Reviews recordings from disk. Never opens a camera: no capture project is referenced. -->
   <PropertyGroup>

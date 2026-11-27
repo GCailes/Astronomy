@@ -72,21 +72,54 @@ public sealed class ThemeSettingsTests : IDisposable
     [Fact]
     public void An_unknown_theme_value_falls_back_to_dark()
     {
-        Assert.Equal(AppTheme.Dark, new ThemeSettings { Theme = (AppTheme)42 }.Normalized().Theme);
+        var unregistered = new AppTheme("Purple", "Purple", ThemeRegistry.Palette("Purple.xaml"), isDark: true);
+
+        Assert.Equal(AppTheme.Dark, new ThemeSettings { Theme = unregistered }.Normalized().Theme);
+        Assert.Equal(AppTheme.Dark, new ThemeSettings { Theme = null! }.Normalized().Theme);
+    }
+
+    [Fact]
+    public void An_unknown_saved_theme_loads_as_dark()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, """{ "theme": "Purple", "uiBrightness": 0.5 }""");
+
+        var loaded = ThemeSettings.Load(SettingsPath);
+
+        Assert.Equal(AppTheme.Dark, loaded.Theme);
+        Assert.Equal(0.5, loaded.UiBrightness);
     }
 
     [Theory]
-    [InlineData("Light", AppTheme.Light)]
-    [InlineData("dark", AppTheme.Dark)]
-    [InlineData("NightVision", AppTheme.NightVision)]
-    [InlineData("night-vision", AppTheme.NightVision)]
-    [InlineData("Night vision", AppTheme.NightVision)]
-    [InlineData("night", AppTheme.NightVision)]
-    [InlineData("RED", AppTheme.NightVision)]
-    public void Command_line_theme_names_parse(string text, AppTheme expected)
+    [InlineData("Light", "Light")]
+    [InlineData("dark", "Dark")]
+    [InlineData("NightVision", "NightVision")]
+    [InlineData("night-vision", "NightVision")]
+    [InlineData("Night vision", "NightVision")]
+    [InlineData("night", "NightVision")]
+    [InlineData("RED", "NightVision")]
+    public void Command_line_theme_names_parse(string text, string expectedId)
     {
         Assert.True(ThemeSettings.TryParseTheme(text, out var theme));
-        Assert.Equal(expected, theme);
+        Assert.Equal(expectedId, theme.Id);
+    }
+
+    [Fact]
+    public void The_registry_lists_the_built_in_themes_in_order_with_dark_as_default()
+    {
+        Assert.Equal(["Light", "Dark", "NightVision"], ThemeRegistry.All.Take(3).Select(t => t.Id));
+        Assert.Same(AppTheme.Dark, ThemeRegistry.Default);
+        Assert.True(AppTheme.NightVision.IsNightVision && AppTheme.NightVision.IsDark);
+        Assert.False(AppTheme.Light.IsDark);
+    }
+
+    [Fact]
+    public void A_theme_whose_name_is_taken_is_refused()
+    {
+        var clash = new AppTheme("Crimson", "Crimson", ThemeRegistry.Palette("Crimson.xaml"), isDark: true, isNightVision: false, "Red");
+
+        Assert.Throws<ArgumentException>(() => ThemeRegistry.Register(clash));
+        Assert.DoesNotContain(ThemeRegistry.All, t => t.Id == "Crimson");
     }
 
     [Theory]

@@ -10,16 +10,14 @@ using System.Windows.Media.Imaging;
 
 namespace SkyCam.Presentation.Theming;
 
-/// <summary>A theme as listed in the theme selector.</summary>
-public sealed record ThemeChoice(AppTheme Value, string Name);
-
 /// <summary>
-/// Switches the SkyCam apps between Light, Dark and Night vision while they run.
+/// Switches the SkyCam apps between the themes in <see cref="ThemeRegistry"/> (Light, Dark, Night vision and any
+/// added) while they run.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <see cref="Initialize"/> merges two dictionaries into the application's resources: the palette for the current
-/// theme (Themes/Light.xaml, Dark.xaml or NightVision.xaml: the Theme.* brushes) and Themes/Controls.xaml (implicit
+/// theme (<see cref="AppTheme.Palette"/>, such as Themes/Dark.xaml: the Theme.* brushes) and Themes/Controls.xaml (implicit
 /// styles that use those brushes through DynamicResource). Switching theme replaces only the palette, so everything
 /// restyles at once without a restart. In Night vision the palette's colours are also scaled by
 /// <see cref="UiBrightness"/>, which keeps them pure red.
@@ -33,7 +31,7 @@ public sealed record ThemeChoice(AppTheme Value, string Name);
 /// </remarks>
 public sealed class ThemeManager : INotifyPropertyChanged
 {
-    private const string PaletteBase = "pack://application:,,,/SkyCam.Presentation;component/Themes/";
+    private const string ControlsUri = "pack://application:,,,/SkyCam.Presentation;component/Themes/Controls.xaml";
 
     private readonly Dictionary<AppTheme, ResourceDictionary> _palettes = [];
     private readonly ConditionalWeakTable<Window, NightCaption> _captions = [];
@@ -42,8 +40,8 @@ public sealed class ThemeManager : INotifyPropertyChanged
     private string? _settingsPath;
     private ThemeSettings _saved = new();
     private bool _brightnessChanged;
-    private AppTheme _theme = AppTheme.Dark;
-    private AppTheme _dayTheme = AppTheme.Dark;
+    private AppTheme _theme = ThemeRegistry.Default;
+    private AppTheme _dayTheme = ThemeRegistry.Default;
     private double _uiBrightness = 1.0;
     private double _imageBrightness = 1.0;
     private BitmapSource? _nightIcon;
@@ -59,12 +57,8 @@ public sealed class ThemeManager : INotifyPropertyChanged
     /// <summary>Raised after the theme or a brightness changed and the new palette is in place.</summary>
     public event EventHandler? ThemeChanged;
 
-    public IReadOnlyList<ThemeChoice> Choices { get; } =
-    [
-        new(AppTheme.Light, "Light"),
-        new(AppTheme.Dark, "Dark"),
-        new(AppTheme.NightVision, "Night vision"),
-    ];
+    /// <summary>The themes offered in the drop-down (<see cref="ThemeRegistry.All"/>).</summary>
+    public IReadOnlyList<AppTheme> Choices => ThemeRegistry.All;
 
     /// <summary>The current theme; setting it restyles every window and is remembered for next time.</summary>
     public AppTheme Theme
@@ -72,6 +66,7 @@ public sealed class ThemeManager : INotifyPropertyChanged
         get => _theme;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
             if (value == _theme)
             {
                 return;
@@ -83,7 +78,7 @@ public sealed class ThemeManager : INotifyPropertyChanged
         }
     }
 
-    public bool IsNightVision => _theme == AppTheme.NightVision;
+    public bool IsNightVision => _theme.IsNightVision;
 
     /// <summary>Night vision: brightness of the controls and text (0.2 to 1).</summary>
     public double UiBrightness
@@ -153,12 +148,12 @@ public sealed class ThemeManager : INotifyPropertyChanged
             }
             else
             {
-                Trace.TraceWarning($"Unknown theme '{themeOverride}'; use Light, Dark or NightVision.");
+                Trace.TraceWarning($"Unknown theme '{themeOverride}'; use one of {string.Join(", ", ThemeRegistry.All.Select(t => t.Id))}.");
             }
         }
 
-        _dayTheme = _theme == AppTheme.NightVision ? (_saved.Theme == AppTheme.NightVision ? AppTheme.Dark : _saved.Theme) : _theme;
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(PaletteBase + "Controls.xaml") });
+        _dayTheme = _theme.IsNightVision ? (_saved.Theme.IsNightVision ? ThemeRegistry.Default : _saved.Theme) : _theme;
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ControlsUri) });
         ApplyPalette();
         ApplyImageDisplay();
         app.Exit += (_, _) =>
@@ -171,10 +166,11 @@ public sealed class ThemeManager : INotifyPropertyChanged
     }
 
     /// <summary>Night vision on, or back to the previous theme (Ctrl+Shift+N).</summary>
-    public void ToggleNightVision() => Theme = IsNightVision ? _dayTheme : AppTheme.NightVision;
+    public void ToggleNightVision() =>
+        Theme = IsNightVision ? _dayTheme : ThemeRegistry.All.FirstOrDefault(t => t.IsNightVision) ?? _theme;
 
     /// <summary>Dark, or Light if already Dark (Ctrl+Shift+D).</summary>
-    public void ToggleDark() => Theme = _theme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
+    public void ToggleDark() => Theme = _theme == ThemeRegistry.Dark ? ThemeRegistry.Light : ThemeRegistry.Dark;
 
     /// <summary>
     /// Themes <paramref name="window"/>: background, text colour and rendering, title bar, and the theme hotkeys.
@@ -195,7 +191,7 @@ public sealed class ThemeManager : INotifyPropertyChanged
 
     private void SetTheme(AppTheme value)
     {
-        if (value != AppTheme.NightVision)
+        if (!value.IsNightVision)
         {
             _dayTheme = value;
         }
@@ -217,7 +213,7 @@ public sealed class ThemeManager : INotifyPropertyChanged
         }
 
         var palette = LoadPalette(_theme);
-        if (_theme == AppTheme.NightVision && _uiBrightness < 1.0)
+        if (_theme.IsNightVision && _uiBrightness < 1.0)
         {
             palette = Dimmed(palette, _uiBrightness);
         }
@@ -240,13 +236,7 @@ public sealed class ThemeManager : INotifyPropertyChanged
     {
         if (!_palettes.TryGetValue(theme, out var palette))
         {
-            var name = theme switch
-            {
-                AppTheme.Light => "Light.xaml",
-                AppTheme.NightVision => "NightVision.xaml",
-                _ => "Dark.xaml",
-            };
-            palette = new ResourceDictionary { Source = new Uri(PaletteBase + name) };
+            palette = new ResourceDictionary { Source = theme.Palette };
             _palettes[theme] = palette;
         }
 

@@ -12,15 +12,31 @@ public sealed partial class ThemeResourceTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
     private static readonly string Repo = FindRepo();
     private static readonly string Themes = Path.Combine(Repo, "src", "SkyCam.Presentation", "Themes");
-    private static readonly string[] Palettes = ["Light.xaml", "Dark.xaml", "NightVision.xaml"];
+    private static readonly string[] AppProjects = ["SkyCam.Presentation", "SkyCam.Dialogs", "SkyCam.App", "SkyCam.Viewer", "SkyCam.Simulator"];
+
+    /// <summary>The palette file of every registered theme, as file names in Themes/.</summary>
+    private static readonly string[] Palettes = ThemeRegistry.All.Select(t => Path.GetFileName(t.Palette.AbsolutePath)).ToArray();
 
     [Fact]
-    public void Night_vision_has_no_colour_with_green_or_blue()
+    public void Night_vision_themes_have_no_colour_with_green_or_blue()
     {
-        var colours = ColoursIn(Path.Combine(Themes, "NightVision.xaml")).ToList();
+        var nightThemes = ThemeRegistry.All.Where(t => t.IsNightVision).ToList();
 
-        Assert.True(colours.Count > 50, $"Expected the palette's colours, found {colours.Count}.");
-        Assert.All(colours, c => Assert.True(c.Colour.G == 0 && c.Colour.B == 0, $"{c.Text} has green or blue."));
+        Assert.NotEmpty(nightThemes);
+        foreach (var theme in nightThemes)
+        {
+            var colours = ColoursIn(Path.Combine(Themes, Path.GetFileName(theme.Palette.AbsolutePath))).ToList();
+            Assert.True(colours.Count > 50, $"Expected {theme.Id}'s colours, found {colours.Count}.");
+            Assert.All(colours, c => Assert.True(c.Colour.G == 0 && c.Colour.B == 0, $"{theme.Id}: {c.Text} has green or blue."));
+        }
+    }
+
+    [Fact]
+    public void Every_palette_file_is_a_registered_theme_and_every_theme_has_its_file()
+    {
+        var files = Directory.EnumerateFiles(Themes, "*.xaml").Select(f => Path.GetFileName(f)).Where(f => f != "Controls.xaml").Order().ToList();
+
+        Assert.Equal(files, Palettes.Order().ToList());
     }
 
     [Fact]
@@ -136,14 +152,14 @@ public sealed partial class ThemeResourceTests
         Keys(path).Where(k => k.StartsWith("Theme.", StringComparison.Ordinal)).ToHashSet();
 
     private static IEnumerable<string> XamlFiles() =>
-        new[] { "SkyCam.Presentation", "SkyCam.App", "SkyCam.Viewer", "SkyCam.Simulator" }
+        AppProjects
             .SelectMany(p => Directory.EnumerateFiles(Path.Combine(Repo, "src", p), "*.xaml", SearchOption.AllDirectories))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .Where(f => !Palettes.Contains(Path.GetFileName(f)));
 
     private static IEnumerable<string> CodeFiles() =>
-        new[] { "SkyCam.Presentation", "SkyCam.App", "SkyCam.Viewer", "SkyCam.Simulator" }
+        AppProjects
             .SelectMany(p => Directory.EnumerateFiles(Path.Combine(Repo, "src", p), "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase));
 
