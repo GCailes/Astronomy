@@ -1,6 +1,6 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
-using Microsoft.Win32;
+using SkyCam.Dialogs.Files;
 
 namespace SkyCam.Viewer.Services;
 
@@ -17,7 +17,7 @@ public sealed class WpfShellService : IShellService
 {
     public string? PickFolder(string title, string? initial)
     {
-        var dialog = new OpenFolderDialog { Title = title };
+        var dialog = new ThemedFolderDialog { Title = title };
         if (initial is not null && Directory.Exists(initial))
         {
             dialog.InitialDirectory = initial;

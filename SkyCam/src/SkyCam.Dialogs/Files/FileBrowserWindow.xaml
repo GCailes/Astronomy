@@ -1,0 +1,208 @@
+﻿<!-- The window behind the themed open-file, save-file and pick-folder dialogs. Behaviour lives in FileBrowserModel. -->
+<Window x:Class="SkyCam.Dialogs.Files.FileBrowserWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:files="clr-namespace:SkyCam.Dialogs.Files"
+        Width="880" Height="560" MinWidth="560" MinHeight="360"
+        ShowInTaskbar="False" ResizeMode="CanResize"
+        AutomationProperties.AutomationId="FileBrowser">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/SkyCam.Dialogs;component/Themes/Icons.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="DialogStyle.ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Width" Value="32" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,4,0" />
+            </Style>
+
+            <Style x:Key="DialogStyle.Glyph" TargetType="Path">
+                <Setter Property="Width" Value="16" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Stretch" Value="None" />
+                <Setter Property="StrokeThickness" Value="1.2" />
+                <Setter Property="Stroke" Value="{DynamicResource Theme.Glyph}" />
+                <Setter Property="SnapsToDevicePixels" Value="True" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}}" Value="False">
+                        <Setter Property="Stroke" Value="{DynamicResource Theme.DisabledText}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- Icon for a row or place, chosen by its kind; folders are filled with the accent colour. -->
+            <Style x:Key="DialogStyle.EntryIcon" TargetType="Path" BasedOn="{StaticResource DialogStyle.Glyph}">
+                <Setter Property="Margin" Value="0,0,6,0" />
+                <Setter Property="Data" Value="{StaticResource DialogIcon.File}" />
+            </Style>
+
+            <DataTemplate x:Key="DialogTemplate.EntryName" DataType="{x:Type files:FileEntry}">
+                <StackPanel Orientation="Horizontal">
+                    <Path x:Name="Icon" Style="{StaticResource DialogStyle.EntryIcon}" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Kind}" Value="Folder">
+                        <Setter TargetName="Icon" Property="Data" Value="{StaticResource DialogIcon.Folder}" />
+                        <Setter TargetName="Icon" Property="Fill" Value="{DynamicResource Theme.Accent}" />
+                        <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.Accent}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Kind}" Value="Drive">
+                        <Setter TargetName="Icon" Property="Data" Value="{StaticResource DialogIcon.Drive}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
+            <DataTemplate x:Key="DialogTemplate.Place" DataType="{x:Type files:Place}">
+                <StackPanel Orientation="Horizontal" Margin="0,2">
+                    <Path x:Name="Icon" Style="{StaticResource DialogStyle.EntryIcon}" Data="{StaticResource DialogIcon.Folder}"
+                          Fill="{DynamicResource Theme.Accent}" Stroke="{DynamicResource Theme.Accent}" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Icon}" Value="Home">
+                        <Setter TargetName="Icon" Property="Data" Value="{StaticResource DialogIcon.Home}" />
+                        <Setter TargetName="Icon" Property="Fill" Value="{x:Null}" />
+                        <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.Glyph}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Icon}" Value="Desktop">
+                        <Setter TargetName="Icon" Property="Data" Value="{StaticResource DialogIcon.Desktop}" />
+                        <Setter TargetName="Icon" Property="Fill" Value="{x:Null}" />
+                        <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.Glyph}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Icon}" Value="Computer">
+                        <Setter TargetName="Icon" Property="Data" Value="{StaticResource DialogIcon.Computer}" />
+                        <Setter TargetName="Icon" Property="Fill" Value="{x:Null}" />
+                        <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.Glyph}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Icon}" Value="Drive">
+                        <Setter TargetName="Icon" Property="Data" Value="{StaticResource DialogIcon.Drive}" />
+                        <Setter TargetName="Icon" Property="Fill" Value="{x:Null}" />
+                        <Setter TargetName="Icon" Property="Stroke" Value="{DynamicResource Theme.Glyph}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
+            <!-- Whole-row selection without the per-cell focus box. -->
+            <Style x:Key="DialogStyle.Cell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="6,3" />
+            </Style>
+            <Style x:Key="DialogStyle.RightCell" TargetType="DataGridCell" BasedOn="{StaticResource DialogStyle.Cell}">
+                <Setter Property="HorizontalContentAlignment" Value="Right" />
+                <Setter Property="TextBlock.TextAlignment" Value="Right" />
+            </Style>
+            <Style x:Key="DialogStyle.SecondaryCell" TargetType="DataGridCell" BasedOn="{StaticResource DialogStyle.Cell}">
+                <Setter Property="Foreground" Value="{DynamicResource Theme.SecondaryText}" />
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource Theme.SelectionText}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar: back, forward, up, new folder | address | refresh | search -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="True">
+            <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource DialogStyle.ToolButton}" Click="OnBack"
+                    IsEnabled="{Binding CanGoBack}" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
+                <Path Style="{StaticResource DialogStyle.Glyph}" Data="{StaticResource DialogIcon.Back}" />
+            </Button>
+            <Button DockPanel.Dock="Left" Style="{StaticResource DialogStyle.ToolButton}" Click="OnForward"
+                    IsEnabled="{Binding CanGoForward}" ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
+                <Path Style="{StaticResource DialogStyle.Glyph}" Data="{StaticResource DialogIcon.Forward}" />
+            </Button>
+            <Button DockPanel.Dock="Left" Style="{StaticResource DialogStyle.ToolButton}" Click="OnUp"
+                    IsEnabled="{Binding CanGoUp}" ToolTip="Up to the parent folder (Alt+Up)" AutomationProperties.Name="Up">
+                <Path Style="{StaticResource DialogStyle.Glyph}" Data="{StaticResource DialogIcon.Up}" />
+            </Button>
+            <Button x:Name="NewFolderButton" DockPanel.Dock="Left" Style="{StaticResource DialogStyle.ToolButton}" Margin="0,0,8,0"
+                    Click="OnNewFolder" IsEnabled="{Binding CanGoUp}" ToolTip="New folder" AutomationProperties.Name="New folder">
+                <Path Style="{StaticResource DialogStyle.Glyph}" Data="{StaticResource DialogIcon.NewFolder}" />
+            </Button>
+
+            <Grid DockPanel.Dock="Right" Width="200" Margin="8,0,0,0">
+                <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="24,0,4,0"
+                         VerticalContentAlignment="Center" ToolTip="Show only names containing this text (Ctrl+F)"
+                         AutomationProperties.Name="Search" />
+                <Path Style="{StaticResource DialogStyle.Glyph}" Data="{StaticResource DialogIcon.Search}" Stroke="{DynamicResource Theme.SecondaryText}"
+                      HorizontalAlignment="Left" Margin="6,0,0,0" IsHitTestVisible="False" />
+            </Grid>
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogStyle.ToolButton}" Margin="4,0,0,0" Click="OnRefresh"
+                    ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh">
+                <Path Style="{StaticResource DialogStyle.Glyph}" Data="{StaticResource DialogIcon.Refresh}" />
+            </Button>
+            <TextBox x:Name="AddressBox" Text="{Binding AddressText, Mode=OneWay}" VerticalContentAlignment="Center"
+                     PreviewKeyDown="OnAddressKeyDown" LostKeyboardFocus="OnAddressLostFocus"
+                     ToolTip="Type a folder and press Enter (Ctrl+L)" AutomationProperties.Name="Address" />
+        </DockPanel>
+
+        <!-- Places | folder contents -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190" MinWidth="120" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" MinWidth="240" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox x:Name="PlacesList" Grid.Column="0" ItemTemplate="{StaticResource DialogTemplate.Place}"
+                     SelectionChanged="OnPlaceSelected" AutomationProperties.Name="Places" />
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <DataGrid x:Name="EntriesGrid" Grid.Column="2" ItemsSource="{Binding Entries}"
+                      AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                      CanUserReorderColumns="False" CanUserResizeRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
+                      SelectionUnit="FullRow" SelectionMode="Extended" CellStyle="{StaticResource DialogStyle.Cell}"
+                      EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      Sorting="OnSorting" SelectionChanged="OnEntrySelectionChanged" MouseDoubleClick="OnEntryDoubleClick"
+                      PreviewKeyDown="OnGridKeyDown" AutomationProperties.Name="Folder contents">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="160" SortMemberPath="Name"
+                                            CellTemplate="{StaticResource DialogTemplate.EntryName}" />
+                    <DataGridTextColumn Header="Date modified" Width="150" SortMemberPath="Modified" Binding="{Binding ModifiedText}"
+                                        CellStyle="{StaticResource DialogStyle.SecondaryCell}" />
+                    <DataGridTextColumn Header="Type" Width="110" SortMemberPath="TypeText" Binding="{Binding TypeText}"
+                                        CellStyle="{StaticResource DialogStyle.SecondaryCell}" />
+                    <DataGridTextColumn Header="Size" Width="90" SortMemberPath="Size" Binding="{Binding SizeText}"
+                                        CellStyle="{StaticResource DialogStyle.RightCell}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="EmptyText" Grid.Column="2" Margin="0,40,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                       Foreground="{DynamicResource Theme.SecondaryText}" IsHitTestVisible="False" Visibility="Collapsed" />
+        </Grid>
+
+        <!-- File name and type -->
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Label x:Name="NameLabel" Grid.Column="0" Content="File _name:" Target="{Binding ElementName=NameBox}"
+                   VerticalAlignment="Center" Padding="0" Margin="0,0,8,0" />
+            <TextBox x:Name="NameBox" Grid.Column="1" Text="{Binding FileNameText, UpdateSourceTrigger=PropertyChanged}"
+                     VerticalContentAlignment="Center" MinHeight="26" AutomationProperties.Name="File name" />
+            <ComboBox x:Name="FilterBox" Grid.Column="2" Width="230" Margin="8,0,0,0" ItemsSource="{Binding Filters}"
+                      SelectedItem="{Binding SelectedFilter}" AutomationProperties.Name="File type" />
+        </Grid>
+
+        <!-- Status and buttons -->
+        <DockPanel Grid.Row="3" Margin="0,10,0,0" LastChildFill="True">
+            <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" MinWidth="88" Margin="8,0,0,0" AutomationProperties.AutomationId="Cancel" />
+            <Button x:Name="OkButton" DockPanel.Dock="Right" IsDefault="True" MinWidth="88" Click="OnOk" AutomationProperties.AutomationId="Ok" />
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0" />
+        </DockPanel>
+    </Grid>
+</Window>

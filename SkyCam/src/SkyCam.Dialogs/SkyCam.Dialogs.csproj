@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Themed replacements for the Windows common dialogs (open file, save file, pick folder, message box, input box).
+    They are ordinary WPF windows, so they follow the SkyCam theme (night vision included) through the Theme.* keys
+    that every palette defines. No dependency on any app.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Presentation/SkyCam.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkyCam.Dialogs.Tests" />
+  </ItemGroup>
+</Project>

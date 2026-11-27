@@ -1,6 +1,6 @@
-using System.IO;
-using Microsoft.Win32;
+﻿using System.IO;
 using SkyCam.Core;
+using SkyCam.Dialogs.Files;
 using SkyCam.Simulation;
 using SkyCam.Simulation.Camera;
 
@@ -12,11 +12,12 @@ public interface IFileDialogService
     string? PickFile(string title, string filter, string? initialDirectory = null);
 }
 
+/// <summary>Uses the themed file dialog, so it follows the app's theme (night vision included).</summary>
 public sealed class WpfFileDialogService : IFileDialogService
 {
     public string? PickFile(string title, string filter, string? initialDirectory = null)
     {
-        var dialog = new OpenFileDialog { Title = title, Filter = filter, CheckFileExists = true };
+        var dialog = new ThemedOpenFileDialog { Title = title, Filter = filter, CheckFileExists = true };
         if (initialDirectory is not null && Directory.Exists(initialDirectory))
         {
             dialog.InitialDirectory = initialDirectory;

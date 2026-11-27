@@ -1,9 +1,10 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
+using SkyCam.Dialogs.Messages;
 
 namespace SkyCam.App.Services;
 
@@ -63,7 +64,8 @@ public static class CrashLog
 
         // Keep running: the app records unattended, and one failed command should not end the night.
         e.Handled = true;
-        MessageBox.Show(
+        // Themed, so a night-vision session is not hit with a white box; falls back to the Windows one if that fails.
+        ThemedMessageBox.ShowSafely(
             Application.Current?.MainWindow,
             $"Something went wrong: {e.Exception.Message}\n\nSkyCam is still running." + (path is null ? string.Empty : $"\n\nDetails: {path}"),
             "SkyCam",

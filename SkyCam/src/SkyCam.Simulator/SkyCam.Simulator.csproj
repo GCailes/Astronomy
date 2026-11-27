@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../SkyCam.Presentation/SkyCam.Presentation.csproj" />
+    <ProjectReference Include="../SkyCam.Dialogs/SkyCam.Dialogs.csproj" />
     <ProjectReference Include="../SkyCam.Simulation/SkyCam.Simulation.csproj" />
     <ProjectReference Include="../SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />
   </ItemGroup>

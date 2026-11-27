@@ -4,6 +4,7 @@
     <Project Path="src/SkyCam.Capture.FlashCap/SkyCam.Capture.FlashCap.csproj" />
     <Project Path="src/SkyCam.Capture.OpenCv/SkyCam.Capture.OpenCv.csproj" />
     <Project Path="src/SkyCam.Core/SkyCam.Core.csproj" />
+    <Project Path="src/SkyCam.Dialogs/SkyCam.Dialogs.csproj" />
     <Project Path="src/SkyCam.Presentation/SkyCam.Presentation.csproj" />
     <Project Path="src/SkyCam.Recorder/SkyCam.Recorder.csproj" />
     <Project Path="src/SkyCam.Simulation.Cli/SkyCam.Simulation.Cli.csproj" />

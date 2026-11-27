@@ -1,4 +1,5 @@
-using System.Windows;
+﻿using System.Windows;
+using SkyCam.Dialogs.Messages;
 using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;
 using SkyCam.Simulator.Services;
@@ -17,17 +18,24 @@ public partial class App : Application
     {
         base.OnStartup(e);
         SimulatorOptions options;
+        string? badCommandLine = null;
         try
         {
             options = SimulatorOptions.Parse(e.Args);
         }
         catch (Exception ex) when (ex is FormatException or ArgumentException or OverflowException)
         {
-            MessageBox.Show($"Bad command line: {ex.Message}", "SkyCam Simulator", MessageBoxButton.OK, MessageBoxImage.Error);
+            badCommandLine = ex.Message;
             options = new SimulatorOptions();
         }
 
+        // Theme first, so even the command-line error is shown in the saved theme (night vision included).
         ThemeManager.Instance.Initialize(this, options.Theme);
+        if (badCommandLine is not null)
+        {
+            ThemedMessageBox.ShowSafely(null, $"Bad command line: {badCommandLine}", "SkyCam Simulator", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+
         var viewModel = new SimulatorViewModel(new WpfFileDialogService(), new FramePreviewRenderer(), TimeProvider.System, options);
         var window = new MainWindow(viewModel, options);
         MainWindow = window;

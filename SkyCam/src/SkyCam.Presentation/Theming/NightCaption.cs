@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -30,6 +30,8 @@ internal sealed class NightCaption : DockPanel
     };
 
     private readonly Path _maximiseGlyph;
+    private readonly Button _maximise;
+    private readonly Button _minimise;
     private bool _active;
 
     private NightCaption(Window window)
@@ -41,10 +43,10 @@ internal sealed class NightCaption : DockPanel
 
         var close = CaptionButton("Close", "M0,0 L10,10 M10,0 L0,10", (_, _) => SystemCommands.CloseWindow(window));
         _maximiseGlyph = Glyph("M0.5,0.5 H9.5 V9.5 H0.5 Z");
-        var maximise = CaptionButton("Maximise", null, (_, _) => ToggleMaximised());
-        maximise.Content = _maximiseGlyph;
-        var minimise = CaptionButton("Minimise", "M0,5 H10", (_, _) => SystemCommands.MinimizeWindow(window));
-        foreach (var button in new[] { close, maximise, minimise })
+        _maximise = CaptionButton("Maximise", null, (_, _) => ToggleMaximised());
+        _maximise.Content = _maximiseGlyph;
+        _minimise = CaptionButton("Minimise", "M0,5 H10", (_, _) => SystemCommands.MinimizeWindow(window));
+        foreach (var button in new[] { close, _maximise, _minimise })
         {
             SetDock(button, Dock.Right);
             Children.Add(button);
@@ -101,9 +103,14 @@ internal sealed class NightCaption : DockPanel
         }
     }
 
-    /// <summary>A maximised chrome-less window overhangs the screen by its resize border; pad it back in.</summary>
+    /// <summary>
+    /// A maximised chrome-less window overhangs the screen by its resize border; pad it back in. Also shows only the
+    /// buttons the window's ResizeMode allows, as the OS caption does (a dialog with NoResize has only Close).
+    /// </summary>
     private void UpdateForState()
     {
+        _maximise.Visibility = _window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip ? Visibility.Visible : Visibility.Collapsed;
+        _minimise.Visibility = _window.ResizeMode == ResizeMode.NoResize ? Visibility.Collapsed : Visibility.Visible;
         var maximised = _window.WindowState == WindowState.Maximized;
         var border = SystemParameters.WindowResizeBorderThickness;
         _host.Margin = _active && maximised
