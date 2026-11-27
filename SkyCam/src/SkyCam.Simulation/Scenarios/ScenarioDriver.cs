@@ -14,6 +14,7 @@ public sealed class ScenarioDriver : ISceneDriver
     private const ulong FireballStream = 101;
     private const ulong AircraftStream = 102;
     private const ulong SatelliteStream = 103;
+    private const ulong PeriodicStream = 104;
     private const ulong ShowerStream = 200;
 
     private readonly List<SimObject> _events;
@@ -100,6 +101,23 @@ public sealed class ScenarioDriver : ISceneDriver
             _ => s.Meteors.FireballsPerHour,
             s.Meteors.FireballsPerHour,
             (r, t) => SimObjectFactory.Fireball(r, t));
+
+        // Meteors on a regular beat.
+        if (s.Meteors.Periodic is { } periodic)
+        {
+            var random = root.Derive(PeriodicStream);
+            var periodicSpec = periodic.Spec ?? spec;
+            ulong index = 0;
+            foreach (var beat in periodic.BeatTimes(start, end))
+            {
+                var r = random.Derive(1000 + index++);
+                var t = beat + TimeSpan.FromSeconds(periodic.JitterSeconds > 0 ? r.Range(-periodic.JitterSeconds, periodic.JitterSeconds) : 0);
+                if (t >= start && t < end)
+                {
+                    events.Add(SimObjectFactory.Meteor(r, t, periodicSpec, label: periodic.Label));
+                }
+            }
+        }
 
         // Showers.
         for (var i = 0; i < s.Meteors.Showers.Count; i++)

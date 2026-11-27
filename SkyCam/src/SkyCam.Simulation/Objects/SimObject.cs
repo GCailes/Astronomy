@@ -43,6 +43,9 @@ public sealed class MovingObject : SimObject
 {
     private const int MaxSamples = 20000;
 
+    /// <summary>Pixels added around a track for its ground-truth <see cref="GroundTruthRecord.Bounds"/> (the glow and bloom).</summary>
+    private const double BoundsMarginPixels = 10;
+
     /// <summary>Starting direction (unit vector, horizontal frame).</summary>
     public required Vec3 Start { get; init; }
 
@@ -162,6 +165,7 @@ public sealed class MovingObject : SimObject
         {
             Label = Label,
             Parameters = parameters,
+            Bounds = PixelBox.Around(track, BoundsMarginPixels, projection.Width, projection.Height),
             ImageWidth = projection.Width,
             ImageHeight = projection.Height,
         };

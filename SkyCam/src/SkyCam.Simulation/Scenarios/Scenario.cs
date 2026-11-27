@@ -76,6 +76,46 @@ public sealed record MeteorScenario
     public MeteorSpec Spec { get; init; } = new();
 
     public IReadOnlyList<ShowerSpec> Showers { get; init; } = [];
+
+    /// <summary>Meteors on a regular beat, on top of the random ones; none when absent.</summary>
+    public PeriodicMeteors? Periodic { get; init; }
+}
+
+/// <summary>
+/// Meteors at a fixed interval (e.g. one every 30 s), for testing detection against a known, steady supply. Their
+/// positions, directions, speeds and brightness are random (from <see cref="Spec"/>); only the timing is regular.
+/// </summary>
+public sealed record PeriodicMeteors
+{
+    /// <summary>Seconds between one meteor's start and the next.</summary>
+    public required double IntervalSeconds { get; init; }
+
+    /// <summary>Seconds after the run's start of the first meteor; half an interval when absent.</summary>
+    public double? FirstAfterSeconds { get; init; }
+
+    /// <summary>Each start moves by a random amount up to this many seconds either way (0 keeps the beat exact).</summary>
+    public double JitterSeconds { get; init; }
+
+    /// <summary>Brightness, speed and duration ranges; the scenario's meteor spec when absent.</summary>
+    public MeteorSpec? Spec { get; init; }
+
+    /// <summary>The ground-truth label, so these can be told apart from sporadic and shower meteors.</summary>
+    public string Label { get; init; } = "periodic";
+
+    /// <summary>Start times of the meteors from <paramref name="start"/> to <paramref name="end"/>, before jitter.</summary>
+    public IEnumerable<DateTimeOffset> BeatTimes(DateTimeOffset start, DateTimeOffset end)
+    {
+        if (!(IntervalSeconds > 0))
+        {
+            throw new InvalidOperationException("meteors.periodic.intervalSeconds must be more than 0.");
+        }
+
+        var interval = TimeSpan.FromSeconds(IntervalSeconds);
+        for (var t = start + TimeSpan.FromSeconds(FirstAfterSeconds ?? IntervalSeconds / 2); t < end; t += interval)
+        {
+            yield return t;
+        }
+    }
 }
 
 /// <summary>

@@ -1,0 +1,30 @@
+{
+  "name": "Fisheye, periodic meteors, 1 hour",
+  "description": "One dark hour as the real recorder takes it (4K fisheye, exposure 0 = 0.46 s, gain 200, every frame, about 2.1 fps): a meteor every 30 s (moved up to 5 s either way) on top of sporadic meteors, an occasional fireball, aircraft and satellites. About 7,800 frames. For quicker runs add --minutes 10, or --width 1920 --height 1080.",
+  "seed": 2026,
+  "site": { "latitudeDeg": 52.5, "longitudeDeg": -1.5 },
+  "startUtc": "2026-12-14T01:00:00Z",
+  "endUtc": "2026-12-14T02:00:00Z",
+  "sky": { "zenithMagnitude": 20.0, "horizonGlow": 2.5, "glowAzimuthDeg": 200 },
+  "meteors": {
+    "sporadicPerHour": [ { "hours": 0, "value": 15 } ],
+    "fireballsPerHour": 1,
+    "spec": { "brightestMagnitude": -3, "faintestMagnitude": 3 },
+    "periodic": {
+      "intervalSeconds": 30,
+      "jitterSeconds": 5,
+      "spec": { "brightestMagnitude": -2, "faintestMagnitude": 2 }
+    }
+  },
+  "aircraftPerHour": [ { "hours": 0, "value": 6 } ],
+  "satellitesPerHour": [ { "hours": 0, "value": 10 } ],
+  "satellitesNeedSunlight": false,
+  "cameraSettings": {
+    "width": 3840,
+    "height": 2160,
+    "fourCC": "MJPG",
+    "autoExposure": false,
+    "exposure": 0,
+    "gain": 200
+  }
+}

@@ -193,17 +193,37 @@ Both apps take a `--Channel <name>` option to run more than one pair. The Simula
 
 **Headless, for test footage and scoring**
 
-```
-dotnet run --project src/SkyCam.Simulation.Cli -- run --scenario scenarios/test-burst-10min.json --out D:\sim\burst
-dotnet run --project src/SkyCam.App -- --Replay D:\sim\burst --Speed 10 --AutoStart true
-dotnet run --project src/SkyCam.Simulation.Cli -- score --truth D:\sim\burst\groundtruth.jsonl --detections detections.jsonl --types meteor,fireball
+`run` writes **the same files the recorder writes**, so the Viewer, the Replay source and (later) detection treat
+simulated footage exactly like a real night. `--out` is a recordings root:
+
+```powershell
+dotnet run -c Release --project src\SkyCam.Simulation.Cli -- run --scenario scenarios\fisheye-periodic-meteors-1h.json --out D:\SkyCam\sim
+dotnet run -c Release --project src\SkyCam.Viewer -- --Root D:\SkyCam\sim
 ```
 
-`run` writes `frame_yyyyMMdd_HHmmss_fff.jpg` files (the Replay source reads the times from the names),
-`groundtruth.jsonl` (one object per line: id, type, times, pixel track, peak magnitude) and `run.json`. Use
-`--minutes`, `--start`/`--end`, `--max-frames`, `--every`, `--width`/`--height`, `--exposure`, `--gain` and
-`--format png` to change it. A full night at 1 fps is about 54,000 frames (roughly 9 GB at 1080p).
-`skycam-sim profile` prints the default webcam camera profile; its values are estimates until characterisation.
+- Frames go to `<out>\YYYY\YYYY-MM-DD\continuous` (the night's date, as the recorder does), and the night's `logs`
+  folder gets the recorder's `recording_<id>.json`, `.csv` and `.log` (written by the recorder's own code, with
+  simulated times), plus two files of the simulator's own:
+  - `groundtruth_<id>.jsonl`: one line per object (meteor, fireball, aircraft, satellite): id, type, label
+    (`sporadic`, `periodic`, a shower's name…), start and end time, peak magnitude, pixel track over time, and
+    `bounds`, the pixel box it covers (track plus a 10 px margin). A detector's "area of interest" should overlap it.
+  - `simulation_<id>.json`: the run summary and the full scenario with its seed, to make the same footage again.
+- **Periodic meteors**: `"periodic": { "intervalSeconds": 30, "jitterSeconds": 5 }` under `meteors` in a scenario,
+  or `--meteor-every 30` (and `--meteor-jitter 5`) on the command line, adds a meteor on a regular beat, with a
+  random place, direction, speed and brightness, on top of the random sporadic meteors. They're labelled `periodic`
+  in the ground truth. The first comes half an interval after the start.
+- `scenarios/fisheye-periodic-meteors-1h.json` matches the real recorder run: 4K, exposure 0 (0.46 s), gain 200,
+  every frame (about 2.1 fps), a meteor every 30 s ± 5 s, a few sporadic meteors, aircraft and satellites. At 4K it
+  renders at about 5.5 fps, so an hour (7,800 frames, about 5.5 GB) takes about 25 minutes. Add `--minutes 10`, or
+  `--width 1920 --height 1080`, for quicker runs. Simulated JPEGs are about 0.7 MB at 4K, twice a real desk-scene
+  frame, because the simulated noise compresses less well; the noise values are still estimates.
+- `--layout flat` writes the older single folder instead: frames, `groundtruth.jsonl` and `run.json` (and allows
+  `--format png`). The Viewer lists it as "(no sidecar)".
+- Other options: `--minutes`, `--start`/`--end`, `--max-frames`, `--every`, `--seed`, `--width`/`--height`,
+  `--exposure`, `--gain`, `--min-free-gb` (default 5). `skycam-sim profile` prints the default webcam camera profile.
+
+Scoring detections against the ground truth:
+`dotnet run --project src/SkyCam.Simulation.Cli -- score --truth <logs>\groundtruth_<id>.jsonl --detections detections.jsonl --types meteor,fireball`
 
 ## Themes: Light, Dark and Night vision
 
