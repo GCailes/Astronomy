@@ -14,17 +14,18 @@ public sealed class AppLocatorTests
         Assert.Equal(
             [
                 @"C:\Repos\SkyCam\src\SkyCam.Launcher\bin\Release\net10.0-windows\SkyCam.Viewer.exe",
+                @"C:\Repos\SkyCam\src\SkyCam.Launcher\bin\Release\net10.0-windows\SkyCam.Viewer\SkyCam.Viewer.exe",
                 @"C:\Repos\SkyCam\src\SkyCam.Viewer\bin\Release\net10.0-windows\SkyCam.Viewer.exe",
             ],
             candidates);
     }
 
     [Fact]
-    public void A_published_folder_is_only_looked_in_itself()
+    public void A_published_folder_is_looked_in_and_its_per_app_subfolders()
     {
         var candidates = AppLocator.Candidates(Viewer, @"D:\Apps\SkyCam", null);
 
-        Assert.Equal([@"D:\Apps\SkyCam\SkyCam.Viewer.exe"], candidates);
+        Assert.Equal([@"D:\Apps\SkyCam\SkyCam.Viewer.exe", @"D:\Apps\SkyCam\SkyCam.Viewer\SkyCam.Viewer.exe"], candidates);
     }
 
     [Fact]
@@ -38,10 +39,34 @@ public sealed class AppLocatorTests
     [Fact]
     public void Find_returns_the_first_that_exists()
     {
-        var found = AppLocator.Find(Viewer, @"C:\Repos\SkyCam\src\SkyCam.Launcher\bin\Debug\net10.0-windows", null, p => p.Contains(@"\SkyCam.Viewer\", StringComparison.Ordinal));
+        var found = AppLocator.Find(Viewer, @"C:\Repos\SkyCam\src\SkyCam.Launcher\bin\Debug\net10.0-windows", null, p => p.Contains(@"\src\SkyCam.Viewer\", StringComparison.Ordinal));
 
         Assert.Equal(@"C:\Repos\SkyCam\src\SkyCam.Viewer\bin\Debug\net10.0-windows\SkyCam.Viewer.exe", found);
         Assert.Null(AppLocator.Find(Viewer, @"D:\Apps\SkyCam", null, _ => false));
+    }
+
+    [Fact]
+    public void Only_apps_present_get_a_button_in_panel_order()
+    {
+        // A machine with the viewer beside the launcher, the recorder in a sub-folder, and no simulator or live view.
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            @"D:\Apps\SkyCam\SkyCam.Viewer.exe",
+            @"D:\Apps\SkyCam\SkyCam.Recorder\SkyCam.Recorder.exe",
+        };
+
+        var present = AppLocator.Present(LaunchTarget.All, @"D:\Apps\SkyCam", new LauncherSettings(), files.Contains);
+
+        Assert.Equal(["SkyCam.Viewer", "SkyCam.Recorder"], present.Select(t => t.Project));
+    }
+
+    [Fact]
+    public void A_configured_path_counts_only_if_that_file_exists()
+    {
+        var settings = new LauncherSettings { Programs = new(StringComparer.OrdinalIgnoreCase) { ["SkyCam.Simulator"] = @"E:\Sim\SkyCam.Simulator.exe" } };
+
+        Assert.Empty(AppLocator.Present(LaunchTarget.All, @"D:\Apps\SkyCam", settings, p => p == @"D:\Apps\SkyCam\SkyCam.Simulator.exe"));
+        Assert.Single(AppLocator.Present(LaunchTarget.All, @"D:\Apps\SkyCam", settings, p => p == @"E:\Sim\SkyCam.Simulator.exe"));
     }
 
     [Fact]

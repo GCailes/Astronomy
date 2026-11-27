@@ -2,10 +2,13 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:theming="clr-namespace:SkyCam.Presentation.Theming;assembly=SkyCam.Presentation"
-        Title="SkyCam Launcher" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize"
+        Title="SkyCam Launcher" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize" MinWidth="320"
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="8">
-        <!-- A row of buttons, one per app (LaunchTarget.All). Text for now; icons with these tooltips later. -->
+        <TextBlock x:Name="NoneFound" Margin="4" Visibility="Collapsed" Foreground="{DynamicResource Theme.SecondaryText}"
+                   Text="No SkyCam apps found beside the launcher." />
+
+        <!-- A row of buttons, one per app present on this machine (AppLocator.Present). Text for now; icons with these tooltips later. -->
         <ItemsControl x:Name="Targets" AutomationProperties.AutomationId="LaunchTargets">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>

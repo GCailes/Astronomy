@@ -21,7 +21,8 @@ public partial class MainWindow : Window
         ThemeManager.Instance.Attach(this);
         _settings = settings;
         _settingsPath = settingsPath;
-        Targets.ItemsSource = LaunchTarget.All;
+        RefreshTargets();
+        Activated += (_, _) => RefreshTargets(); // an app installed or removed while the panel was open
         if (settings.Left is { } left && settings.Top is { } top && IsOnScreen(left, top))
         {
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -32,6 +33,34 @@ public partial class MainWindow : Window
         if (_settingsPath is not null && !File.Exists(_settingsPath))
         {
             _settings.Save(_settingsPath); // so there is a file to edit (recorder options, program paths)
+        }
+    }
+
+    /// <summary>Shows a button only for each app present on this machine (a few file checks).</summary>
+    private void RefreshTargets()
+    {
+        ReloadSettings();
+        var present = AppLocator.Present(LaunchTarget.All, AppContext.BaseDirectory, _settings);
+        if (Targets.ItemsSource is not IReadOnlyList<LaunchTarget> shown || !shown.SequenceEqual(present))
+        {
+            Targets.ItemsSource = present;
+        }
+
+        NoneFound.Visibility = present.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Reads the settings file again, so edits apply without restarting the panel (position kept).</summary>
+    private void ReloadSettings()
+    {
+        if (_settingsPath is null)
+        {
+            return;
+        }
+
+        var current = LauncherSettings.Load(_settingsPath, out var readable);
+        if (readable)
+        {
+            _settings = current with { Left = _settings.Left, Top = _settings.Top };
         }
     }
 
@@ -57,19 +86,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Read again, so a change to the recorder options or a program path applies without restarting the panel.
-        if (_settingsPath is not null)
-        {
-            var current = LauncherSettings.Load(_settingsPath, out var readable);
-            if (readable)
-            {
-                _settings = current with { Left = _settings.Left, Top = _settings.Top };
-            }
-        }
-
+        ReloadSettings(); // so a change to the recorder options applies without restarting the panel
         if (Launch(target, _settings) is { } problem)
         {
             ThemedMessageBox.ShowSafely(this, problem, "SkyCam Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            RefreshTargets(); // it may have been removed since the panel last looked
         }
     }
 

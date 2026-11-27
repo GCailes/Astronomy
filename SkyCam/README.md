@@ -55,9 +55,12 @@ the apps too.
   the first one's console forward and exits with code 4, so two can never fight over the camera. (`--list-devices`
   and `--help` still work while one records.) In Windows Terminal, bringing the console forward may show the
   terminal window but not the recorder's tab.
-- **Finding the apps.** The launcher looks next to itself (all apps published to one folder), then in each app's own
-  build folder (`src\SkyCam.Viewer\bin\Debug\net10.0-windows\…` for a launcher in the matching Debug folder). A path
-  under `programs` in the settings file, e.g. `"SkyCam.Viewer": "D:\SkyCam\SkyCam.Viewer.exe"`, overrides that.
+- **Only what is installed.** The launcher shows a button only for each app it finds (checked at start and each time
+  the panel is brought forward); with none, it says so.
+- **Finding the apps.** The launcher looks next to itself (all apps published to one folder), in a sub-folder named
+  after the app (`SkyCam.Viewer\SkyCam.Viewer.exe`), then in each app's own build folder
+  (`src\SkyCam.Viewer\bin\Debug\net10.0-windows\…` for a launcher in the matching Debug folder). A path under
+  `programs` in the settings file, e.g. `"SkyCam.Viewer": "D:\\SkyCam\\SkyCam.Viewer.exe"`, overrides that.
 - The panel remembers where you left it.
 
 ## Choosing a camera
