@@ -11,7 +11,8 @@ internal sealed record RecorderCliOptions
     public const string Usage = """
         SkyCam.Recorder - records the camera's own MJPEG frames (FlashCap passthrough) to disk, unattended.
 
-        Usage: SkyCam.Recorder [options]          (Ctrl+C stops cleanly)
+        Usage: SkyCam.Recorder [options]          (Ctrl+C stops cleanly; one copy at a time: a second
+                                                   brings the first forward and exits with code 4)
                SkyCam.Recorder --list-devices      (or --list)
 
           --device <index|name>    DirectShow index (as --list-devices shows), or a name: exact,

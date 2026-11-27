@@ -18,6 +18,20 @@ public sealed class ThemeSettingsTests : IDisposable
     }
 
     [Fact]
+    public void TryLoad_rejects_missing_empty_and_half_written_files_so_followers_ignore_them()
+    {
+        Assert.False(ThemeSettings.TryLoad(SettingsPath, out _));
+        new ThemeSettings { Theme = AppTheme.NightVision }.Save(SettingsPath);
+        Assert.True(ThemeSettings.TryLoad(SettingsPath, out var loaded));
+        Assert.Equal(AppTheme.NightVision, loaded.Theme);
+
+        File.WriteAllText(SettingsPath, "");
+        Assert.False(ThemeSettings.TryLoad(SettingsPath, out _));
+        File.WriteAllText(SettingsPath, "{ \"theme\": \"Ni");
+        Assert.False(ThemeSettings.TryLoad(SettingsPath, out _));
+    }
+
+    [Fact]
     public void Defaults_to_dark_at_full_brightness_when_nothing_is_saved()
     {
         var settings = ThemeSettings.Load(SettingsPath);

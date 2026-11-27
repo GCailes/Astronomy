@@ -1,5 +1,7 @@
 using System.Windows;
+using SkyCam.Core.Processes;
 using SkyCam.Dialogs.Messages;
+using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;
 using SkyCam.Viewer.Services;
 using SkyCam.Viewer.ViewModels;
@@ -13,6 +15,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (!SingleInstanceApp.Claim(this, SkyCamApps.Viewer))
+        {
+            Shutdown();
+            return;
+        }
+
         ViewerOptions options;
         string? badCommandLine = null;
         try

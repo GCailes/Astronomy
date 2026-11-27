@@ -1,12 +1,14 @@
 using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace SkyCam.Presentation.Theming;
 
@@ -27,7 +29,10 @@ namespace SkyCam.Presentation.Theming;
 /// WPF-drawn caption, because the OS draws its caption buttons white) and the Ctrl+Shift+N / Ctrl+Shift+D hotkeys.
 /// The preview image follows through <see cref="ImageDisplay"/>.
 /// </para>
-/// <para>The choice is shared by all three apps (<see cref="ThemeSettings"/>). Use from the UI thread only.</para>
+/// <para>
+/// The choice is shared by all the apps (<see cref="ThemeSettings"/>) and followed while they run: switching theme in
+/// one open SkyCam app switches the others too (each watches the settings file). Use from the UI thread only.
+/// </para>
 /// </remarks>
 public sealed class ThemeManager : INotifyPropertyChanged
 {
@@ -45,6 +50,9 @@ public sealed class ThemeManager : INotifyPropertyChanged
     private double _uiBrightness = 1.0;
     private double _imageBrightness = 1.0;
     private BitmapSource? _nightIcon;
+    private FileSystemWatcher? _watcher;
+    private DispatcherTimer? _reload;
+    private DispatcherTimer? _poll;
 
     private ThemeManager()
     {
@@ -156,13 +164,83 @@ public sealed class ThemeManager : INotifyPropertyChanged
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ControlsUri) });
         ApplyPalette();
         ApplyImageDisplay();
+        FollowSharedChanges(app);
         app.Exit += (_, _) =>
         {
+            _watcher?.Dispose();
+            _watcher = null;
+            _poll?.Stop();
             if (_brightnessChanged)
             {
                 Save();
             }
         };
+    }
+
+    /// <summary>
+    /// Watches the shared settings file, so a theme chosen in another SkyCam app is applied here too. Brightness is
+    /// saved only when an app exits, so only the theme itself is followed.
+    /// </summary>
+    private void FollowSharedChanges(Application app)
+    {
+        var path = Path.GetFullPath(_settingsPath ?? ThemeSettings.DefaultPath);
+        try
+        {
+            var folder = Path.GetDirectoryName(path)!;
+            Directory.CreateDirectory(folder);
+            _reload = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => ReloadShared(path), app.Dispatcher);
+            _reload.Stop();
+            _watcher = new FileSystemWatcher(folder, Path.GetFileName(path))
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.CreationTime,
+            };
+            void Changed(object sender, FileSystemEventArgs e) => app.Dispatcher.BeginInvoke(RestartReload);
+            _watcher.Changed += Changed;
+            _watcher.Created += Changed;
+            _watcher.Renamed += Changed;
+            _watcher.EnableRaisingEvents = true;
+
+            // Backstop: change notifications were seen to go missing for this file now and then, so also look at its
+            // time stamp every couple of seconds (one cheap metadata read).
+            var lastWrite = File.GetLastWriteTimeUtc(path);
+            _poll = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) =>
+            {
+                var now = File.GetLastWriteTimeUtc(path);
+                if (now != lastWrite)
+                {
+                    lastWrite = now;
+                    RestartReload();
+                }
+            }, app.Dispatcher);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException)
+        {
+            Trace.TraceWarning($"Not following theme changes from other SkyCam apps: {ex.Message}");
+            _watcher?.Dispose();
+            _watcher = null;
+        }
+    }
+
+    // Writes come in bursts, and a read can catch a half-written file: wait for a quiet moment, then read once.
+    private void RestartReload()
+    {
+        _reload?.Stop();
+        _reload?.Start();
+    }
+
+    private void ReloadShared(string path)
+    {
+        _reload?.Stop();
+        if (!ThemeSettings.TryLoad(path, out var shared) || shared.Theme == _saved.Theme)
+        {
+            return; // half-written (another event follows), our own save, or only a brightness changed
+        }
+
+        _saved = _saved with { Theme = shared.Theme };
+        if (shared.Theme != _theme)
+        {
+            SetTheme(shared.Theme);
+        }
     }
 
     /// <summary>Night vision on, or back to the previous theme (Ctrl+Shift+N).</summary>

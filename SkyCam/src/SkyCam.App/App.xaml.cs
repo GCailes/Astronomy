@@ -7,6 +7,7 @@ using SkyCam.App.Services;
 using SkyCam.App.ViewModels;
 using SkyCam.Capture.FlashCap.Devices;
 using SkyCam.Core.Devices;
+using SkyCam.Core.Processes;
 using SkyCam.Core.Sources;
 using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;
@@ -22,6 +23,11 @@ public partial class App : Application
     {
         CrashLog.Install(this);
         base.OnStartup(e);
+        if (!SingleInstanceApp.Claim(this, SkyCamApps.Live))
+        {
+            Shutdown();
+            return;
+        }
 
         var builder = Host.CreateApplicationBuilder(e.Args);
         var options = new AppOptions();

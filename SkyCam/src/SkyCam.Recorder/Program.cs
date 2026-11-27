@@ -6,6 +6,7 @@ using SkyCam.Capture.FlashCap;
 using SkyCam.Capture.FlashCap.Devices;
 using SkyCam.Core;
 using SkyCam.Core.Devices;
+using SkyCam.Core.Processes;
 using SkyCam.Core.Recording;
 using SkyCam.Core.Storage;
 using SkyCam.Recorder;
@@ -40,6 +41,17 @@ if (options.List)
 
     return 0;
 }
+
+// One recorder at a time: a second would fight the first for the camera. It brings the first one's window forward.
+using var instance = SingleInstance.TryAcquire(SkyCamApps.Recorder);
+if (instance is null)
+{
+    SingleInstance.Activate(SkyCamApps.Recorder);
+    Console.Error.WriteLine("SkyCam.Recorder is already running (its window has been brought forward). Only one recorder can use the camera at a time.");
+    return 4;
+}
+
+instance.ListenForActivation(ConsoleWindow.BringForward);
 
 // Resolve --device once, then follow that camera by id (else name) across reconnects, so a re-plug that
 // changes the indexes can't switch the recording to another camera.

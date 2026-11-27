@@ -1,4 +1,5 @@
 using System.Windows;
+using SkyCam.Core.Processes;
 using SkyCam.Dialogs.Messages;
 using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;
@@ -17,6 +18,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (!SingleInstanceApp.Claim(this, SkyCamApps.Simulator))
+        {
+            Shutdown();
+            return;
+        }
+
         SimulatorOptions options;
         string? badCommandLine = null;
         try

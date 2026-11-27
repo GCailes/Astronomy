@@ -44,16 +44,45 @@ public sealed record ThemeSettings
     public static ThemeSettings Load(string? path = null)
     {
         path ??= DefaultPath;
+        if (!File.Exists(path))
+        {
+            return new ThemeSettings();
+        }
+
+        if (!TryLoad(path, out var settings, out var error))
+        {
+            Trace.TraceWarning($"Could not read theme settings from {path}: {error}");
+        }
+
+        return settings;
+    }
+
+    /// <summary>
+    /// Reads the settings, or returns false (with the defaults) if the file is missing, unreadable or half-written,
+    /// so a caller following another app's changes can ignore a read made mid-write.
+    /// </summary>
+    public static bool TryLoad(string path, out ThemeSettings settings) => TryLoad(path, out settings, out _);
+
+    private static bool TryLoad(string path, out ThemeSettings settings, out string? error)
+    {
+        settings = new ThemeSettings();
+        error = null;
         try
         {
-            return File.Exists(path)
-                ? (JsonSerializer.Deserialize<ThemeSettings>(File.ReadAllText(path), Json) ?? new ThemeSettings()).Normalized()
-                : new ThemeSettings();
+            var text = File.ReadAllText(path);
+            if (JsonSerializer.Deserialize<ThemeSettings>(text, Json) is not { } loaded)
+            {
+                error = "the file is empty";
+                return false;
+            }
+
+            settings = loaded.Normalized();
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
-            Trace.TraceWarning($"Could not read theme settings from {path}: {ex.Message}");
-            return new ThemeSettings();
+            error = ex.Message;
+            return false;
         }
     }
 

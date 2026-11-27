@@ -22,11 +22,12 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | `src/SkyCam.App` | Main WPF application |
 | `src/SkyCam.Simulator` | Simulator WPF application |
 | `src/SkyCam.Viewer` | Recordings viewer (WPF): browse, play, follow live, composites, export; never opens a camera |
+| `src/SkyCam.Launcher` | Launcher panel (WPF): a button per app, starts it or brings it forward; theme drop-down |
 | `src/SkyCam.Tools.CameraProbe` | Console tool for webcam characterisation |
 | `tests/` | Unit tests and detector tests scored against simulated ground truth |
 | `scenarios/` | Simulator scenarios (JSON) |
 
-WPF types belong only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer`, `SkyCam.Presentation` and `SkyCam.Dialogs`, and MVVM-framework types only in the three apps.
+WPF types belong only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer`, `SkyCam.Launcher`, `SkyCam.Presentation` and `SkyCam.Dialogs`, and MVVM-framework types only in the three apps.
 
 ## Build
 
@@ -38,6 +39,26 @@ dotnet test SkyCam.slnx
 ```
 
 Package versions are managed centrally in `Directory.Packages.props`.
+
+## The launcher
+
+`SkyCam.Launcher` is a small panel with one button per app: **Live view** (SkyCam), **Viewer**, **Simulator** and
+**Recorder**, plus the shared *Theme* drop-down. Hover a button for what the app does. Building the launcher builds
+the apps too.
+
+- **One copy of each.** Every app (the launcher included) runs once per Windows user. Starting one that is already
+  open, from the launcher, a shortcut or the command line, brings its window forward (restoring it if minimised)
+  instead of opening a second copy. Command-line options given to that second start are not passed on.
+- **Recorder.** Opens in a console window of its own. The options it gets are the `recorderArguments` line in
+  `%LOCALAPPDATA%\SkyCam\launcher-settings.json` (empty: record now, until Ctrl+C; e.g. `--schedule on --lat 52.5
+  --lon -1.5`; see `SkyCam.Recorder --help`). A second recorder, however started, says it is already running, brings
+  the first one's console forward and exits with code 4, so two can never fight over the camera. (`--list-devices`
+  and `--help` still work while one records.) In Windows Terminal, bringing the console forward may show the
+  terminal window but not the recorder's tab.
+- **Finding the apps.** The launcher looks next to itself (all apps published to one folder), then in each app's own
+  build folder (`src\SkyCam.Viewer\bin\Debug\net10.0-windows\…` for a launcher in the matching Debug folder). A path
+  under `programs` in the settings file, e.g. `"SkyCam.Viewer": "D:\SkyCam\SkyCam.Viewer.exe"`, overrides that.
+- The panel remembers where you left it.
 
 ## Choosing a camera
 
@@ -227,7 +248,8 @@ Scoring detections against the ground truth:
 
 ## Themes: Light, Dark and Night vision
 
-SkyCam, the Viewer and the Simulator share three themes. **Dark** is the default.
+SkyCam, the Viewer, the Simulator and the launcher share three themes. **Dark** is the default. Switching theme in
+any of them switches all the open ones.
 
 | Theme | What it looks like |
 |---|---|

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A small panel of buttons that starts (or brings forward) the other SkyCam apps. Opens no camera itself. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkyCam.Launcher.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.Core/SkyCam.Core.csproj" />
+    <ProjectReference Include="../SkyCam.Presentation/SkyCam.Presentation.csproj" />
+    <ProjectReference Include="../SkyCam.Dialogs/SkyCam.Dialogs.csproj" />
+  </ItemGroup>
+
+  <!--
+    Build order only: building the launcher builds the apps it starts, so they are there to find. Nothing of theirs is
+    referenced or copied; the launcher finds each app's own output folder (see AppLocator).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../SkyCam.App/SkyCam.App.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../SkyCam.Viewer/SkyCam.Viewer.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../SkyCam.Simulator/SkyCam.Simulator.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../SkyCam.Recorder/SkyCam.Recorder.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+</Project>
