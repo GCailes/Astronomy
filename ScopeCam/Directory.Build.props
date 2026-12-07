@@ -1,0 +1,5 @@
+<Project>
+  <!-- Same build settings as SkyCam (.NET 10, nullable, warnings as errors), so the shared SkyCam projects and
+       ScopeCam's own build alike. -->
+  <Import Project="../SkyCam/Directory.Build.props" />
+</Project>

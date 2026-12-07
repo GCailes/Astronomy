@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ScopeCam.Core/ScopeCam.Core.csproj" />
+    <ProjectReference Include="../../../SkyCam/src/SkyCam.Core/SkyCam.Core.csproj" />
+    <ProjectReference Include="../../../SkyCam/src/SkyCam.Capture.FlashCap/SkyCam.Capture.FlashCap.csproj" />
+    <ProjectReference Include="../../../SkyCam/src/SkyCam.Presentation/SkyCam.Presentation.csproj" />
+    <ProjectReference Include="../../../SkyCam/src/SkyCam.Dialogs/SkyCam.Dialogs.csproj" />
+  </ItemGroup>
+</Project>

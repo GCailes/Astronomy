@@ -1,0 +1,4 @@
+<Project>
+  <!-- Package versions come from SkyCam's list, so ScopeCam and the SkyCam projects it uses always agree. -->
+  <Import Project="../SkyCam/Directory.Packages.props" />
+</Project>

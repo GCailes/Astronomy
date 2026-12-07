@@ -5,6 +5,7 @@ One git repo for Gary's astronomy software. Each project is its own top-level fo
 | Folder | What it is |
 |---|---|
 | `SkyCam/` | All-sky camera software (.NET 10, WPF): live view, recorder, viewer, simulator, launcher. See `SkyCam/CLAUDE.md`. |
+| `ScopeCam/` | Telescope app for two USB cameras (finder and eyepiece): live view side by side or alone, and recording, in one WPF app. Uses SkyCam's projects. See `ScopeCam/CLAUDE.md`. |
 
 ## Working in this repo
 

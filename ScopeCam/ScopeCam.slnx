@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ScopeCam.App/ScopeCam.App.csproj" />
+    <Project Path="src/ScopeCam.Core/ScopeCam.Core.csproj" />
+  </Folder>
+  <Folder Name="/SkyCam (shared)/">
+    <Project Path="../SkyCam/src/SkyCam.Capture.FlashCap/SkyCam.Capture.FlashCap.csproj" />
+    <Project Path="../SkyCam/src/SkyCam.Core/SkyCam.Core.csproj" />
+    <Project Path="../SkyCam/src/SkyCam.Dialogs/SkyCam.Dialogs.csproj" />
+    <Project Path="../SkyCam/src/SkyCam.Presentation/SkyCam.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ScopeCam.Core.Tests/ScopeCam.Core.Tests.csproj" />
+  </Folder>
+</Solution>

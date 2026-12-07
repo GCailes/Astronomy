@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ScopeCam's own logic with no UI: which camera is which, saved settings, recording folders, exposure steps. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../SkyCam/src/SkyCam.Core/SkyCam.Core.csproj" />
+  </ItemGroup>
+</Project>
