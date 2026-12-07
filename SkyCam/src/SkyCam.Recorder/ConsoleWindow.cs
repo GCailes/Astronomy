@@ -27,8 +27,27 @@ internal static class ConsoleWindow
         SetForegroundWindow(window);
     }
 
+    /// <summary>
+    /// Waits for a key if the recorder has a console window of its own (started from the launcher or a shortcut), so a
+    /// message isn't lost when the window closes at once. Does nothing when run from a terminal or with redirected input.
+    /// </summary>
+    public static void PauseIfOwnWindow()
+    {
+        var processes = new uint[2];
+        if (Console.IsInputRedirected || GetConsoleProcessList(processes, (uint)processes.Length) != 1)
+        {
+            return;
+        }
+
+        Console.Error.WriteLine("Press any key to close this window.");
+        Console.ReadKey(intercept: true);
+    }
+
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetConsoleWindow();
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetConsoleProcessList(uint[] processList, uint processCount);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

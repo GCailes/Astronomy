@@ -8,6 +8,7 @@ using SkyCam.App.ViewModels;
 using SkyCam.Capture.FlashCap.Devices;
 using SkyCam.Core.Devices;
 using SkyCam.Core.Processes;
+using SkyCam.Dialogs.Messages;
 using SkyCam.Core.Sources;
 using SkyCam.Presentation;
 using SkyCam.Presentation.Theming;
@@ -33,6 +34,15 @@ public partial class App : Application
         var options = new AppOptions();
         builder.Configuration.Bind(options);
         ThemeManager.Instance.Initialize(this, options.Theme);
+
+        // Live view and the Recorder both use the camera: refuse to start while the Recorder runs (it is shown instead).
+        if (SingleInstance.RunningConflict(SkyCamApps.Live) is { } running)
+        {
+            ThemedMessageBox.ShowSafely(null, SkyCamApps.ConflictMessage(SkyCamApps.Live, running), "SkyCam", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SingleInstance.Activate(running);
+            Shutdown();
+            return;
+        }
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(TimeProvider.System);

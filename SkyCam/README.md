@@ -55,6 +55,9 @@ the apps too.
   the first one's console forward and exits with code 4, so two can never fight over the camera. (`--list-devices`
   and `--help` still work while one records.) In Windows Terminal, bringing the console forward may show the
   terminal window but not the recorder's tab.
+- **Live view or the Recorder, not both.** Both use the camera, and only one program can have it. Each refuses to
+  start while the other runs: it says why and brings the running one forward (the Recorder exits with code 5). The
+  launcher checks before starting either one. The Viewer and Simulator can run alongside anything.
 - **Only what is installed.** The launcher shows a button only for each app it finds (checked at start and each time
   the panel is brought forward); with none, it says so.
 - **Finding the apps.** The launcher looks next to itself (all apps published to one folder), in a sub-folder named

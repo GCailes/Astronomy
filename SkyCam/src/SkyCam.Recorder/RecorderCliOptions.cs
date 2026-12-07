@@ -12,7 +12,8 @@ internal sealed record RecorderCliOptions
         SkyCam.Recorder - records the camera's own MJPEG frames (FlashCap passthrough) to disk, unattended.
 
         Usage: SkyCam.Recorder [options]          (Ctrl+C stops cleanly; one copy at a time: a second
-                                                   brings the first forward and exits with code 4)
+                                                   brings the first forward and exits with code 4; it
+                                                   won't start while Live view runs: exit code 5)
                SkyCam.Recorder --list-devices      (or --list)
 
           --device <index|name>    DirectShow index (as --list-devices shows), or a name: exact,

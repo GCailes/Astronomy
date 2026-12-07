@@ -51,6 +51,15 @@ if (instance is null)
     return 4;
 }
 
+// Live view uses the same camera: don't start while it runs (it is brought forward instead).
+if (SingleInstance.RunningConflict(SkyCamApps.Recorder) is { } running)
+{
+    SingleInstance.Activate(running);
+    Console.Error.WriteLine(SkyCamApps.ConflictMessage(SkyCamApps.Recorder, running));
+    ConsoleWindow.PauseIfOwnWindow();
+    return 5;
+}
+
 instance.ListenForActivation(ConsoleWindow.BringForward);
 
 // Resolve --device once, then follow that camera by id (else name) across reconnects, so a re-plug that

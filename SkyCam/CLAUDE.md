@@ -15,6 +15,7 @@ Requires the .NET 10 SDK on Windows. Packages are managed centrally in `Director
 
 - WPF types only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer`, `SkyCam.Launcher`, `SkyCam.Presentation` and `SkyCam.Dialogs`. MVVM-framework types only in the apps. `SkyCam.Core` and `SkyCam.Simulation` have no UI.
 - Every app is single-instance per user (`SkyCam.Core.Processes.SingleInstance` plus `SingleInstanceApp` in Presentation): a second start brings the first copy forward and exits. The Recorder's second copy exits with code 4.
+- Live view (`SkyCam.App`) and the Recorder never run together (both use the camera): `SkyCamApps.ConflictsWith` lists the pairs; each app checks `SingleInstance.RunningConflict` at startup (Recorder exits with code 5), and the launcher checks before starting one. Gary chose this on 2026-12-07 and wants the Recorder kept as a separate app.
 
 ## Night vision (most important UI rule)
 

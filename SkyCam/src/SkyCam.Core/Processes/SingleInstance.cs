@@ -59,6 +59,12 @@ public sealed class SingleInstance : IDisposable
     }
 
     /// <summary>
+    /// The first app in <see cref="SkyCamApps.ConflictsWith"/> that is running now, or null. An app checks this after
+    /// claiming its own name, so two conflicting apps starting at the same moment can't both get past it.
+    /// </summary>
+    public static string? RunningConflict(string app) => SkyCamApps.ConflictsWith(app).FirstOrDefault(IsRunning);
+
+    /// <summary>
     /// Asks the running copy of <paramref name="app"/> to bring its window forward. Call from the process the user
     /// just started (it may hand the foreground on; Windows refuses that to a background process).
     /// </summary>
@@ -133,4 +139,30 @@ public static class SkyCamApps
     public const string Simulator = "Simulator";
     public const string Recorder = "Recorder";
     public const string Launcher = "Launcher";
+
+    /// <summary>The name shown to the user, e.g. "Live view".</summary>
+    public static string DisplayName(string app) => app switch
+    {
+        Live => "Live view",
+        _ => app,
+    };
+
+    /// <summary>
+    /// The apps that must not run at the same time as <paramref name="app"/>: Live view and the Recorder both use the
+    /// camera, and only one program can have it.
+    /// </summary>
+    public static IReadOnlyList<string> ConflictsWith(string app) => app switch
+    {
+        Live => [Recorder],
+        Recorder => [Live],
+        _ => [],
+    };
+
+    /// <summary>What to tell the user when <paramref name="app"/> can't start because <paramref name="running"/> is.</summary>
+    public static string ConflictMessage(string app, string running) =>
+        $"{DisplayName(app)} can't start while {InSentence(running)} is running: both use the camera, and only one " +
+        $"program can have it at a time. Close {InSentence(running)} first, then try again.";
+
+    // "the Recorder", but "Live view" (a name, not a thing).
+    private static string InSentence(string app) => app == Live ? DisplayName(app) : "the " + DisplayName(app);
 }

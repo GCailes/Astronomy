@@ -86,6 +86,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Live view and the Recorder both use the camera: don't start one while the other runs (show that one instead).
+        if (!SingleInstance.IsRunning(target.InstanceName) && SingleInstance.RunningConflict(target.InstanceName) is { } running)
+        {
+            ThemedMessageBox.ShowSafely(this, SkyCamApps.ConflictMessage(target.InstanceName, running), "SkyCam Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SingleInstance.Activate(running);
+            return;
+        }
+
         ReloadSettings(); // so a change to the recorder options applies without restarting the panel
         if (Launch(target, _settings) is { } problem)
         {
