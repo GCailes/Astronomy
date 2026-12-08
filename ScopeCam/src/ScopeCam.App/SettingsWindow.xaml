@@ -137,6 +137,18 @@
         </DataTemplate>
     </Window.Resources>
 
+    <DockPanel>
+    <!-- Changes take effect as they are made (the camera, exposure and gain live), so there is nothing to confirm
+         or cancel: just Close. -->
+    <Border DockPanel.Dock="Bottom" Padding="10,8" Background="{DynamicResource Theme.PanelBackground}"
+            BorderBrush="{DynamicResource Theme.PanelBorder}" BorderThickness="0,1,0,0">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Close" MinWidth="90" Margin="0" IsCancel="True"
+                    Click="OnCloseClick" ToolTip="Close this window (Esc). Your changes are already in use and saved." />
+            <TextBlock Style="{StaticResource Help}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"
+                       Text="Changes take effect straight away and are saved, so there is no OK or Cancel." />
+        </DockPanel>
+    </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="10">
             <!-- The two cameras side by side, like the pictures. -->
@@ -156,7 +168,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox Text="{Binding RecordRoot}" ToolTip="{Binding RecordRoot}"
+                        <TextBox Text="{Binding RecordRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding RecordRoot}"
                                  IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
                         <Button Grid.Column="1" Content="Browse…" Margin="6,2,0,2" Command="{Binding BrowseRecordRootCommand}"
                                 IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
@@ -183,4 +195,5 @@
             </GroupBox>
         </StackPanel>
     </ScrollViewer>
+    </DockPanel>
 </Window>

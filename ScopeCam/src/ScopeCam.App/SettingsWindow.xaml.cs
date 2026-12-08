@@ -18,6 +18,8 @@ public partial class SettingsWindow : Window
         DataContext = viewModel;
     }
 
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
