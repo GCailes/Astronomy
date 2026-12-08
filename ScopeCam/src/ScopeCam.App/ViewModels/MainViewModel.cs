@@ -28,20 +28,27 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _settingsPath = settingsPath;
         _ui = ui;
         _settings = ScopeSettingsFile.Load(settingsPath);
-        Finder = new CameraPaneViewModel(ScopeCamera.Finder, ui) { RecordThis = _settings.RecordFinder };
-        Eyepiece = new CameraPaneViewModel(ScopeCamera.Eyepiece, ui) { RecordThis = _settings.RecordEyepiece };
+        Finder = new CameraPaneViewModel(ScopeCamera.Finder, ui) { RecordThis = _settings.RecordFinder, ShowCrosshair = _settings.FinderCrosshair };
+        Eyepiece = new CameraPaneViewModel(ScopeCamera.Eyepiece, ui) { RecordThis = _settings.RecordEyepiece, ShowCrosshair = _settings.EyepieceCrosshair };
         Layout = _settings.Layout;
+        SplitRatio = _settings.SplitRatio;
+        ClockUtc = _settings.ClockUtc;
         RecordRoot = _settings.RecordRoot ?? ScopeSettings.DefaultRecordRoot;
+        UpdateClock(DateTimeOffset.Now);
         foreach (var pane in Panes)
         {
             pane.CameraPicked += OnCameraPicked;
             pane.ModePicked += OnModePicked;
             pane.PropertyChanged += (s, e) =>
             {
+                var p = (CameraPaneViewModel)s!;
                 if (e.PropertyName is nameof(CameraPaneViewModel.RecordThis))
                 {
-                    var p = (CameraPaneViewModel)s!;
                     Save(_settings.WithRecord(p.Camera, p.RecordThis));
+                }
+                else if (e.PropertyName is nameof(CameraPaneViewModel.ShowCrosshair))
+                {
+                    Save(_settings.WithCrosshair(p.Camera, p.ShowCrosshair));
                 }
                 else if (e.PropertyName is nameof(CameraPaneViewModel.State))
                 {
@@ -83,7 +90,41 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public bool AnyRunning => Panes.Any(p => !p.IsStopped);
 
+    /// <summary>The finder's share of the width when both are shown (moved with the splitter).</summary>
+    [ObservableProperty]
+    public partial double SplitRatio { get; set; } = 0.5;
+
+    /// <summary>The toolbar clock shows UTC (else local time).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClockLabel))]
+    public partial bool ClockUtc { get; set; }
+
+    /// <summary>E.g. <c>21:47:05</c>.</summary>
+    [ObservableProperty]
+    public partial string ClockText { get; private set; } = string.Empty;
+
+    public string ClockLabel => ClockUtc ? "UTC" : "LOCAL";
+
     partial void OnLayoutChanged(ViewLayout value) => Save(_settings with { Layout = value });
+
+    partial void OnSplitRatioChanged(double value) => Save(_settings with { SplitRatio = ScopeSettings.ClampSplit(value) });
+
+    partial void OnClockUtcChanged(bool value)
+    {
+        Save(_settings with { ClockUtc = value });
+        UpdateClock(DateTimeOffset.Now);
+    }
+
+    /// <summary>Called a few times a second by the window; the text changes once a second.</summary>
+    public void UpdateClock(DateTimeOffset now)
+    {
+        var shown = ClockUtc ? now.ToUniversalTime() : now.ToLocalTime();
+        ClockText = shown.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Click on the clock: UTC or local time.</summary>
+    [RelayCommand]
+    private void ToggleClock() => ClockUtc = !ClockUtc;
 
     partial void OnRecordRootChanged(string value)
     {

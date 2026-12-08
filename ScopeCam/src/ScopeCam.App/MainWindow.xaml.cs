@@ -1,10 +1,13 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ScopeCam.App.ViewModels;
+using ScopeCam.Core;
 using SkyCam.Presentation.Theming;
 
 namespace ScopeCam.App;
@@ -14,6 +17,9 @@ public partial class MainWindow : Window
     /// <summary>How long closing waits for the cameras (and recorders) to stop before closing anyway.</summary>
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>Each wheel notch zooms by this much.</summary>
+    private const double WheelZoomStep = 1.25;
+
     private const int WmDeviceChange = 0x0219;
     private const int DbtDeviceArrival = 0x8000;
     private const int DbtDeviceRemoveComplete = 0x8004;
@@ -21,11 +27,14 @@ public partial class MainWindow : Window
     private static readonly TimeSpan DeviceChangeSettle = TimeSpan.FromSeconds(1);
 
     private readonly MainViewModel _viewModel;
-    private DispatcherTimer? _deviceChangeTimer;
     private readonly DispatcherTimer _statsTimer;
+    private readonly DispatcherTimer _clockTimer;
+    private DispatcherTimer? _deviceChangeTimer;
+    private SettingsWindow? _settingsWindow;
     private CloseState _closeState;
     private WindowState _stateBeforeFullScreen;
     private bool _controlsBeforeFullScreen;
+    private Point? _dragFrom;
 
     public MainWindow(MainViewModel viewModel, bool autoStart = false)
     {
@@ -40,6 +49,18 @@ public partial class MainWindow : Window
                 pane.RefreshRecordStatus();
             }
         }, Dispatcher);
+        _clockTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal,
+            (_, _) => _viewModel.UpdateClock(DateTimeOffset.Now), Dispatcher);
+
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainViewModel.Layout))
+            {
+                ApplyLayout();
+            }
+        };
+        ApplyLayout();
+
         Loaded += async (_, _) =>
         {
             await _viewModel.RefreshCamerasAsync().ConfigureAwait(true);
@@ -57,15 +78,128 @@ public partial class MainWindow : Window
         ReadyToClose,
     }
 
-    /// <summary>Double-click a picture: that camera alone, or both again.</summary>
-    private void OnPictureMouseDown(object sender, MouseButtonEventArgs e)
+    // ---- Layout and splitter ----
+
+    /// <summary>
+    /// Both: the two columns share the width as the splitter left it. One camera: it gets all of it and the
+    /// splitter goes. (Set here rather than bound, because the splitter writes the column widths itself.)
+    /// </summary>
+    private void ApplyLayout()
     {
-        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: CameraPaneViewModel pane })
+        var layout = _viewModel.Layout;
+        var ratio = ScopeSettings.ClampSplit(_viewModel.SplitRatio);
+        var both = layout == ViewLayout.SideBySide;
+        FinderColumn.Width = layout.Shows(ScopeCamera.Finder) ? new GridLength(both ? ratio : 1, GridUnitType.Star) : new GridLength(0);
+        EyepieceColumn.Width = layout.Shows(ScopeCamera.Eyepiece) ? new GridLength(both ? 1 - ratio : 1, GridUnitType.Star) : new GridLength(0);
+        Splitter.Visibility = both ? Visibility.Visible : Visibility.Collapsed;
+        FinderPicture.Visibility = layout.Shows(ScopeCamera.Finder) ? Visibility.Visible : Visibility.Collapsed;
+        EyepiecePicture.Visibility = layout.Shows(ScopeCamera.Eyepiece) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnSplitterDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        var finder = FinderColumn.ActualWidth;
+        var eyepiece = EyepieceColumn.ActualWidth;
+        if (finder + eyepiece > 0)
         {
-            _viewModel.ToggleAloneCommand.Execute(pane.Camera);
+            _viewModel.SplitRatio = ScopeSettings.ClampSplit(finder / (finder + eyepiece));
+            ApplyLayout();
+        }
+    }
+
+    private void OnSplitterDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        _viewModel.SplitRatio = 0.5;
+        ApplyLayout();
+        e.Handled = true;
+    }
+
+    // ---- Zoom and pan on a picture ----
+
+    private static CameraPaneViewModel? PaneOf(object sender) =>
+        sender is FrameworkElement { DataContext: CameraPaneViewModel pane } ? pane : null;
+
+    private void OnViewSizeChanged(object sender, SizeChangedEventArgs e) => PushViewSize((FrameworkElement)sender);
+
+    /// <summary>The first size can arrive before the picture knows its camera, so the camera is told again then.</summary>
+    private void OnViewDataContextChanged(object sender, DependencyPropertyChangedEventArgs e) => PushViewSize((FrameworkElement)sender);
+
+    private static void PushViewSize(FrameworkElement view)
+    {
+        if (view.DataContext is CameraPaneViewModel pane && view.ActualWidth > 0 && view.ActualHeight > 0)
+        {
+            var dpi = VisualTreeHelper.GetDpi(view);
+            pane.SetViewSize(view.ActualWidth, view.ActualHeight, dpi.DpiScaleX);
+        }
+    }
+
+    private void OnViewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (PaneOf(sender) is { } pane)
+        {
+            var at = e.GetPosition((IInputElement)sender);
+            pane.ZoomAt(Math.Pow(WheelZoomStep, e.Delta / 120.0), at.X, at.Y);
             e.Handled = true;
         }
     }
+
+    private void OnViewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (PaneOf(sender) is not { } pane)
+        {
+            return;
+        }
+
+        if (e.ClickCount == 2)
+        {
+            // Double-click: this camera alone, or both again.
+            ((UIElement)sender).ReleaseMouseCapture();
+            _dragFrom = null;
+            _viewModel.ToggleAloneCommand.Execute(pane.Camera);
+            e.Handled = true;
+            return;
+        }
+
+        _dragFrom = e.GetPosition((IInputElement)sender);
+        ((UIElement)sender).CaptureMouse();
+    }
+
+    private void OnViewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_dragFrom is not { } from || e.LeftButton != MouseButtonState.Pressed || PaneOf(sender) is not { } pane)
+        {
+            return;
+        }
+
+        var now = e.GetPosition((IInputElement)sender);
+        pane.PanBy(now.X - from.X, now.Y - from.Y);
+        _dragFrom = now;
+    }
+
+    private void OnViewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        _dragFrom = null;
+        ((UIElement)sender).ReleaseMouseCapture();
+    }
+
+    private void OnViewLostCapture(object sender, MouseEventArgs e) => _dragFrom = null;
+
+    // ---- Toolbar ----
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (_settingsWindow is { } open)
+        {
+            SkyCam.Presentation.SingleInstanceApp.BringForward(open);
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_viewModel) { Owner = this };
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    private void OnNightVisionClick(object sender, RoutedEventArgs e) => ThemeManager.Instance.ToggleNightVision();
 
     private void OnFullScreenClick(object sender, RoutedEventArgs e) => SetFullScreen(true);
 
@@ -84,7 +218,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Full screen: no title bar or controls, the pictures fill the screen. Esc or F11 comes back.</summary>
+    /// <summary>Full screen: no title bar or toolbar, the pictures fill the screen. Esc or F11 comes back.</summary>
     private void SetFullScreen(bool on)
     {
         if (on == _viewModel.IsFullScreen)
@@ -114,6 +248,8 @@ public partial class MainWindow : Window
 
         _viewModel.IsFullScreen = on;
     }
+
+    // ---- Cameras plugged in and out ----
 
     /// <summary>
     /// Windows broadcasts WM_DEVICECHANGE whenever a device is added, removed, enabled or disabled. It comes in
@@ -147,6 +283,8 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- Closing ----
+
     /// <summary>
     /// The first close is cancelled while both cameras stop (recorders close their files and the cameras are
     /// released); the window then closes from a fresh dispatcher callback.
@@ -169,6 +307,7 @@ public partial class MainWindow : Window
             default:
                 e.Cancel = true;
                 _closeState = CloseState.ShuttingDown;
+                _settingsWindow?.Close();
                 _ = ShutdownThenCloseAsync();
                 return;
         }
@@ -177,6 +316,7 @@ public partial class MainWindow : Window
     private async Task ShutdownThenCloseAsync()
     {
         _statsTimer.Stop();
+        _clockTimer.Stop();
         try
         {
             var stop = _viewModel.DisposeAsync().AsTask();

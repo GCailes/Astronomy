@@ -3,170 +3,119 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:ScopeCam.App"
         xmlns:vm="clr-namespace:ScopeCam.App.ViewModels"
+        xmlns:controls="clr-namespace:ScopeCam.App.Controls"
         xmlns:core="clr-namespace:ScopeCam.Core;assembly=ScopeCam.Core"
         xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
-        xmlns:theming="clr-namespace:SkyCam.Presentation.Theming;assembly=SkyCam.Presentation"
-        xmlns:devices="clr-namespace:SkyCam.Core.Devices;assembly=SkyCam.Core"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="ScopeCam" Height="800" Width="1400" MinWidth="800" MinHeight="480">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-        <pres:InverseBooleanConverter x:Key="InverseBool" />
         <pres:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
         <pres:EnumToBooleanConverter x:Key="EnumToBool" />
-        <local:LayoutToColumnWidthConverter x:Key="LayoutToWidth" />
-        <local:LayoutToVisibilityConverter x:Key="LayoutToVis" />
 
-        <Style TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
-            <Setter Property="Margin" Value="0,0,0,8" />
-            <Setter Property="Padding" Value="6" />
-        </Style>
-        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-            <Setter Property="Margin" Value="0,2" />
-        </Style>
-        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="Margin" Value="0,2,6,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="Margin" Value="0,2,6,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
             <Setter Property="Margin" Value="0,2,12,2" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style TargetType="TextBlock" x:Key="Help">
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Margin" Value="0,1,0,4" />
-            <Setter Property="Foreground" Value="{DynamicResource Theme.SecondaryText}" />
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style TargetType="TextBlock" x:Key="Warning" BasedOn="{StaticResource Help}">
-            <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
-            <Setter Property="FontSize" Value="12" />
+        <!-- A thin divider between groups in the toolbar. -->
+        <Style TargetType="Border" x:Key="ToolbarDivider">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Margin" Value="8,4,14,4" />
+            <Setter Property="Background" Value="{DynamicResource Theme.PanelBorder}" />
         </Style>
 
-        <!-- One camera's picture: the image, its name and frame rate over the top-left, REC while recording, and a
-             note while it is off. Double-click: this camera alone, or back to both. -->
+        <!-- Small buttons on the bar over each picture. -->
+        <Style TargetType="Button" x:Key="PaneButton" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="MinWidth" Value="28" />
+        </Style>
+        <Style TargetType="ToggleButton" x:Key="PaneToggle" BasedOn="{StaticResource {x:Type ToggleButton}}">
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+        </Style>
+
+        <!-- One camera: the picture (wheel to zoom, drag to pan, double-click for this camera alone), the optional
+             crosshair on the middle of the camera's picture, its name and REC over the top, and its own bar of
+             buttons along the bottom. -->
         <DataTemplate x:Key="PictureTemplate" DataType="{x:Type vm:CameraPaneViewModel}">
-            <Border Background="{DynamicResource Theme.ImageBackground}" BorderBrush="{DynamicResource Theme.PanelBorder}"
-                    BorderThickness="1" Margin="2" MouseLeftButtonDown="OnPictureMouseDown"
-                    ToolTip="Double-click: show this camera alone, or both again">
-                <Grid>
-                    <Image Source="{Binding Image}" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear"
-                           AutomationProperties.Name="{Binding Title}" />
-                    <TextBlock Text="{Binding IdleText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
-                               TextAlignment="Center" Margin="20" FontSize="14" Foreground="{DynamicResource Theme.SecondaryText}"
-                               Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVis}}" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6">
-                        <Border Background="{DynamicResource Theme.OverlayBackground}" CornerRadius="3" Padding="6,2">
-                            <TextBlock Text="{Binding Overlay}" Foreground="{DynamicResource Theme.OverlayText}" />
-                        </Border>
-                        <Border Background="{DynamicResource Theme.OverlayBackground}" CornerRadius="3" Padding="6,2" Margin="6,0,0,0"
-                                Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="● REC" FontWeight="Bold" Foreground="{DynamicResource Theme.Error}" />
-                        </Border>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </DataTemplate>
+            <Border BorderBrush="{DynamicResource Theme.PanelBorder}" BorderThickness="1">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Theme.PanelBackground}" Padding="6,3">
+                        <WrapPanel>
+                            <Button Content="Start" Command="{Binding StartCommand}" Style="{StaticResource PaneButton}"
+                                    Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Start this camera" />
+                            <Button Content="Stop" Command="{Binding StopCommand}" Style="{StaticResource PaneButton}"
+                                    Visibility="{Binding IsStopped, Converter={StaticResource InverseBoolToVis}}"
+                                    ToolTip="Stop this camera" />
+                            <Border Width="1" Margin="4,2,8,2" Background="{DynamicResource Theme.PanelBorder}" />
+                            <Button Content="−" Command="{Binding ZoomOutCommand}" Style="{StaticResource PaneButton}"
+                                    IsEnabled="{Binding CanZoom}" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (or the mouse wheel)" />
+                            <TextBlock Text="{Binding ZoomText}" MinWidth="78" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <Button Content="+" Command="{Binding ZoomInCommand}" Style="{StaticResource PaneButton}"
+                                    IsEnabled="{Binding CanZoom}" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (or the mouse wheel)" />
+                            <Button Content="1:1" Command="{Binding ActualPixelsCommand}" Style="{StaticResource PaneButton}"
+                                    IsEnabled="{Binding CanZoom}" ToolTip="One camera pixel per screen pixel" />
+                            <Button Content="Fit" Command="{Binding FitViewCommand}" Style="{StaticResource PaneButton}"
+                                    IsEnabled="{Binding CanZoom}" ToolTip="The whole picture, centred" />
+                            <Button Content="Re-centre" Command="{Binding RecentreCommand}" Style="{StaticResource PaneButton}"
+                                    IsEnabled="{Binding CanZoom}" ToolTip="Back to the middle of the picture, at the same zoom" />
+                            <Border Width="1" Margin="4,2,8,2" Background="{DynamicResource Theme.PanelBorder}" />
+                            <ToggleButton Content="✛ Crosshair" IsChecked="{Binding ShowCrosshair}" Style="{StaticResource PaneToggle}"
+                                          ToolTip="A crosshair on the middle of this camera's picture (it moves with zoom and pan)" />
+                        </WrapPanel>
+                    </Border>
 
-        <!-- One camera's settings in the side panel. -->
-        <DataTemplate x:Key="CameraControlsTemplate" DataType="{x:Type vm:CameraPaneViewModel}">
-            <GroupBox Header="{Binding Title}">
-                <StackPanel>
-                    <StackPanel IsEnabled="{Binding IsStopped}">
-                        <TextBlock Text="Camera" />
+                    <Border x:Name="ViewHost" Background="{DynamicResource Theme.ImageBackground}" ClipToBounds="True" Cursor="Hand"
+                            SizeChanged="OnViewSizeChanged" DataContextChanged="OnViewDataContextChanged" MouseWheel="OnViewMouseWheel"
+                            MouseLeftButtonDown="OnViewMouseDown" MouseMove="OnViewMouseMove" MouseLeftButtonUp="OnViewMouseUp"
+                            LostMouseCapture="OnViewLostCapture"
+                            ToolTip="Wheel: zoom · drag: move · double-click: this camera alone, or both again">
                         <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding SelectedCamera}" MaxDropDownHeight="300"
-                                      AutomationProperties.Name="{Binding Title, StringFormat={}{0} camera}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type devices:CameraDevice}">
-                                        <StackPanel Margin="0,1">
-                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding CapabilityHint}" FontSize="11" Opacity="0.8" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Grid.Column="1" Content="&#xE72C;" FontFamily="Segoe MDL2 Assets" Padding="6,3" Margin="4,2,0,2"
-                                    Command="{Binding DataContext.RefreshCamerasCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    AutomationProperties.Name="Refresh cameras"
-                                    ToolTip="List the cameras again (it also refreshes by itself when one is plugged in or removed)" />
-                        </Grid>
-                        <TextBlock Text="{Binding CameraMessage}" Style="{StaticResource Warning}" />
+                            <!-- Drawn at the view's own pixel size, so Fill is one to one. -->
+                            <Image Source="{Binding Image}" Stretch="Fill" AutomationProperties.Name="{Binding Title}" />
 
-                        <TextBlock Text="Resolution" Margin="0,4,0,0" />
-                        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MaxDropDownHeight="360"
-                                  AutomationProperties.Name="{Binding Title, StringFormat={}{0} resolution}"
-                                  ToolTip="The sizes and frame rates this camera offers, largest first. MJPEG gives the full frame rate and small files.">
-                            <ComboBox.ItemContainerStyle>
-                                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                                    <Setter Property="ToolTip" Value="{Binding ToolTip}" />
-                                </Style>
-                            </ComboBox.ItemContainerStyle>
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate DataType="{x:Type devices:CameraModeChoice}">
-                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
+                            <Canvas IsHitTestVisible="False" Visibility="{Binding CrosshairVisible, Converter={StaticResource BoolToVis}}">
+                                <Canvas.RenderTransform>
+                                    <TranslateTransform X="{Binding CrosshairX}" Y="{Binding CrosshairY}" />
+                                </Canvas.RenderTransform>
+                                <Line X1="-10000" Y1="0" X2="-8" Y2="0" Stroke="{DynamicResource Theme.Warning}" StrokeThickness="1" />
+                                <Line X1="8" Y1="0" X2="10000" Y2="0" Stroke="{DynamicResource Theme.Warning}" StrokeThickness="1" />
+                                <Line X1="0" Y1="-10000" X2="0" Y2="-8" Stroke="{DynamicResource Theme.Warning}" StrokeThickness="1" />
+                                <Line X1="0" Y1="8" X2="0" Y2="10000" Stroke="{DynamicResource Theme.Warning}" StrokeThickness="1" />
+                                <Ellipse Canvas.Left="-30" Canvas.Top="-30" Width="60" Height="60" Stroke="{DynamicResource Theme.Warning}" StrokeThickness="1" />
+                            </Canvas>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <Button Content="Start" Command="{Binding StartCommand}" MinWidth="70" />
-                        <Button Content="Stop" Command="{Binding StopCommand}" MinWidth="70" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,2" />
-                    <TextBlock Style="{StaticResource Help}" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
-                        <Run Text="{Binding Frames, Mode=OneWay}" /><Run Text=" frames, " /><Run Text="{Binding Dropped, Mode=OneWay}" /><Run Text=" dropped" />
-                    </TextBlock>
+                            <TextBlock Text="{Binding IdleText}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       TextAlignment="Center" Margin="20" FontSize="14" Foreground="{DynamicResource Theme.SecondaryText}"
+                                       Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVis}}" />
 
-                    <CheckBox Content="Record this camera" IsChecked="{Binding RecordThis}" Margin="0,6,0,2"
-                              ToolTip="Untick to leave this camera out when Record is on (you can change it while recording)." />
-                    <TextBlock Text="{Binding RecordStatus}" Style="{StaticResource Help}" />
-
-                    <Expander Header="Exposure and gain" Margin="0,6,0,0" IsExpanded="True"
-                              Visibility="{Binding ControlAvailable, Converter={StaticResource BoolToVis}}">
-                        <StackPanel Margin="4,4,0,0">
-                            <CheckBox Content="Auto exposure (the camera decides)" IsChecked="{Binding AutoExposure}" Margin="0,2"
-                                      ToolTip="Off: you choose the exposure time below, as you usually need to at night." />
-                            <TextBlock Text="Exposure time" Margin="0,4,0,0" />
-                            <ComboBox ItemsSource="{Binding ExposureStepList}" DisplayMemberPath="Label" SelectedValuePath="Value"
-                                      SelectedValue="{Binding Exposure}" IsEnabled="{Binding ExposureEnabled}" MaxDropDownHeight="360"
-                                      AutomationProperties.Name="{Binding Title, StringFormat={}{0} exposure time}"
-                                      ToolTip="Longer is brighter but gives fewer frames per second. Times are the driver's nominal ones; a camera's real times can differ." />
-                            <StackPanel Visibility="{Binding GainAvailable, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Margin="0,4,0,0">
-                                    <Run Text="Gain " /><Run Text="{Binding Gain, Mode=OneWay, StringFormat={}{0:0}}" />
-                                </TextBlock>
-                                <Slider Minimum="{Binding GainMin}" Maximum="{Binding GainMax}" Value="{Binding Gain}"
-                                        SmallChange="1" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="1"
-                                        AutomationProperties.Name="{Binding Title, StringFormat={}{0} gain}"
-                                        ToolTip="Brighter without slowing the frame rate, at the cost of noise." />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" IsHitTestVisible="False">
+                                <Border Background="{DynamicResource Theme.OverlayBackground}" CornerRadius="3" Padding="6,2">
+                                    <TextBlock Text="{Binding Overlay}" Foreground="{DynamicResource Theme.OverlayText}" />
+                                </Border>
+                                <Border Background="{DynamicResource Theme.OverlayBackground}" CornerRadius="3" Padding="6,2" Margin="6,0,0,0"
+                                        Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="● REC" FontWeight="Bold" Foreground="{DynamicResource Theme.Error}" />
+                                </Border>
                             </StackPanel>
-                            <TextBlock Style="{StaticResource Help}" Text="Changes go to the camera at once." />
-                        </StackPanel>
-                    </Expander>
-                </StackPanel>
-            </GroupBox>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
         </DataTemplate>
     </Window.Resources>
 
@@ -179,12 +128,23 @@
     </Window.InputBindings>
 
     <DockPanel>
-        <!-- Top bar: what to show, both cameras on or off, Record, and the theme. -->
-        <Border DockPanel.Dock="Top" Padding="10,5" Background="{DynamicResource Theme.PanelBackground}"
+        <!-- The toolbar: clock, which cameras to show, start/stop, record, night vision, full screen, settings. -->
+        <Border DockPanel.Dock="Top" Padding="10,4" Background="{DynamicResource Theme.PanelBackground}"
                 BorderBrush="{DynamicResource Theme.PanelBorder}" BorderThickness="0,0,0,1"
                 Visibility="{Binding ShowControls, Converter={StaticResource BoolToVis}}">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <Button Command="{Binding ToggleClockCommand}" Padding="4,2" Margin="0,0,2,0" Background="Transparent" BorderThickness="0"
+                            AutomationProperties.Name="Clock" ToolTip="Click to switch between local time and UTC">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:SevenSegmentDisplay Text="{Binding ClockText}" DigitHeight="26" VerticalAlignment="Center"
+                                                          Foreground="{DynamicResource Theme.Text}" />
+                            <TextBlock Text="{Binding ClockLabel}" FontSize="10" Margin="6,0,0,1" VerticalAlignment="Bottom"
+                                       Foreground="{DynamicResource Theme.SecondaryText}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Style="{StaticResource ToolbarDivider}" />
                     <TextBlock Text="Show" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <RadioButton Content="Both" GroupName="Layout" ToolTip="Both cameras side by side (Ctrl+1)"
                                  IsChecked="{Binding Layout, Converter={StaticResource EnumToBool}, ConverterParameter=SideBySide}" />
@@ -193,50 +153,47 @@
                     <RadioButton Content="Eyepiece" GroupName="Layout" ToolTip="The eyepiece camera alone (Ctrl+3). Or double-click its picture."
                                  IsChecked="{Binding Layout, Converter={StaticResource EnumToBool}, ConverterParameter=Eyepiece}" />
 
-                    <Button Content="Start both" Command="{Binding StartBothCommand}" Margin="12,2,6,2"
-                            ToolTip="Start each camera that is off" />
-                    <Button Content="Stop both" Command="{Binding StopBothCommand}" />
-                    <ToggleButton Content="● Record" IsChecked="{Binding IsRecording}" AutomationProperties.Name="Record"
-                                  ToolTip="Record every running camera that has 'Record this camera' ticked (Ctrl+R). A camera started later joins in." />
-                    <Button Content="Full screen" Click="OnFullScreenClick" ToolTip="Pictures only, filling the screen (F11; Esc to leave)" />
-                    <Button Content="Hide controls" Command="{Binding ToggleControlsCommand}" ToolTip="Pictures only, in this window (Ctrl+H to bring the controls back)" />
+                    <Border Style="{StaticResource ToolbarDivider}" />
+                    <Button Content="Start both" Command="{Binding StartBothCommand}" ToolTip="Start each camera that is off" />
+                    <Button Content="Stop both" Command="{Binding StopBothCommand}" ToolTip="Stop both cameras" />
+
+                    <Border Style="{StaticResource ToolbarDivider}" />
+                    <Button Content="● Record" Command="{Binding ToggleRecordingCommand}" AutomationProperties.Name="Record"
+                            Visibility="{Binding IsRecording, Converter={StaticResource InverseBoolToVis}}"
+                            ToolTip="Start recording every running camera that has 'Record this camera' ticked in Settings (Ctrl+R). A camera started later joins in." />
+                    <Button Command="{Binding ToggleRecordingCommand}" AutomationProperties.Name="Stop recording"
+                            Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}" ToolTip="Stop recording (Ctrl+R)">
+                        <TextBlock Text="■ Stop recording" FontWeight="SemiBold" Foreground="{DynamicResource Theme.Error}" />
+                    </Button>
                 </StackPanel>
-                <theming:ThemeSelector DockPanel.Dock="Right" VerticalAlignment="Center" />
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Night vision" Click="OnNightVisionClick" ToolTip="Switch night vision on or off, in every SkyCam app too (Ctrl+Shift+N)" />
+                    <Button Content="Full screen" Click="OnFullScreenClick" ToolTip="Pictures only, filling the screen (F11; Esc to leave)" />
+                    <Button Click="OnSettingsClick" Margin="0,2,0,2" AutomationProperties.Name="Settings"
+                            ToolTip="Cameras, resolutions, exposure and gain, recordings folder and theme">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="Settings" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </DockPanel>
         </Border>
 
-        <ScrollViewer DockPanel.Dock="Left" Width="320" VerticalScrollBarVisibility="Auto"
-                      Visibility="{Binding ShowControls, Converter={StaticResource BoolToVis}}">
-            <StackPanel Margin="10">
-                <ContentControl Content="{Binding Finder}" ContentTemplate="{StaticResource CameraControlsTemplate}" Focusable="False" />
-                <ContentControl Content="{Binding Eyepiece}" ContentTemplate="{StaticResource CameraControlsTemplate}" Focusable="False" />
-
-                <GroupBox Header="Recordings folder">
-                    <StackPanel>
-                        <TextBox Text="{Binding RecordRoot}" ToolTip="{Binding RecordRoot}"
-                                 IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
-                        <Button Content="Browse…" HorizontalAlignment="Left" Command="{Binding BrowseRecordRootCommand}"
-                                IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
-                        <TextBlock Style="{StaticResource Help}"
-                                   Text="Each camera records into its own sub-folder (Finder, Eyepiece), as the camera's own JPEG frames, in the same layout as SkyCam's recorder, so SkyCam's Viewer can play them back." />
-                    </StackPanel>
-                </GroupBox>
-
-                <TextBlock Style="{StaticResource Help}"
-                           Text="Keys: Ctrl+1 both, Ctrl+2 finder, Ctrl+3 eyepiece, Ctrl+R record, Ctrl+H hide controls, F11 full screen, Ctrl+Shift+N night vision." />
-            </StackPanel>
-        </ScrollViewer>
-
-        <!-- The pictures: two columns; the one the layout doesn't show gets no width. -->
-        <Grid Margin="4" Background="{DynamicResource Theme.ImageBackground}">
+        <!-- The pictures. Column widths are set in code: the splitter moves them when both are shown. -->
+        <Grid x:Name="Pictures" Margin="4" Background="{DynamicResource Theme.ImageBackground}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{Binding Layout, Converter={StaticResource LayoutToWidth}, ConverterParameter=Finder}" />
-                <ColumnDefinition Width="{Binding Layout, Converter={StaticResource LayoutToWidth}, ConverterParameter=Eyepiece}" />
+                <ColumnDefinition x:Name="FinderColumn" Width="*" MinWidth="0" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="Auto" />
+                <ColumnDefinition x:Name="EyepieceColumn" Width="*" MinWidth="0" />
             </Grid.ColumnDefinitions>
-            <ContentControl Content="{Binding Finder}" ContentTemplate="{StaticResource PictureTemplate}" Focusable="False"
-                            Visibility="{Binding Layout, Converter={StaticResource LayoutToVis}, ConverterParameter=Finder}" />
-            <ContentControl Grid.Column="1" Content="{Binding Eyepiece}" ContentTemplate="{StaticResource PictureTemplate}" Focusable="False"
-                            Visibility="{Binding Layout, Converter={StaticResource LayoutToVis}, ConverterParameter=Eyepiece}" />
+            <ContentControl x:Name="FinderPicture" Content="{Binding Finder}" ContentTemplate="{StaticResource PictureTemplate}" Focusable="False" />
+            <GridSplitter x:Name="Splitter" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Background="{DynamicResource Theme.PanelBorder}"
+                          DragCompleted="OnSplitterDragCompleted" MouseDoubleClick="OnSplitterDoubleClick"
+                          ToolTip="Drag to share the width between the cameras; double-click for half and half" />
+            <ContentControl x:Name="EyepiecePicture" Grid.Column="2" Content="{Binding Eyepiece}" ContentTemplate="{StaticResource PictureTemplate}" Focusable="False" />
         </Grid>
     </DockPanel>
 </Window>

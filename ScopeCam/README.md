@@ -32,20 +32,31 @@ this run only.
 
 ## Using it
 
-- **Choosing the cameras.** Each camera (Finder, Eyepiece) has its own camera and resolution drop-downs in the side
-  panel. With nothing remembered, the first two cameras are used in Windows' order. Your choice is remembered by
+- **The window.** A toolbar along the top, then the two pictures. The toolbar has a seven-segment clock (click it to
+  switch between local time and UTC), *Show: Both / Finder / Eyepiece*, *Start both* / *Stop both*, *● Record* /
+  *■ Stop recording*, *Night vision*, *Full screen* and *Settings*. Each picture has its own bar underneath: Start or
+  Stop, zoom (−, +, 1:1, Fit), *Re-centre* and *Crosshair*.
+- **Settings** (toolbar button) opens a separate window, which can stay open while the cameras run: each camera's
+  camera, resolution, exposure and gain, *Record this camera* and *Crosshair*; the recordings folder; the theme.
+- **Choosing the cameras.** Each camera (Finder, Eyepiece) has its own camera and resolution drop-downs in
+  Settings. With nothing remembered, the first two cameras are used in Windows' order. Your choice is remembered by
   the camera's device id and name, not its number, so it survives plugging cameras in a different order. Picking
   for one role the camera the other role has swaps them. A remembered camera that isn't plugged in shows a note;
   ScopeCam never quietly uses a different camera instead. The list refreshes by itself when a camera is plugged in
   or removed (or press ⟳).
-- **Start and stop.** Each camera has Start and Stop; *Start both* and *Stop both* are in the top bar.
-- **What to show.** *Show: Both / Finder / Eyepiece* in the top bar (Ctrl+1, Ctrl+2, Ctrl+3). Double-click a picture
-  to show that camera alone; double-click again for both. *Hide controls* (Ctrl+H) gives the pictures the whole
-  window; *Full screen* (F11, Esc to leave) the whole screen. The overlay on each picture shows its name, mode and
-  frame rate.
-- **Exposure and gain.** Shown while a camera runs. Changes go to the camera at once. Times are the driver's
+- **What to show.** *Show: Both / Finder / Eyepiece* in the toolbar (Ctrl+1, Ctrl+2, Ctrl+3). Double-click a picture
+  to show that camera alone; double-click again for both. With both shown, drag the bar between them to share the
+  width (remembered; double-click it for half and half). Ctrl+H hides the toolbar; *Full screen* (F11, Esc to
+  leave) fills the screen. The overlay on each picture shows its name, mode and frame rate.
+- **Zoom and pan.** Each camera on its own: the mouse wheel zooms where the mouse is, dragging moves the picture,
+  and the bar's −, + , 1:1 (one camera pixel per screen pixel), Fit (whole picture) and *Re-centre* (back to the
+  middle, same zoom). Up to 8 screen pixels per camera pixel. Only the visible part is scaled to the screen, so a
+  4K camera zoomed in shows its full detail. Zoom affects the display only, never the recording.
+- **Crosshair.** Optional on each camera (remembered): a line across, a line down and a ring, on the middle of the
+  camera's picture, moving with zoom and pan. Display only.
+- **Exposure and gain.** In Settings, while a camera runs. Changes go to the camera at once. Times are the driver's
   nominal ones; a cheap camera's real times can differ.
-- **Recording.** *● Record* (Ctrl+R) records every running camera that has *Record this camera* ticked; a camera
+- **Recording.** *● Record* (Ctrl+R) in the toolbar records every running camera that has *Record this camera* ticked; a camera
   started while Record is on joins in, and you can tick or untick a camera while recording. Each camera records
   into its own sub-folder of the recordings folder (default `%USERPROFILE%\ScopeCam\recordings`):
 

@@ -39,7 +39,9 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     private static readonly TimeSpan FpsWindow = TimeSpan.FromSeconds(2);
 
     private readonly SynchronizationContext _ui;
-    private readonly FramePreviewRenderer _renderer = new() { MaxWidth = 1920 };
+    private const double ZoomStep = 1.5;
+
+    private readonly FramePreviewRenderer _renderer = new();
     private readonly SemaphoreSlim _recorderGate = new(1, 1);
     private readonly SemaphoreSlim _applyGate = new(1, 1);
     private CancellationTokenSource? _runCts;
@@ -49,7 +51,14 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     private string? _sourceName;
     private string? _recordRoot;
     private double _minFreeGb = 10;
+    // The preview slot: 1 while a frame is being drawn or waits to be shown. Its holder alone may use or replace _last.
     private int _previewPending;
+    private int _viewDirty;
+    private Frame? _last;
+    private volatile ViewTransform _view = ViewTransform.Fit;
+    private int _viewPixelWidth;
+    private int _viewPixelHeight;
+    private double _pixelsPerUnit = 1;
     private bool _showingSettings;
     private bool _settingsDirty;
 
@@ -88,7 +97,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     public partial string CameraMessage { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRunning), nameof(IsStopped), nameof(IsBusy), nameof(IdleText))]
+    [NotifyPropertyChangedFor(nameof(IsRunning), nameof(IsStopped), nameof(IsBusy), nameof(IdleText), nameof(CrosshairVisible), nameof(CanZoom), nameof(Overlay))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand))]
     public partial PaneState State { get; private set; }
 
@@ -415,8 +424,12 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
                 left.Dispose();
             }
 
+            await ReleaseLastAsync().ConfigureAwait(true);
             Image = null;
             Fps = 0;
+            ImageWidth = 0;
+            ImageHeight = 0;
+            OnPropertyChanged(nameof(CrosshairVisible));
             if (ReferenceEquals(_runCts, cts))
             {
                 _runCts = null;
@@ -458,19 +471,13 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
                     if ((lastPreview == 0 || time.GetElapsedTime(lastPreview, now) >= MinPreviewInterval)
                         && Interlocked.CompareExchange(ref _previewPending, 1, 0) == 0)
                     {
+                        // Holding the preview slot, so no render is using the last frame: replace it. An encoded
+                        // frame's clone shares its bytes and decodes on its own, so this copies no pixels.
                         lastPreview = now;
-                        OpenCvSharp.Mat prepared;
-                        try
-                        {
-                            prepared = _renderer.Prepare(frame.Image);
-                        }
-                        catch (InvalidDataException)
-                        {
-                            Volatile.Write(ref _previewPending, 0); // a damaged JPEG: skip it, the recorder kept its bytes
-                            continue;
-                        }
-
-                        _ui.Post(_ => ShowPreview(prepared), null);
+                        var previous = _last;
+                        _last = frame.Clone();
+                        previous?.Dispose();
+                        RenderLast();
                     }
 
                     if (lastStats == 0 || time.GetElapsedTime(lastStats, now) >= StatsInterval)
@@ -498,12 +505,70 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
         }
     }
 
-    private void ShowPreview(OpenCvSharp.Mat prepared)
+    /// <summary>
+    /// Worker thread, holding the preview slot: draws the visible part of the last frame at the view's pixel size
+    /// and posts it to the screen, which frees the slot.
+    /// </summary>
+    private void RenderLast()
+    {
+        OpenCvSharp.Mat prepared;
+        int width, height;
+        try
+        {
+            var image = _last!.Image;
+            width = image.Width;
+            height = image.Height;
+            var vw = Volatile.Read(ref _viewPixelWidth);
+            var vh = Volatile.Read(ref _viewPixelHeight);
+            prepared = ViewRenderer.Render(image, _view, vw > 0 ? vw : 1280, vh > 0 ? vh : 720);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or ObjectDisposedException or OpenCvSharp.OpenCVException)
+        {
+            // A damaged JPEG (the recorder kept its bytes anyway): skip it.
+            Volatile.Write(ref _previewPending, 0);
+            return;
+        }
+
+        _ui.Post(_ => ShowPreview(prepared, width, height), null);
+    }
+
+    /// <summary>Draws the last frame again for a new zoom, pan or view size (UI thread), without waiting for the next frame.</summary>
+    private void RequestRender()
+    {
+        if (_last is null)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _previewPending, 1, 0) == 0)
+        {
+            if (_last is null)
+            {
+                Volatile.Write(ref _previewPending, 0);
+                return;
+            }
+
+            _ = Task.Run(RenderLast);
+        }
+        else
+        {
+            Volatile.Write(ref _viewDirty, 1); // drawn again as soon as the render in progress is shown
+        }
+    }
+
+    private void ShowPreview(OpenCvSharp.Mat prepared, int imageWidth, int imageHeight)
     {
         try
         {
             if (State == PaneState.Running)
             {
+                if (imageWidth != ImageWidth || imageHeight != ImageHeight)
+                {
+                    ImageWidth = imageWidth;
+                    ImageHeight = imageHeight;
+                    SetView(_view);
+                }
+
                 Image = _renderer.Render(prepared);
             }
         }
@@ -516,6 +581,150 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
             prepared.Dispose();
             Volatile.Write(ref _previewPending, 0);
         }
+
+        if (Interlocked.Exchange(ref _viewDirty, 0) == 1 && State == PaneState.Running)
+        {
+            RequestRender();
+        }
+    }
+
+    /// <summary>Waits (UI thread) until no render is using the last frame, then releases it.</summary>
+    private async Task ReleaseLastAsync()
+    {
+        for (var i = 0; i < 200 && Interlocked.CompareExchange(ref _previewPending, 1, 0) != 0; i++)
+        {
+            await Task.Delay(10).ConfigureAwait(true);
+        }
+
+        _last?.Dispose();
+        _last = null;
+        Volatile.Write(ref _viewDirty, 0);
+        Volatile.Write(ref _previewPending, 0);
+    }
+
+    // ---- Zoom, pan and crosshair (UI thread) ----
+
+    /// <summary>The picture's size in camera pixels, once a frame has been shown; 0 before.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanZoom), nameof(CrosshairVisible))]
+    public partial int ImageWidth { get; private set; }
+
+    [ObservableProperty]
+    public partial int ImageHeight { get; private set; }
+
+    /// <summary>E.g. <c>Fit (50%)</c> or <c>200%</c>: screen pixels per camera pixel.</summary>
+    [ObservableProperty]
+    public partial string ZoomText { get; private set; } = "Fit";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CrosshairVisible))]
+    public partial bool ShowCrosshair { get; set; }
+
+    public bool CrosshairVisible => ShowCrosshair && IsRunning && ImageWidth > 0;
+
+    /// <summary>The middle of the camera's picture, in the view's units (it moves with zoom and pan).</summary>
+    [ObservableProperty]
+    public partial double CrosshairX { get; private set; }
+
+    [ObservableProperty]
+    public partial double CrosshairY { get; private set; }
+
+    /// <summary>The picture area's size in device-independent units (for the mouse and the crosshair).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanZoom))]
+    public partial double ViewWidth { get; private set; }
+
+    [ObservableProperty]
+    public partial double ViewHeight { get; private set; }
+
+    public bool CanZoom => IsRunning && ImageWidth > 0 && ViewWidth > 0;
+
+    /// <summary>The picture area changed size: <paramref name="width"/> × <paramref name="height"/> units, <paramref name="pixelsPerUnit"/> screen pixels per unit.</summary>
+    public void SetViewSize(double width, double height, double pixelsPerUnit)
+    {
+        ViewWidth = width;
+        ViewHeight = height;
+        Volatile.Write(ref _viewPixelWidth, Math.Max(1, (int)Math.Round(width * pixelsPerUnit)));
+        Volatile.Write(ref _viewPixelHeight, Math.Max(1, (int)Math.Round(height * pixelsPerUnit)));
+        _pixelsPerUnit = pixelsPerUnit > 0 ? pixelsPerUnit : 1;
+        SetView(_view);
+    }
+
+    /// <summary>Mouse wheel: zoom by <paramref name="factor"/> keeping the point under the mouse still.</summary>
+    public void ZoomAt(double factor, double x, double y)
+    {
+        if (CanZoom)
+        {
+            SetView(_view.ZoomAt(factor, x, y, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+        }
+    }
+
+    /// <summary>Mouse drag: move the picture by (dx, dy) units.</summary>
+    public void PanBy(double dx, double dy)
+    {
+        if (CanZoom)
+        {
+            SetView(_view.PanBy(dx, dy, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+        }
+    }
+
+    [RelayCommand]
+    private void ZoomIn()
+    {
+        if (CanZoom)
+        {
+            SetView(_view.ZoomBy(ZoomStep, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+        }
+    }
+
+    [RelayCommand]
+    private void ZoomOut()
+    {
+        if (CanZoom)
+        {
+            SetView(_view.ZoomBy(1 / ZoomStep, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+        }
+    }
+
+    /// <summary>The whole picture, centred.</summary>
+    [RelayCommand]
+    private void FitView() => SetView(ViewTransform.Fit);
+
+    /// <summary>Back to the middle of the picture, keeping the zoom.</summary>
+    [RelayCommand]
+    private void Recentre() => SetView(_view.Recentre());
+
+    /// <summary>One camera pixel per screen pixel.</summary>
+    [RelayCommand]
+    private void ActualPixels()
+    {
+        if (CanZoom)
+        {
+            SetView(_view.ActualPixels(ImageWidth, ImageHeight, Volatile.Read(ref _viewPixelWidth), Volatile.Read(ref _viewPixelHeight)));
+        }
+    }
+
+    private void SetView(ViewTransform view)
+    {
+        if (ImageWidth > 0 && ViewWidth > 0)
+        {
+            view = view.Clamp(ImageWidth, ImageHeight, ViewWidth, ViewHeight);
+            var g = view.Layout(ImageWidth, ImageHeight, ViewWidth, ViewHeight);
+            (CrosshairX, CrosshairY) = g.ImageToView(ImageWidth / 2.0, ImageHeight / 2.0);
+            var percent = g.Scale * _pixelsPerUnit * 100;
+            ZoomText = view.IsFit
+                ? string.Create(CultureInfo.InvariantCulture, $"Fit ({percent:0}%)")
+                : string.Create(CultureInfo.InvariantCulture, $"{percent:0}%");
+        }
+
+        OnPropertyChanged(nameof(CrosshairVisible));
+        if (view == _view)
+        {
+            return;
+        }
+
+        _view = view;
+        RequestRender();
     }
 
     private void ShowStats(double fps, long frames, long dropped)

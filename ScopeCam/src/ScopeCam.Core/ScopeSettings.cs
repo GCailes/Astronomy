@@ -32,6 +32,24 @@ public sealed record ScopeSettings
 
     public ViewLayout Layout { get; init; } = ViewLayout.SideBySide;
 
+    /// <summary>The finder's share of the width when both are shown (the splitter), 0.1–0.9.</summary>
+    public double SplitRatio { get; init; } = 0.5;
+
+    public bool FinderCrosshair { get; init; }
+
+    public bool EyepieceCrosshair { get; init; }
+
+    /// <summary>The toolbar clock shows UTC rather than local time.</summary>
+    public bool ClockUtc { get; init; }
+
+    public bool CrosshairFor(ScopeCamera camera) => camera == ScopeCamera.Finder ? FinderCrosshair : EyepieceCrosshair;
+
+    public ScopeSettings WithCrosshair(ScopeCamera camera, bool on) =>
+        camera == ScopeCamera.Finder ? this with { FinderCrosshair = on } : this with { EyepieceCrosshair = on };
+
+    /// <summary>Keeps a splitter position usable: both cameras keep at least a tenth of the width.</summary>
+    public static double ClampSplit(double ratio) => double.IsFinite(ratio) ? Math.Clamp(ratio, 0.1, 0.9) : 0.5;
+
     /// <summary><c>%USERPROFILE%\ScopeCam\recordings</c>.</summary>
     public static string DefaultRecordRoot { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "ScopeCam", "recordings");
@@ -88,6 +106,7 @@ public static class ScopeSettingsFile
                 Modes = modes,
                 MinFreeGb = settings.MinFreeGb >= 0 ? settings.MinFreeGb : ScopeSettings.Default.MinFreeGb,
                 Layout = Enum.IsDefined(settings.Layout) ? settings.Layout : ViewLayout.SideBySide,
+                SplitRatio = ScopeSettings.ClampSplit(settings.SplitRatio),
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
