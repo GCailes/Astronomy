@@ -86,8 +86,11 @@ public sealed record ScopeSettings
         this with { Modes = new Dictionary<string, CameraMode>(Modes, StringComparer.Ordinal) { [key] = mode } };
 }
 
-/// <summary>One camera's display: rotation (degrees clockwise) and zoom and pan (see <see cref="ViewTransform"/>).</summary>
-public sealed record CameraDisplay(double Rotation = 0, double Zoom = 1, double CenterX = 0.5, double CenterY = 0.5)
+/// <summary>
+/// One camera's display: rotation (degrees clockwise), zoom and pan (see <see cref="ViewTransform"/>), and whether its
+/// picture turns red in night vision (false: it keeps its colours, still dimmed).
+/// </summary>
+public sealed record CameraDisplay(double Rotation = 0, double Zoom = 1, double CenterX = 0.5, double CenterY = 0.5, bool NightVisionTint = true)
 {
     public static CameraDisplay Default { get; } = new();
 
@@ -99,7 +102,8 @@ public sealed record CameraDisplay(double Rotation = 0, double Zoom = 1, double 
         ImageRotation.Normalize(Rotation),
         double.IsFinite(Zoom) && Zoom >= 1 ? Math.Min(Zoom, 1000) : 1,
         double.IsFinite(CenterX) ? Math.Clamp(CenterX, 0, 1) : 0.5,
-        double.IsFinite(CenterY) ? Math.Clamp(CenterY, 0, 1) : 0.5);
+        double.IsFinite(CenterY) ? Math.Clamp(CenterY, 0, 1) : 0.5,
+        NightVisionTint);
 }
 
 /// <summary>The main window's place and size (in device-independent units), and whether it was maximised.</summary>

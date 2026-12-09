@@ -34,7 +34,27 @@ public sealed class FramePreviewRenderer : IFramePreviewRenderer
     private WriteableBitmap? _bitmap;
     private bool _subscribed;
 
+    private bool _tinted = true;
+
     public int MaxWidth { get; init; } = 1280;
+
+    /// <summary>
+    /// Whether pictures take the theme's tint (red in night vision; the default). When false they keep their own
+    /// colours in every theme, still dimmed by the night-vision image brightness. For an app that lets the user choose
+    /// per picture (ScopeCam); changing it redraws the last image.
+    /// </summary>
+    public bool Tinted
+    {
+        get => _tinted;
+        set
+        {
+            if (_tinted != value)
+            {
+                _tinted = value;
+                OnDisplayChanged(this, EventArgs.Empty);
+            }
+        }
+    }
 
     public Mat Prepare(Mat image)
     {
@@ -90,7 +110,7 @@ public sealed class FramePreviewRenderer : IFramePreviewRenderer
 
     private WriteableBitmap Draw()
     {
-        DisplayImageFilter.Apply(_last, _display, ImageDisplay.Tint, ImageDisplay.Brightness);
+        DisplayImageFilter.Apply(_last, _display, _tinted ? ImageDisplay.Tint : ImageTint.Natural, ImageDisplay.Brightness);
         _bitmap = MatBitmap.WriteInto(_display, _bitmap);
         return _bitmap;
     }

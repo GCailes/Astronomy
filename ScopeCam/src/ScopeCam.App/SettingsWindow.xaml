@@ -107,6 +107,8 @@
                     <TextBlock Text="{Binding RecordStatus}" Style="{StaticResource Help}" />
                     <CheckBox Content="Crosshair" IsChecked="{Binding ShowCrosshair}" Margin="0,2"
                               ToolTip="A crosshair on the middle of this camera's picture (also on the bar under the picture)." />
+                    <CheckBox Content="Red in night vision" IsChecked="{Binding NightVisionTint}" Margin="0,2"
+                              ToolTip="In night vision, show this camera's picture in red. Untick to keep its own colours (still dimmed by the Image brightness). The rest of the window stays red. Also 'Red' on the bar under the picture." />
 
                     <DockPanel Margin="0,4,0,0" ToolTip="Turns the picture on screen only: recordings keep the camera's own picture. ⟲ and ⟳ under the picture turn it a quarter at a time.">
                         <TextBlock DockPanel.Dock="Left" Text="Rotation" VerticalAlignment="Center" Margin="0,0,8,0" />

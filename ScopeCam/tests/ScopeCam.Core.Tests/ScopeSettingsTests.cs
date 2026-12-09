@@ -60,7 +60,7 @@ public sealed class ScopeSettingsTests : IDisposable
     {
         var settings = ScopeSettings.Default
             .WithDisplay(ScopeCamera.Finder, new CameraDisplay(90, 2.5, 0.3, 0.7))
-            .WithDisplay(ScopeCamera.Eyepiece, new CameraDisplay(-12)) with
+            .WithDisplay(ScopeCamera.Eyepiece, new CameraDisplay(-12, NightVisionTint: false)) with
         {
             SplitRatio = 0.35,
             ShowToolbar = false,
@@ -71,7 +71,7 @@ public sealed class ScopeSettingsTests : IDisposable
         var loaded = ScopeSettingsFile.Load(FilePath);
 
         Assert.Equal(new CameraDisplay(90, 2.5, 0.3, 0.7), loaded.DisplayFor(ScopeCamera.Finder));
-        Assert.Equal(new CameraDisplay(-12), loaded.DisplayFor(ScopeCamera.Eyepiece));
+        Assert.Equal(new CameraDisplay(-12, NightVisionTint: false), loaded.DisplayFor(ScopeCamera.Eyepiece));
         Assert.Equal(0.35, loaded.SplitRatio);
         Assert.False(loaded.ShowToolbar);
         Assert.Equal(new WindowPlacement(-1800, 40, 1500, 900, true), loaded.Window);
@@ -86,6 +86,7 @@ public sealed class ScopeSettingsTests : IDisposable
         var loaded = ScopeSettingsFile.Load(FilePath);
 
         Assert.Equal(new CameraDisplay(90, 1, 1, 0), loaded.FinderDisplay);
+        Assert.True(loaded.FinderDisplay.NightVisionTint); // not in the file: red, as before the option existed
         Assert.Equal(CameraDisplay.Default, loaded.EyepieceDisplay);
         Assert.Null(loaded.Window);
         Assert.True(loaded.ShowToolbar);

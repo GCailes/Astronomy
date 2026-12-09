@@ -751,14 +751,24 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     [RelayCommand]
     private void ResetRotation() => Rotation = 0;
 
-    /// <summary>The rotation, zoom and pan, to remember.</summary>
-    public CameraDisplay Display => new(ImageRotation.Normalize(Rotation), _view.Zoom, _view.CenterX, _view.CenterY);
+    /// <summary>
+    /// Whether this camera's picture turns red in night vision (the default). Off, it keeps its colours, still dimmed
+    /// by the theme's image brightness. Display only, like everything else here.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool NightVisionTint { get; set; } = true;
 
-    /// <summary>Puts back a remembered rotation, zoom and pan (zoom and pan are checked against the picture once it arrives).</summary>
+    partial void OnNightVisionTintChanged(bool value) => _renderer.Tinted = value;
+
+    /// <summary>The rotation, zoom, pan and tint, to remember.</summary>
+    public CameraDisplay Display => new(ImageRotation.Normalize(Rotation), _view.Zoom, _view.CenterX, _view.CenterY, NightVisionTint);
+
+    /// <summary>Puts back a remembered display (zoom and pan are checked against the picture once it arrives).</summary>
     public void RestoreDisplay(CameraDisplay display)
     {
         _view = display.View;
         Rotation = display.Rotation;
+        NightVisionTint = display.NightVisionTint;
     }
 
     private void SetView(ViewTransform view)

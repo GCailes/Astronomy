@@ -53,7 +53,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 {
                     Save(_settings.WithCrosshair(p.Camera, p.ShowCrosshair));
                 }
-                else if (e.PropertyName is nameof(CameraPaneViewModel.Rotation))
+                else if (e.PropertyName is nameof(CameraPaneViewModel.Rotation) or nameof(CameraPaneViewModel.NightVisionTint))
                 {
                     Save(_settings.WithDisplay(p.Camera, p.Display));
                 }

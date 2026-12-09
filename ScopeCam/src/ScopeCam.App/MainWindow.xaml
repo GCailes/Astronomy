@@ -85,6 +85,9 @@
                             <Border Width="1" Margin="4,2,8,2" Background="{DynamicResource Theme.PanelBorder}" />
                             <ToggleButton Content="✛ Crosshair" IsChecked="{Binding ShowCrosshair}" Style="{StaticResource PaneToggle}"
                                           ToolTip="A crosshair on the middle of this camera's picture (it moves with zoom and pan)" />
+                            <ToggleButton Content="Red" IsChecked="{Binding NightVisionTint}" Style="{StaticResource PaneToggle}"
+                                          AutomationProperties.Name="Red in night vision"
+                                          ToolTip="In night vision, show this camera's picture in red (on). Off: its own colours, still dimmed. The rest of the window stays red. Display only." />
                         </WrapPanel>
                     </Border>
 
