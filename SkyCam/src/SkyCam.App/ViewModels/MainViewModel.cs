@@ -582,8 +582,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     partial void OnIsRecordingChanged(bool value)
     {
+        UpdateRecordingHeadline();
         if (value)
         {
+            // A recording is usually left running for hours: show only the clock and status (Show picture brings it back).
+            IsQuietView = true;
             if (_source is { } source)
             {
                 _ = ChainRecorderTransition(() => StartRecorderAsync(source));
@@ -628,6 +631,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             recorder.Message += (_, e) => _ui.Post(_ => Status = $"Recorder: {e.Message}", null);
             _recorder = recorder;
             RecordStatus = $"Recording to {recorder.Layout.GetFolder(ProductKind.Continuous)}";
+            UpdateRecordingHeadline(recorder.Stats.State);
         }
         catch (Exception ex)
         {
@@ -651,6 +655,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             await recorder.StopAsync().ConfigureAwait(true);
             RecordStatus = "Stopped. " + FormatRecorderStats(recorder.Stats);
+            UpdateRecordingHeadline(recorder.Stats.State);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1021,7 +1026,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     }
 
                     var previewInterval = TimeSpan.FromSeconds(1.0 / Math.Clamp(PreviewFps, 0.5, 10));
-                    if ((lastPreview == 0 || _time.GetElapsedTime(lastPreview, now) >= previewInterval)
+                    // No picture in the quiet view: decoding a 4K frame is the costliest step here.
+                    if (!_quiet
+                        && (lastPreview == 0 || _time.GetElapsedTime(lastPreview, now) >= previewInterval)
                         && Interlocked.CompareExchange(ref _previewPending, 1, 0) == 0)
                     {
                         lastPreview = now;
@@ -1079,7 +1086,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         try
         {
-            LiveImage = _preview.Render(prepared);
+            if (!_quiet)
+            {
+                LiveImage = _preview.Render(prepared);
+            }
         }
         catch (Exception ex)
         {
@@ -1101,7 +1111,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         var settings = applied.ToString();
         var stamp = timestampUtc.ToString("yyyy-MM-dd HH:mm:ss.fff 'UTC'", CultureInfo.InvariantCulture);
         var recorder = _recorder;
-        var recorderText = recorder is null ? null : FormatRecorderStats(recorder.Stats);
+        var recorderStats = recorder?.Stats;
+        var recorderText = recorderStats is null ? null : FormatRecorderStats(recorderStats);
         _ui.Post(
             _ =>
             {
@@ -1110,9 +1121,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 DroppedFrames = dropped;
                 AppliedSettings = settings;
                 LastFrameTime = stamp;
-                if (recorder is not null)
+                // Only while that recorder is still the current one (a stop may have overtaken this update).
+                if (recorder is not null && ReferenceEquals(recorder, _recorder))
                 {
                     RecordStatus = recorderText!;
+                    UpdateRecordingHeadline(recorderStats!.State);
                 }
             },
             null);
@@ -1195,6 +1208,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (options.Record)
         {
             IsRecording = true;
+        }
+
+        // --Quiet true: open in the quiet view; --Quiet false: show the picture even when recording from the start.
+        if (options.Quiet is { } quiet)
+        {
+            IsQuietView = quiet;
         }
     }
 }

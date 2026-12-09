@@ -1,4 +1,4 @@
-﻿<Window x:Class="SkyCam.App.MainWindow"
+<Window x:Class="SkyCam.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -103,7 +103,66 @@
         </DataTemplate>
     </Window.Resources>
 
-    <DockPanel>
+    <Window.InputBindings>
+        <KeyBinding Key="Q" Modifiers="Control+Shift" Command="{Binding ToggleQuietViewCommand}" />
+    </Window.InputBindings>
+
+    <Grid>
+    <!-- The quiet view: a large clock and the recording status, no picture (Ctrl+Shift+Q or Show picture to leave). -->
+    <Grid Visibility="{Binding IsQuietView, Converter={StaticResource BoolToVis}}">
+        <theming:ThemeSelector HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+            <Button Command="{Binding ToggleClockCommand}" Padding="6" Margin="0" HorizontalAlignment="Center"
+                    Background="Transparent" BorderThickness="0"
+                    AutomationProperties.Name="Clock" ToolTip="Click to switch between local time and UTC">
+                <StackPanel Orientation="Horizontal">
+                    <controls:SevenSegmentDisplay Text="{Binding ClockText}" DigitHeight="110" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource Theme.Text}" />
+                    <TextBlock Text="{Binding ClockLabel}" FontSize="18" Margin="12,0,0,4" VerticalAlignment="Bottom"
+                               Foreground="{DynamicResource Theme.SecondaryText}" />
+                </StackPanel>
+            </Button>
+            <TextBlock Text="{Binding RecordingHeadline}" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center"
+                       Margin="0,24,0,8" />
+            <TextBlock Text="{Binding RecordStatus}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="900"
+                       HorizontalAlignment="Center" Margin="0,2">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <!-- The headline already says so. -->
+                            <Trigger Property="Text" Value="Not recording">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock TextAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,2"
+                       Foreground="{DynamicResource Theme.SecondaryText}">
+                <Run Text="{Binding SourceName, Mode=OneWay}" />
+                <Run Text="·" />
+                <Run Text="{Binding MeasuredFps, Mode=OneWay, StringFormat={}{0:0.00} fps}" />
+                <Run Text="·" />
+                <Run Text="{Binding FramesReceived, Mode=OneWay}" /> <Run Text="frames ·" />
+                <Run Text="{Binding DroppedFrames, Mode=OneWay}" /> <Run Text="dropped" />
+            </TextBlock>
+            <TextBlock HorizontalAlignment="Center" Margin="0,2" Foreground="{DynamicResource Theme.SecondaryText}">
+                <Run Text="Last frame" /> <Run Text="{Binding LastFrameTime, Mode=OneWay}" />
+            </TextBlock>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="900"
+                       HorizontalAlignment="Center" Margin="0,2,0,16" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="Show picture" Command="{Binding ToggleQuietViewCommand}" MinWidth="110"
+                        ToolTip="Back to the full window with the live picture; recording carries on (Ctrl+Shift+Q)" />
+                <ToggleButton Content="● Record" IsChecked="{Binding IsRecording}" Padding="10,3" Margin="0,2,6,2"
+                              AutomationProperties.Name="Record" ToolTip="{Binding RecordToolTip}" />
+                <Button Content="Start" Command="{Binding StartCommand}" MinWidth="80" />
+                <Button Content="Stop" Command="{Binding StopCommand}" MinWidth="80" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+
+    <DockPanel Visibility="{Binding IsQuietView, Converter={StaticResource InverseBoolToVis}}">
         <Border DockPanel.Dock="Top" Padding="10,5" Background="{DynamicResource Theme.PanelBackground}"
                 BorderBrush="{DynamicResource Theme.PanelBorder}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
@@ -117,6 +176,9 @@
                                    Foreground="{DynamicResource Theme.SecondaryText}" />
                     </StackPanel>
                 </Button>
+                <Button DockPanel.Dock="Left" Content="Quiet view" Command="{Binding ToggleQuietViewCommand}" Margin="12,2,0,2"
+                        VerticalAlignment="Center"
+                        ToolTip="Show only the clock and the recording status, and stop making the picture. For long recordings; recording carries on (Ctrl+Shift+Q)." />
                 <theming:ThemeSelector DockPanel.Dock="Right" VerticalAlignment="Center" />
             </DockPanel>
         </Border>
@@ -331,4 +393,5 @@
             <Image Source="{Binding LiveImage}" Stretch="Uniform" RenderOptions.BitmapScalingMode="LowQuality" />
         </Border>
     </DockPanel>
+    </Grid>
 </Window>

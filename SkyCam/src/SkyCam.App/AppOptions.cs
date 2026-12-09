@@ -51,6 +51,12 @@ public sealed class AppOptions
     /// <summary>Light, Dark or NightVision for this run (the saved choice is used otherwise).</summary>
     public string? Theme { get; set; }
 
+    /// <summary>
+    /// Open in the quiet view (just the clock and status, no picture). Recording switches to it anyway; <c>--Quiet false</c>
+    /// keeps the picture.
+    /// </summary>
+    public bool? Quiet { get; set; }
+
     /// <summary>Start the chosen source as soon as the window opens.</summary>
     public bool AutoStart { get; set; }
 }
