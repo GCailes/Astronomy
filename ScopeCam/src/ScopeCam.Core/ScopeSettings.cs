@@ -42,6 +42,22 @@ public sealed record ScopeSettings
     /// <summary>The toolbar clock shows UTC rather than local time.</summary>
     public bool ClockUtc { get; init; }
 
+    /// <summary>How the finder's picture was turned, zoomed and panned.</summary>
+    public CameraDisplay FinderDisplay { get; init; } = CameraDisplay.Default;
+
+    public CameraDisplay EyepieceDisplay { get; init; } = CameraDisplay.Default;
+
+    /// <summary>Whether the toolbar is shown (Ctrl+H hides it).</summary>
+    public bool ShowToolbar { get; init; } = true;
+
+    /// <summary>Where the main window was, and its size; null the first time.</summary>
+    public WindowPlacement? Window { get; init; }
+
+    public CameraDisplay DisplayFor(ScopeCamera camera) => camera == ScopeCamera.Finder ? FinderDisplay : EyepieceDisplay;
+
+    public ScopeSettings WithDisplay(ScopeCamera camera, CameraDisplay display) =>
+        camera == ScopeCamera.Finder ? this with { FinderDisplay = display } : this with { EyepieceDisplay = display };
+
     public bool CrosshairFor(ScopeCamera camera) => camera == ScopeCamera.Finder ? FinderCrosshair : EyepieceCrosshair;
 
     public ScopeSettings WithCrosshair(ScopeCamera camera, bool on) =>
@@ -69,6 +85,25 @@ public sealed record ScopeSettings
     public ScopeSettings WithMode(string key, CameraMode mode) =>
         this with { Modes = new Dictionary<string, CameraMode>(Modes, StringComparer.Ordinal) { [key] = mode } };
 }
+
+/// <summary>One camera's display: rotation (degrees clockwise) and zoom and pan (see <see cref="ViewTransform"/>).</summary>
+public sealed record CameraDisplay(double Rotation = 0, double Zoom = 1, double CenterX = 0.5, double CenterY = 0.5)
+{
+    public static CameraDisplay Default { get; } = new();
+
+    [JsonIgnore]
+    public ViewTransform View => new(Zoom, CenterX, CenterY);
+
+    /// <summary>Out-of-range values (a hand-edited file) back to something usable.</summary>
+    public CameraDisplay Cleaned() => new(
+        ImageRotation.Normalize(Rotation),
+        double.IsFinite(Zoom) && Zoom >= 1 ? Math.Min(Zoom, 1000) : 1,
+        double.IsFinite(CenterX) ? Math.Clamp(CenterX, 0, 1) : 0.5,
+        double.IsFinite(CenterY) ? Math.Clamp(CenterY, 0, 1) : 0.5);
+}
+
+/// <summary>The main window's place and size (in device-independent units), and whether it was maximised.</summary>
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
 
 /// <summary>Keeps <see cref="ScopeSettings"/> in <c>%LOCALAPPDATA%\ScopeCam\scopecam-settings.json</c>.</summary>
 public static class ScopeSettingsFile
@@ -107,6 +142,9 @@ public static class ScopeSettingsFile
                 MinFreeGb = settings.MinFreeGb >= 0 ? settings.MinFreeGb : ScopeSettings.Default.MinFreeGb,
                 Layout = Enum.IsDefined(settings.Layout) ? settings.Layout : ViewLayout.SideBySide,
                 SplitRatio = ScopeSettings.ClampSplit(settings.SplitRatio),
+                FinderDisplay = (settings.FinderDisplay ?? CameraDisplay.Default).Cleaned(),
+                EyepieceDisplay = (settings.EyepieceDisplay ?? CameraDisplay.Default).Cleaned(),
+                Window = settings.Window is { Width: > 0, Height: > 0 } w && double.IsFinite(w.Left) && double.IsFinite(w.Top) ? w : null,
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)

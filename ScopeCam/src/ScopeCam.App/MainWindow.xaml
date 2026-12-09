@@ -74,6 +74,15 @@
                             <Button Content="Re-centre" Command="{Binding RecentreCommand}" Style="{StaticResource PaneButton}"
                                     IsEnabled="{Binding CanZoom}" ToolTip="Back to the middle of the picture, at the same zoom" />
                             <Border Width="1" Margin="4,2,8,2" Background="{DynamicResource Theme.PanelBorder}" />
+                            <Button Content="⟲" Command="{Binding RotateLeftCommand}" Style="{StaticResource PaneButton}"
+                                    AutomationProperties.Name="Rotate left"
+                                    ToolTip="Turn the picture a quarter turn anticlockwise (on screen only: recordings are not turned). Any angle in Settings." />
+                            <TextBlock Text="{Binding RotationText}" MinWidth="34" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,4,0"
+                                       ToolTip="How far this camera's picture is turned on screen" />
+                            <Button Content="⟳" Command="{Binding RotateRightCommand}" Style="{StaticResource PaneButton}"
+                                    AutomationProperties.Name="Rotate right"
+                                    ToolTip="Turn the picture a quarter turn clockwise (on screen only: recordings are not turned). Any angle in Settings." />
+                            <Border Width="1" Margin="4,2,8,2" Background="{DynamicResource Theme.PanelBorder}" />
                             <ToggleButton Content="✛ Crosshair" IsChecked="{Binding ShowCrosshair}" Style="{StaticResource PaneToggle}"
                                           ToolTip="A crosshair on the middle of this camera's picture (it moves with zoom and pan)" />
                         </WrapPanel>

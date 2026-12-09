@@ -13,7 +13,12 @@ public static class ViewRenderer
     /// A new 8-bit BGR image of <paramref name="viewWidth"/> × <paramref name="viewHeight"/> pixels: black, with the
     /// visible part of <paramref name="image"/> drawn where <paramref name="transform"/> puts it. The caller owns it.
     /// </summary>
-    public static Mat Render(Mat image, ViewTransform transform, int viewWidth, int viewHeight)
+    /// <param name="image">The camera's picture.</param>
+    /// <param name="transform">Zoom and pan, in the rotated picture's box (see <see cref="ImageRotation"/>).</param>
+    /// <param name="viewWidth">The view's width in screen pixels.</param>
+    /// <param name="viewHeight">The view's height in screen pixels.</param>
+    /// <param name="rotationDegrees">Display rotation, clockwise; 0 for none.</param>
+    public static Mat Render(Mat image, ViewTransform transform, int viewWidth, int viewHeight, double rotationDegrees = 0)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(transform);
@@ -23,6 +28,13 @@ public static class ViewRenderer
         var output = new Mat(viewHeight, viewWidth, MatType.CV_8UC3, Scalar.Black);
         if (image.Empty())
         {
+            return output;
+        }
+
+        var rotation = ImageRotation.Normalize(rotationDegrees);
+        if (rotation != 0)
+        {
+            RenderRotated(image, transform, output, rotation);
             return output;
         }
 
@@ -65,6 +77,56 @@ public static class ViewRenderer
         }
 
         return output;
+    }
+
+    /// <summary>
+    /// Rotated: one affine warp straight from the picture to the view's pixels, so only what is on screen is
+    /// computed. Zoomed out, the picture is first shrunk (area averaging) to near the screen's scale, so fine detail
+    /// doesn't shimmer.
+    /// </summary>
+    private static void RenderRotated(Mat image, ViewTransform transform, Mat output, double rotation)
+    {
+        var converted = image.Type() == MatType.CV_8UC3 ? null : ToBgr8(image);
+        var bgr = converted ?? image;
+        var (rw, rh) = ImageRotation.RotatedSize(bgr.Width, bgr.Height, rotation);
+        var g = transform.Layout(rw, rh, output.Width, output.Height);
+        var (cos, sin) = ImageRotation.CosSin(rotation);
+
+        // view = s · (R · (p − c) + (rw/2, rh/2) − origin), with p in the picture's pixels.
+        var source = bgr;
+        Mat? shrunk = null;
+        var s = g.Scale;
+        var k = 1.0;
+        if (s < 0.75)
+        {
+            k = Math.Min(1, s * 1.25);
+            shrunk = new Mat();
+            Cv2.Resize(bgr, shrunk, new Size(0, 0), k, k, InterpolationFlags.Area);
+            source = shrunk;
+        }
+
+        try
+        {
+            // The shrunk picture's pixel p' is the original's p'/k.
+            var a = s / k;
+            var cx = bgr.Width / 2.0;
+            var cy = bgr.Height / 2.0;
+            var tx = s * ((-cos * cx) + (sin * cy) + (rw / 2) - g.OriginX);
+            var ty = s * ((-sin * cx) - (cos * cy) + (rh / 2) - g.OriginY);
+            using var m = new Mat(2, 3, MatType.CV_64FC1);
+            m.Set(0, 0, a * cos);
+            m.Set(0, 1, -a * sin);
+            m.Set(0, 2, tx);
+            m.Set(1, 0, a * sin);
+            m.Set(1, 1, a * cos);
+            m.Set(1, 2, ty);
+            Cv2.WarpAffine(source, output, m, output.Size(), InterpolationFlags.Linear, BorderTypes.Constant, Scalar.Black);
+        }
+        finally
+        {
+            shrunk?.Dispose();
+            converted?.Dispose();
+        }
     }
 
     private static Mat ToBgr8(Mat source)

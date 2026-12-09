@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private WindowState _stateBeforeFullScreen;
     private bool _controlsBeforeFullScreen;
     private Point? _dragFrom;
+    private bool _restoreMaximized;
 
     public MainWindow(MainViewModel viewModel, bool autoStart = false)
     {
@@ -42,6 +43,7 @@ public partial class MainWindow : Window
         ThemeManager.Instance.Attach(this);
         _viewModel = viewModel;
         DataContext = viewModel;
+        RestorePlacement();
         _statsTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) =>
         {
             foreach (var pane in _viewModel.Panes)
@@ -249,6 +251,46 @@ public partial class MainWindow : Window
         _viewModel.IsFullScreen = on;
     }
 
+    // ---- Remembered window place ----
+
+    /// <summary>Puts the window back where it was, if that place is still on a screen (a monitor may have gone).</summary>
+    private void RestorePlacement()
+    {
+        if (_viewModel.SavedWindow is not { } w)
+        {
+            return;
+        }
+
+        var visible = w.Left + 100 <= SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth
+            && w.Left + w.Width - 100 >= SystemParameters.VirtualScreenLeft
+            && w.Top >= SystemParameters.VirtualScreenTop - 10
+            && w.Top + 40 <= SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight;
+        if (!visible)
+        {
+            return;
+        }
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = w.Left;
+        Top = w.Top;
+        Width = Math.Max(w.Width, MinWidth);
+        Height = Math.Max(w.Height, MinHeight);
+        _restoreMaximized = w.Maximized;
+    }
+
+    /// <summary>Where the window is (its normal size and place, even when maximised or full screen).</summary>
+    private WindowPlacement? CurrentPlacement()
+    {
+        var bounds = WindowState == WindowState.Normal && !_viewModel.IsFullScreen ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        if (bounds.IsEmpty || !double.IsFinite(bounds.Width) || bounds.Width <= 0)
+        {
+            return null;
+        }
+
+        var maximized = _viewModel.IsFullScreen ? _stateBeforeFullScreen == WindowState.Maximized : WindowState == WindowState.Maximized;
+        return new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, maximized);
+    }
+
     // ---- Cameras plugged in and out ----
 
     /// <summary>
@@ -258,6 +300,11 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        if (_restoreMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+
         _deviceChangeTimer = new DispatcherTimer(DeviceChangeSettle, DispatcherPriority.Background, OnDevicesSettled, Dispatcher);
         _deviceChangeTimer.Stop();
         HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
@@ -308,6 +355,7 @@ public partial class MainWindow : Window
                 e.Cancel = true;
                 _closeState = CloseState.ShuttingDown;
                 _settingsWindow?.Close();
+                _viewModel.SaveDisplayState(CurrentPlacement(), _viewModel.IsFullScreen ? _controlsBeforeFullScreen : _viewModel.ShowControls);
                 _ = ShutdownThenCloseAsync();
                 return;
         }

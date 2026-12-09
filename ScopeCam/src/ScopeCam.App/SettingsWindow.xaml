@@ -108,6 +108,15 @@
                     <CheckBox Content="Crosshair" IsChecked="{Binding ShowCrosshair}" Margin="0,2"
                               ToolTip="A crosshair on the middle of this camera's picture (also on the bar under the picture)." />
 
+                    <DockPanel Margin="0,4,0,0" ToolTip="Turns the picture on screen only: recordings keep the camera's own picture. ⟲ and ⟳ under the picture turn it a quarter at a time.">
+                        <TextBlock DockPanel.Dock="Left" Text="Rotation" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetRotationCommand}" Padding="8,1" Margin="6,0,0,0" />
+                        <TextBlock DockPanel.Dock="Right" MinWidth="44" TextAlignment="Right" VerticalAlignment="Center"
+                                   Text="{Binding Rotation, StringFormat={}{0:0}°}" />
+                        <Slider Minimum="-180" Maximum="180" Value="{Binding Rotation}" TickFrequency="1" IsSnapToTickEnabled="True"
+                                SmallChange="1" LargeChange="15" VerticalAlignment="Center" AutomationProperties.Name="Rotation" />
+                    </DockPanel>
+
                     <Expander Header="Exposure and gain" Margin="0,6,0,0" IsExpanded="True"
                               Visibility="{Binding ControlAvailable, Converter={StaticResource BoolToVis}}">
                         <StackPanel Margin="4,4,0,0">

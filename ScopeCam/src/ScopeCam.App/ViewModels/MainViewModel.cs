@@ -33,6 +33,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Layout = _settings.Layout;
         SplitRatio = _settings.SplitRatio;
         ClockUtc = _settings.ClockUtc;
+        ShowControls = _settings.ShowToolbar;
+        Finder.RestoreDisplay(_settings.FinderDisplay);
+        Eyepiece.RestoreDisplay(_settings.EyepieceDisplay);
         RecordRoot = _settings.RecordRoot ?? ScopeSettings.DefaultRecordRoot;
         UpdateClock(DateTimeOffset.Now);
         foreach (var pane in Panes)
@@ -49,6 +52,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 else if (e.PropertyName is nameof(CameraPaneViewModel.ShowCrosshair))
                 {
                     Save(_settings.WithCrosshair(p.Camera, p.ShowCrosshair));
+                }
+                else if (e.PropertyName is nameof(CameraPaneViewModel.Rotation))
+                {
+                    Save(_settings.WithDisplay(p.Camera, p.Display));
                 }
                 else if (e.PropertyName is nameof(CameraPaneViewModel.State))
                 {
@@ -161,7 +168,14 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void ToggleAlone(ScopeCamera camera) => Layout = ScopeCameras.ToggleAlone(Layout, camera);
 
     [RelayCommand]
-    private void ToggleControls() => ShowControls = !ShowControls;
+    private void ToggleControls()
+    {
+        ShowControls = !ShowControls;
+        if (!IsFullScreen)
+        {
+            Save(_settings with { ShowToolbar = ShowControls });
+        }
+    }
 
     [RelayCommand]
     private void ToggleRecording() => IsRecording = !IsRecording;
@@ -327,6 +341,24 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             Save(_settings.WithMode(CameraModeList.PreferenceKey(device), mode.ToMode()));
         }
+    }
+
+    /// <summary>The window placement and toolbar to restore next time.</summary>
+    public WindowPlacement? SavedWindow => _settings.Window;
+
+    /// <summary>
+    /// Remembers what changes too often to save each time (zoom and pan), and the window, when the app closes.
+    /// <paramref name="showToolbar"/> is the toolbar as it is outside full screen.
+    /// </summary>
+    public void SaveDisplayState(WindowPlacement? window, bool showToolbar)
+    {
+        Save(_settings
+            .WithDisplay(ScopeCamera.Finder, Finder.Display)
+            .WithDisplay(ScopeCamera.Eyepiece, Eyepiece.Display) with
+        {
+            Window = window ?? _settings.Window,
+            ShowToolbar = showToolbar,
+        });
     }
 
     private void Save(ScopeSettings settings)

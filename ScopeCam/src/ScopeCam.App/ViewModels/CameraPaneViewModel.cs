@@ -59,6 +59,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     private int _viewPixelWidth;
     private int _viewPixelHeight;
     private double _pixelsPerUnit = 1;
+    private double _rotationDegrees;
     private bool _showingSettings;
     private bool _settingsDirty;
 
@@ -520,7 +521,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
             height = image.Height;
             var vw = Volatile.Read(ref _viewPixelWidth);
             var vh = Volatile.Read(ref _viewPixelHeight);
-            prepared = ViewRenderer.Render(image, _view, vw > 0 ? vw : 1280, vh > 0 ? vh : 720);
+            prepared = ViewRenderer.Render(image, _view, vw > 0 ? vw : 1280, vh > 0 ? vh : 720, Volatile.Read(ref _rotationDegrees));
         }
         catch (Exception ex) when (ex is InvalidDataException or ObjectDisposedException or OpenCvSharp.OpenCVException)
         {
@@ -655,7 +656,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     {
         if (CanZoom)
         {
-            SetView(_view.ZoomAt(factor, x, y, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+            SetView(_view.ZoomAt(factor, x, y, BoxWidth, BoxHeight, ViewWidth, ViewHeight));
         }
     }
 
@@ -664,7 +665,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     {
         if (CanZoom)
         {
-            SetView(_view.PanBy(dx, dy, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+            SetView(_view.PanBy(dx, dy, BoxWidth, BoxHeight, ViewWidth, ViewHeight));
         }
     }
 
@@ -673,7 +674,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     {
         if (CanZoom)
         {
-            SetView(_view.ZoomBy(ZoomStep, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+            SetView(_view.ZoomBy(ZoomStep, BoxWidth, BoxHeight, ViewWidth, ViewHeight));
         }
     }
 
@@ -682,7 +683,7 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     {
         if (CanZoom)
         {
-            SetView(_view.ZoomBy(1 / ZoomStep, ImageWidth, ImageHeight, ViewWidth, ViewHeight));
+            SetView(_view.ZoomBy(1 / ZoomStep, BoxWidth, BoxHeight, ViewWidth, ViewHeight));
         }
     }
 
@@ -700,17 +701,73 @@ public sealed partial class CameraPaneViewModel : ObservableObject, IAsyncDispos
     {
         if (CanZoom)
         {
-            SetView(_view.ActualPixels(ImageWidth, ImageHeight, Volatile.Read(ref _viewPixelWidth), Volatile.Read(ref _viewPixelHeight)));
+            SetView(_view.ActualPixels(BoxWidth, BoxHeight, Volatile.Read(ref _viewPixelWidth), Volatile.Read(ref _viewPixelHeight)));
         }
+    }
+
+    // ---- Rotation (display only: the recording keeps the camera's own picture) ----
+
+    /// <summary>How far the picture is turned on screen, degrees clockwise, in (−180, 180].</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RotationText), nameof(IsRotated))]
+    public partial double Rotation { get; set; }
+
+    /// <summary>E.g. <c>90°</c>; empty when not turned.</summary>
+    public string RotationText => ImageRotation.Describe(Rotation);
+
+    public bool IsRotated => ImageRotation.Normalize(Rotation) != 0;
+
+    /// <summary>The upright box holding the turned picture: what zoom and pan work on.</summary>
+    private double BoxWidth => ImageRotation.RotatedSize(ImageWidth, ImageHeight, Rotation).Width;
+
+    private double BoxHeight => ImageRotation.RotatedSize(ImageWidth, ImageHeight, Rotation).Height;
+
+    partial void OnRotationChanged(double oldValue, double newValue)
+    {
+        Volatile.Write(ref _rotationDegrees, ImageRotation.Normalize(newValue));
+        var view = _view;
+        if (ImageWidth > 0 && !view.IsFit)
+        {
+            // Keep the part of the sky in the middle of the view in the middle while it turns.
+            var (oldW, oldH) = ImageRotation.RotatedSize(ImageWidth, ImageHeight, oldValue);
+            var (x, y) = ImageRotation.FromRotated(view.CenterX * oldW, view.CenterY * oldH, ImageWidth, ImageHeight, oldValue);
+            var (newW, newH) = ImageRotation.RotatedSize(ImageWidth, ImageHeight, newValue);
+            var (nx, ny) = ImageRotation.ToRotated(x, y, ImageWidth, ImageHeight, newValue);
+            view = view with { CenterX = nx / newW, CenterY = ny / newH };
+        }
+
+        SetView(view);
+        RequestRender();
+    }
+
+    /// <summary>A quarter turn anticlockwise.</summary>
+    [RelayCommand]
+    private void RotateLeft() => Rotation = ImageRotation.Normalize(Math.Round(Rotation) - 90);
+
+    /// <summary>A quarter turn clockwise.</summary>
+    [RelayCommand]
+    private void RotateRight() => Rotation = ImageRotation.Normalize(Math.Round(Rotation) + 90);
+
+    [RelayCommand]
+    private void ResetRotation() => Rotation = 0;
+
+    /// <summary>The rotation, zoom and pan, to remember.</summary>
+    public CameraDisplay Display => new(ImageRotation.Normalize(Rotation), _view.Zoom, _view.CenterX, _view.CenterY);
+
+    /// <summary>Puts back a remembered rotation, zoom and pan (zoom and pan are checked against the picture once it arrives).</summary>
+    public void RestoreDisplay(CameraDisplay display)
+    {
+        _view = display.View;
+        Rotation = display.Rotation;
     }
 
     private void SetView(ViewTransform view)
     {
         if (ImageWidth > 0 && ViewWidth > 0)
         {
-            view = view.Clamp(ImageWidth, ImageHeight, ViewWidth, ViewHeight);
-            var g = view.Layout(ImageWidth, ImageHeight, ViewWidth, ViewHeight);
-            (CrosshairX, CrosshairY) = g.ImageToView(ImageWidth / 2.0, ImageHeight / 2.0);
+            view = view.Clamp(BoxWidth, BoxHeight, ViewWidth, ViewHeight);
+            var g = view.Layout(BoxWidth, BoxHeight, ViewWidth, ViewHeight);
+            (CrosshairX, CrosshairY) = g.ImageToView(BoxWidth / 2, BoxHeight / 2);
             var percent = g.Scale * _pixelsPerUnit * 100;
             ZoomText = view.IsFit
                 ? string.Create(CultureInfo.InvariantCulture, $"Fit ({percent:0}%)")

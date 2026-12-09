@@ -35,9 +35,9 @@ this run only.
 - **The window.** A toolbar along the top, then the two pictures. The toolbar has a seven-segment clock (click it to
   switch between local time and UTC), *Show: Both / Finder / Eyepiece*, *Start both* / *Stop both*, *● Record* /
   *■ Stop recording*, *Night vision*, *Full screen* and *Settings*. Each picture has its own bar underneath: Start or
-  Stop, zoom (−, +, 1:1, Fit), *Re-centre* and *Crosshair*.
+  Stop, zoom (−, +, 1:1, Fit), *Re-centre*, rotate (⟲ ⟳) and *Crosshair*.
 - **Settings** (toolbar button) opens a separate window, which can stay open while the cameras run: each camera's
-  camera, resolution, exposure and gain, *Record this camera* and *Crosshair*; the recordings folder; the theme.
+  camera, resolution, exposure and gain, *Record this camera*, *Crosshair* and *Rotation*; the recordings folder; the theme.
 - **Choosing the cameras.** Each camera (Finder, Eyepiece) has its own camera and resolution drop-downs in
   Settings. With nothing remembered, the first two cameras are used in Windows' order. Your choice is remembered by
   the camera's device id and name, not its number, so it survives plugging cameras in a different order. Picking
@@ -54,6 +54,15 @@ this run only.
   4K camera zoomed in shows its full detail. Zoom affects the display only, never the recording.
 - **Crosshair.** Optional on each camera (remembered): a line across, a line down and a ring, on the middle of the
   camera's picture, moving with zoom and pan. Display only.
+- **Rotation.** Each camera on its own: ⟲ and ⟳ under the picture turn it a quarter turn at a time, and the
+  *Rotation* slider in Settings turns it to any angle (*Reset* puts it back). The corners left over are black. The
+  picture turns about the middle of what you are looking at, and zoom, pan and the crosshair follow it. Display
+  only: recordings keep the camera's own picture.
+- **Remembered between runs.** Each camera's rotation, zoom and pan, the crosshairs, what is shown (Both / Finder /
+  Eyepiece), the splitter, the clock (local or UTC), whether the toolbar is hidden, and the window's place and size
+  (or maximised). Zoom, pan and the window are saved when ScopeCam closes; the rest as soon as it changes. Full
+  screen is not restored: ScopeCam opens in a normal window. A window left on a monitor that is no longer there
+  opens in the default place instead.
 - **Exposure and gain.** In Settings, while a camera runs. Changes go to the camera at once. Times are the driver's
   nominal ones; a cheap camera's real times can differ.
 - **Recording.** *● Record* (Ctrl+R) in the toolbar records every running camera that has *Record this camera* ticked; a camera

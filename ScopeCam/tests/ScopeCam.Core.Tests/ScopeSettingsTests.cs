@@ -56,6 +56,42 @@ public sealed class ScopeSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Display_state_round_trips()
+    {
+        var settings = ScopeSettings.Default
+            .WithDisplay(ScopeCamera.Finder, new CameraDisplay(90, 2.5, 0.3, 0.7))
+            .WithDisplay(ScopeCamera.Eyepiece, new CameraDisplay(-12)) with
+        {
+            SplitRatio = 0.35,
+            ShowToolbar = false,
+            Window = new WindowPlacement(-1800, 40, 1500, 900, true),
+        };
+
+        ScopeSettingsFile.Save(settings, FilePath);
+        var loaded = ScopeSettingsFile.Load(FilePath);
+
+        Assert.Equal(new CameraDisplay(90, 2.5, 0.3, 0.7), loaded.DisplayFor(ScopeCamera.Finder));
+        Assert.Equal(new CameraDisplay(-12), loaded.DisplayFor(ScopeCamera.Eyepiece));
+        Assert.Equal(0.35, loaded.SplitRatio);
+        Assert.False(loaded.ShowToolbar);
+        Assert.Equal(new WindowPlacement(-1800, 40, 1500, 900, true), loaded.Window);
+    }
+
+    [Fact]
+    public void Odd_display_values_are_made_usable()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(FilePath, """{ "finderDisplay": { "rotation": 450, "zoom": 0.2, "centerX": 3, "centerY": -1 }, "window": { "left": 0, "top": 0, "width": 0, "height": 10 } }""");
+
+        var loaded = ScopeSettingsFile.Load(FilePath);
+
+        Assert.Equal(new CameraDisplay(90, 1, 1, 0), loaded.FinderDisplay);
+        Assert.Equal(CameraDisplay.Default, loaded.EyepieceDisplay);
+        Assert.Null(loaded.Window);
+        Assert.True(loaded.ShowToolbar);
+    }
+
+    [Fact]
     public void A_damaged_file_gives_defaults()
     {
         Directory.CreateDirectory(_dir);
