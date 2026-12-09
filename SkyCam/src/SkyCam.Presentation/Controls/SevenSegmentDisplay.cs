@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace ScopeCam.App.Controls;
+namespace SkyCam.Presentation.Controls;
 
 /// <summary>
 /// Shows digits, <c>:</c>, <c>-</c> and spaces as a seven-segment display (like a digital clock), drawn rather than
@@ -22,7 +22,7 @@ public sealed class SevenSegmentDisplay : FrameworkElement
         nameof(DigitHeight), typeof(double), typeof(SevenSegmentDisplay),
         new FrameworkPropertyMetadata(24.0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>Segments a–g (top, top right, bottom right, bottom, bottom left, top left, middle) lit for each character.</summary>
+    /// <summary>Segments a to g (top, top right, bottom right, bottom, bottom left, top left, middle) lit for each character.</summary>
     private static readonly Dictionary<char, string> Lit = new()
     {
         ['0'] = "abcdef",

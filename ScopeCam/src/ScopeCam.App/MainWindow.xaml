@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:ScopeCam.App.ViewModels"
-        xmlns:controls="clr-namespace:ScopeCam.App.Controls"
+        xmlns:controls="clr-namespace:SkyCam.Presentation.Controls;assembly=SkyCam.Presentation"
         xmlns:core="clr-namespace:ScopeCam.Core;assembly=ScopeCam.Core"
         xmlns:pres="clr-namespace:SkyCam.Presentation;assembly=SkyCam.Presentation"
         mc:Ignorable="d"

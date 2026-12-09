@@ -33,7 +33,15 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         viewModel.ApplyStartupOptions(options);
         Loaded += OnLoaded;
+
+        // The clock: checked a few times a second so the seconds change close to the real tick.
+        viewModel.UpdateClock(DateTimeOffset.Now);
+        _clockTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background,
+            (_, _) => _viewModel.UpdateClock(DateTimeOffset.Now), Dispatcher);
+        Closed += (_, _) => _clockTimer.Stop();
     }
+
+    private readonly DispatcherTimer _clockTimer;
 
     private enum CloseState
     {
