@@ -31,6 +31,8 @@ dotnet test ScopeCam.slnx
 Gary uses the apps at night while dark-adapted. Night vision must stay strictly red on black.
 
 - UI colours only via `{DynamicResource Theme.*}`; never hard-coded.
-- Every picture goes through SkyCam's `FramePreviewRenderer` (one per camera), which tints it for the theme.
+- Every picture goes through SkyCam's `FramePreviewRenderer` (one per camera), which tints it for the theme. The one
+  exception is Gary's own choice (2026-12-09): a camera with *Red in night vision* unticked keeps its colours
+  (`FramePreviewRenderer.Tinted = false`). It is on by default; the window itself always stays red.
 - Folder pickers and message boxes only through `SkyCam.Dialogs`, never the Windows dialogs.
 - The theme file is SkyCam's, so a theme change in any SkyCam app or ScopeCam switches them all.

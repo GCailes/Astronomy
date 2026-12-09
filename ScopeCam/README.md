@@ -58,7 +58,10 @@ this run only.
   *Rotation* slider in Settings turns it to any angle (*Reset* puts it back). The corners left over are black. The
   picture turns about the middle of what you are looking at, and zoom, pan and the crosshair follow it. Display
   only: recordings keep the camera's own picture.
-- **Remembered between runs.** Each camera's rotation, zoom and pan, the crosshairs, what is shown (Both / Finder /
+- **Red in night vision.** On by default for each camera. Untick it (the *Red* toggle under the picture, or the tick
+  box in Settings) and that camera's picture keeps its own colours in night vision, still dimmed by the Image
+  brightness. The rest of the window stays red. Display only.
+- **Remembered between runs.** Each camera's rotation, zoom and pan, *Red in night vision*, the crosshairs, what is shown (Both / Finder /
   Eyepiece), the splitter, the clock (local or UTC), whether the toolbar is hidden, and the window's place and size
   (or maximised). Zoom, pan and the window are saved when ScopeCam closes; the rest as soon as it changes. Full
   screen is not restored: ScopeCam opens in a normal window. A window left on a monitor that is no longer there
