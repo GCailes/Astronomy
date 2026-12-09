@@ -43,4 +43,4 @@ There is no real night data yet, so detectors are built and scored against simul
 
 ## Deployment
 
-The target is a separate Windows PC; no installer, just a zip. `deploy\publish.cmd` (branch `deploy/publish-script`) runs the tests, publishes every app self-contained for win-x64 into one shared `bin` folder and zips it to `artifacts\`. When adding an app, add its project name to `$Apps` in `deploy\publish.ps1`.
+The target is a separate Windows PC; no installer, just a zip. `deploy\publish.cmd` runs the tests, publishes every app self-contained for win-x64 into one shared `bin` folder and zips it to `artifacts\`. When adding an app, add its project name to `$Apps` in `deploy\publish.ps1`.
