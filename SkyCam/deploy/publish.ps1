@@ -51,7 +51,6 @@ $Apps = @(
     'SkyCam.App'
     'SkyCam.Viewer'
     'SkyCam.Simulator'
-    'SkyCam.Recorder'
     'SkyCam.Simulation.Cli'
     'SkyCam.Tools.CameraProbe'
 )
