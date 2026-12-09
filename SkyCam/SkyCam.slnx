@@ -7,7 +7,6 @@
     <Project Path="src/SkyCam.Dialogs/SkyCam.Dialogs.csproj" />
     <Project Path="src/SkyCam.Launcher/SkyCam.Launcher.csproj" />
     <Project Path="src/SkyCam.Presentation/SkyCam.Presentation.csproj" />
-    <Project Path="src/SkyCam.Recorder/SkyCam.Recorder.csproj" />
     <Project Path="src/SkyCam.Simulation.Cli/SkyCam.Simulation.Cli.csproj" />
     <Project Path="src/SkyCam.Simulation.Link/SkyCam.Simulation.Link.csproj" />
     <Project Path="src/SkyCam.Simulation/SkyCam.Simulation.csproj" />
@@ -22,7 +21,6 @@
     <Project Path="tests/SkyCam.Dialogs.Tests/SkyCam.Dialogs.Tests.csproj" />
     <Project Path="tests/SkyCam.Launcher.Tests/SkyCam.Launcher.Tests.csproj" />
     <Project Path="tests/SkyCam.Presentation.Tests/SkyCam.Presentation.Tests.csproj" />
-    <Project Path="tests/SkyCam.Recorder.Tests/SkyCam.Recorder.Tests.csproj" />
     <Project Path="tests/SkyCam.Simulation.Tests/SkyCam.Simulation.Tests.csproj" />
     <Project Path="tests/SkyCam.Tools.CameraProbe.Tests/SkyCam.Tools.CameraProbe.Tests.csproj" />
   </Folder>

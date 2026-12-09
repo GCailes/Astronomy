@@ -25,6 +25,5 @@
     <ProjectReference Include="../SkyCam.App/SkyCam.App.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="../SkyCam.Viewer/SkyCam.Viewer.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="../SkyCam.Simulator/SkyCam.Simulator.csproj" ReferenceOutputAssembly="false" Private="false" />
-    <ProjectReference Include="../SkyCam.Recorder/SkyCam.Recorder.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 </Project>

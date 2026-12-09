@@ -45,7 +45,7 @@ if (options.Command == ProbeCommand.Reanalyse)
 }
 
 Console.WriteLine($"SkyCam CameraProbe - OpenCV {Cv2.GetVersionString()}");
-// The same enumeration the App's camera picker and SkyCam.Recorder --list-devices use.
+// The same enumeration the App's camera picker uses.
 var dshow = new DirectShowCameraEnumerator().List();
 
 if (options.Command == ProbeCommand.Restore)

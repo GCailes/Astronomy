@@ -48,16 +48,16 @@ public sealed class AppLocatorTests
     [Fact]
     public void Only_apps_present_get_a_button_in_panel_order()
     {
-        // A machine with the viewer beside the launcher, the recorder in a sub-folder, and no simulator or live view.
+        // A machine with the viewer beside the launcher, the simulator in a sub-folder, and no live view.
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             @"D:\Apps\SkyCam\SkyCam.Viewer.exe",
-            @"D:\Apps\SkyCam\SkyCam.Recorder\SkyCam.Recorder.exe",
+            @"D:\Apps\SkyCam\SkyCam.Simulator\SkyCam.Simulator.exe",
         };
 
         var present = AppLocator.Present(LaunchTarget.All, @"D:\Apps\SkyCam", new LauncherSettings(), files.Contains);
 
-        Assert.Equal(["SkyCam.Viewer", "SkyCam.Recorder"], present.Select(t => t.Project));
+        Assert.Equal(["SkyCam.Viewer", "SkyCam.Simulator"], present.Select(t => t.Project));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class AppLocatorTests
     public void Every_app_has_its_own_instance_name()
     {
         Assert.Equal(LaunchTarget.All.Count, LaunchTarget.All.Select(t => t.InstanceName).Distinct().Count());
-        Assert.Contains(LaunchTarget.All, t => t.IsConsole && t.Project == "SkyCam.Recorder");
+        Assert.DoesNotContain(LaunchTarget.All, t => t.Project == "SkyCam.Recorder"); // recording is part of Live view now
     }
 }
 
@@ -97,7 +97,6 @@ public sealed class LauncherSettingsTests : IDisposable
         var settings = LauncherSettings.Load(SettingsPath, out var readable);
 
         Assert.True(readable);
-        Assert.Equal("", settings.RecorderArguments);
         Assert.Empty(settings.Programs);
         Assert.Null(settings.Left);
     }
@@ -107,7 +106,6 @@ public sealed class LauncherSettingsTests : IDisposable
     {
         new LauncherSettings
         {
-            RecorderArguments = "--schedule on",
             Programs = new(StringComparer.OrdinalIgnoreCase) { ["SkyCam.Viewer"] = @"D:\x\SkyCam.Viewer.exe" },
             Left = 10,
             Top = 20,
@@ -117,7 +115,6 @@ public sealed class LauncherSettingsTests : IDisposable
         var loaded = LauncherSettings.Load(SettingsPath, out var readable);
 
         Assert.True(readable);
-        Assert.Equal("--schedule on", loaded.RecorderArguments);
         Assert.Equal(@"D:\x\SkyCam.Viewer.exe", loaded.ProgramFor(LaunchTarget.All.Single(t => t.Project == "SkyCam.Viewer")));
         Assert.Equal(10, loaded.Left);
         Assert.Equal(20, loaded.Top);
@@ -127,7 +124,7 @@ public sealed class LauncherSettingsTests : IDisposable
     public void A_broken_file_is_reported_unreadable()
     {
         Directory.CreateDirectory(_folder);
-        File.WriteAllText(SettingsPath, "{ \"recorderArguments\": ");
+        File.WriteAllText(SettingsPath, "{ \"programs\": ");
 
         LauncherSettings.Load(SettingsPath, out var readable);
 

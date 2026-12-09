@@ -35,15 +35,6 @@ public partial class App : Application
         builder.Configuration.Bind(options);
         ThemeManager.Instance.Initialize(this, options.Theme);
 
-        // Live view and the Recorder both use the camera: refuse to start while the Recorder runs (it is shown instead).
-        if (SingleInstance.RunningConflict(SkyCamApps.Live) is { } running)
-        {
-            ThemedMessageBox.ShowSafely(null, SkyCamApps.ConflictMessage(SkyCamApps.Live, running), "SkyCam", MessageBoxButton.OK, MessageBoxImage.Warning);
-            SingleInstance.Activate(running);
-            Shutdown();
-            return;
-        }
-
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IFrameSourceFactory, FrameSourceFactory>();

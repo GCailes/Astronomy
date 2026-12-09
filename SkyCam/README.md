@@ -13,7 +13,6 @@ Built with .NET 10, WPF and OpenCV (via OpenCvSharp5).
 | `src/SkyCam.Core` | Frames, interfaces, pipeline, detectors, events, storage (no UI) |
 | `src/SkyCam.Capture.OpenCv` | Real webcam frame source and camera control (OpenCV; always decodes) |
 | `src/SkyCam.Capture.FlashCap` | Webcam through FlashCap: the camera's own MJPEG bytes (passthrough), driver controls |
-| `src/SkyCam.Recorder` | Unattended overnight recorder (console) |
 | `src/SkyCam.Simulation` | Scene engine, scenarios, camera emulation, ground truth (no UI) |
 | `src/SkyCam.Simulation.Link` | Shared-memory + named-pipe transport between simulator and app |
 | `src/SkyCam.Simulation.Cli` | `skycam-sim`: headless scenario runner and detection scorer |
@@ -42,22 +41,14 @@ Package versions are managed centrally in `Directory.Packages.props`.
 
 ## The launcher
 
-`SkyCam.Launcher` is a small panel with one button per app: **Live view** (SkyCam), **Viewer**, **Simulator** and
-**Recorder**, plus the shared *Theme* drop-down. Hover a button for what the app does. Building the launcher builds
-the apps too.
+`SkyCam.Launcher` is a small panel with one button per app: **Live view** (SkyCam, which also records),
+**Viewer** and **Simulator**, plus the shared *Theme* drop-down. Hover a button for what the app does. Building the
+launcher builds the apps too.
 
 - **One copy of each.** Every app (the launcher included) runs once per Windows user. Starting one that is already
   open, from the launcher, a shortcut or the command line, brings its window forward (restoring it if minimised)
-  instead of opening a second copy. Command-line options given to that second start are not passed on.
-- **Recorder.** Opens in a console window of its own. The options it gets are the `recorderArguments` line in
-  `%LOCALAPPDATA%\SkyCam\launcher-settings.json` (empty: record now, until Ctrl+C; e.g. `--schedule on --lat 52.5
-  --lon -1.5`; see `SkyCam.Recorder --help`). A second recorder, however started, says it is already running, brings
-  the first one's console forward and exits with code 4, so two can never fight over the camera. (`--list-devices`
-  and `--help` still work while one records.) In Windows Terminal, bringing the console forward may show the
-  terminal window but not the recorder's tab.
-- **Live view or the Recorder, not both.** Both use the camera, and only one program can have it. Each refuses to
-  start while the other runs: it says why and brings the running one forward (the Recorder exits with code 5). The
-  launcher checks before starting either one. The Viewer and Simulator can run alongside anything.
+  instead of opening a second copy. Command-line options given to that second start are not passed on. Only Live
+  view opens the camera, so the Viewer and Simulator can run alongside it.
 - **Only what is installed.** The launcher shows a button only for each app it finds (checked at start and each time
   the panel is brought forward); with none, it says so.
 - **Finding the apps.** The launcher looks next to itself (all apps published to one folder), in a sub-folder named
@@ -115,55 +106,60 @@ Night vision: [the Resolution list](docs/screenshots/app-camera-resolution-night
 [camera settings](docs/screenshots/app-camera-settings-night-vision.png) ·
 [a remembered camera that isn't connected](docs/screenshots/app-camera-picker-not-connected.png) (earlier layout)
 
-The same list, with both indexes and the device paths, comes from `SkyCam.Recorder --list-devices` and
-`SkyCam.Tools.CameraProbe list` (which also checks that FlashCap's order matches OpenCV's DSHOW order). On the
+The same list, with both indexes and the device paths, comes from `SkyCam.Tools.CameraProbe list` (which also checks that FlashCap's order matches OpenCV's DSHOW order). On the
 development PC: `0: USB2.0 HD UVC WebCam` (laptop, 720p MJPEG) and `1: HD USB CAMERA` (fisheye, 4K MJPEG), the same
 in DSHOW and MSMF.
 
 ## Recording a night
 
-The recorder saves the camera's own JPEG frames unchanged (FlashCap MJPEG passthrough, no decoding or
-re-encoding) to `<root>\YYYY\YYYY-MM-DD\continuous\frame_yyyyMMdd_HHmmss_fff.jpg` (UTC names; the folder is the
+Live view records. With the Standard capture method and an MJPEG resolution it saves the camera's own JPEG frames
+unchanged (FlashCap MJPEG passthrough, no decoding or re-encoding) to `<root>\YYYY\YYYY-MM-DD\continuous\frame_yyyyMMdd_HHmmss_fff.jpg` (UTC names; the folder is the
 *night* date, so one dusk-to-dawn session stays in one folder). Each session also writes, in the night's `logs`
 folder, `recording_<id>.json` (settings, source, software, start/stop, frames, bytes, coverage, gaps),
 `recording_<id>.csv` (one line per frame: time, bytes, exposure, gain, interval, gap) and `recording_<id>.log`.
 
-**Unattended (recommended for a night)**, from the repo folder. This records every frame at the longest exposure
-(0 ≈ 0.47 s, ~2.1 fps) and high gain, from nautical dusk to nautical dawn, and stops if free space falls below 50 GB:
+**Setting up once.** Choose **Camera** (Standard capture, an MJPEG resolution), press **Start**, and set the
+exposure and gain under *Camera settings* (for a night: exposure 0 ≈ 0.47 s and gain 200); the camera keeps them
+after SkyCam closes. In the *Recording* panel set the folder, the minimum free space (e.g. 50 GB) and, for a
+dusk-to-dawn night, **Only while it is dark** with your latitude and longitude (east positive) and the Sun altitude
+(−12° is nautical dusk to dawn). The line under it says when recording will start or stop. All of this is remembered
+in `%LOCALAPPDATA%\SkyCam\live-settings.json`.
 
-```powershell
-dotnet run -c Release --project src\SkyCam.Recorder -- --exposure 0 --gain 200 --schedule on --lat 52.5 --lon -1.5 --root D:\SkyCam\recordings --min-free-gb 50
-```
+**Recording.** Press **● Record**. The window switches to the **quiet view**: a large clock (click it for UTC or
+local time) and the recording status, with no picture. The quiet view decodes no frames for display, so a long
+night costs little CPU and memory. **Show picture** (or Ctrl+Shift+Q) brings the full window back while recording
+carries on, and **Quiet view** in the top bar returns to it. The theme (Night vision included) is the same in both.
 
-- Set `--lat` / `--lon` (east positive) to your site. Leave the window open overnight; **Ctrl+C** stops cleanly
-  (closing the window also finishes the files). Outside the schedule it keeps the camera open and waits.
-- If the camera stops delivering frames (e.g. the USB cable is pulled), it reopens it every few seconds.
-- `SkyCam.Recorder --list-devices` shows the cameras (`--list` also works); `--help` lists every option (`--fps`,
-  `--duration`, `--restore-settings`, …).
-- `--device` takes an index or a name: `--device 1`, `--device "HD USB CAMERA"`, `--device "HD USB CAMERA #2"` or
-  part of a name. Without it, the camera with the largest MJPEG mode is used. The recorder follows that camera by
-  device id (else name) when it reconnects, so a re-plug that renumbers the cameras can't switch it to another one.
-- The driver keeps exposure and gain after the recorder exits. `--restore-settings` puts back what it found.
+![The quiet view in Night vision](docs/screenshots/app-quiet-view-night-vision.png)
+
+- **Waiting for dark.** Outside the dark schedule the camera stays open and nothing is saved; recording starts by
+  itself at dusk and stops at dawn.
+- **Camera dropouts.** If the camera stops delivering frames while recording (e.g. the USB cable is pulled), Live
+  view looks for it every 10 s, by device id and then by name (so a re-plug into another port is found), and records
+  again as soon as it is back, in a new session.
+- **Disk full.** Recording stops when free space falls below the minimum.
+- **Stopping.** Record off, Stop or closing the window finishes the session's files.
+
+**Unattended start** (a shortcut, or a scheduled task at log-on), using the saved settings:
+`SkyCam.App.exe --Source Camera --Record true --AutoStart true` (add `--Quiet false` to keep the picture). If the
+camera is not ready yet it keeps trying every 10 s. Options given here are for that run only: `--RecordRoot`,
+`--RecordFps`, `--MinFreeGb`, `--Schedule true|false`, `--Latitude`, `--Longitude`, `--SunAltitude`, `--Device`.
+
 - At exposure 0 and gain 200 (desk scene) a frame is ~0.32 MB, ~2.5 GB per hour, **~35 GB per 14-hour night**.
   Dark, noisy night frames may compress differently, so check the sidecar's `averageFrameBytes` after the first night.
 
 **Every frame is the default, on purpose.** At exposure 0 the camera exposes for ~0.46 s of every ~0.47 s, so
-saving every frame records ~98 % of the time (the sidecar's `coverage`). `--fps 1` would throw away every other
-frame and leave about half of each second unrecorded, which loses meteors. Use `--fps` only when you want a sparse
-time-lapse.
-
-**From the app:** choose **Camera** (with the default Standard capture method and an MJPEG resolution), press
-**● Record** (folder, target fps and minimum free space are in the *Recording* panel), then **Start**. The status
-line shows frames, MB, MB/frame, coverage, gaps, free space and drops. Or from the command line:
-`dotnet run --project src/SkyCam.App -- --Source Camera --CaptureMethod Standard --Record true --RecordRoot D:\SkyCam\recordings --AutoStart true`
+saving every frame records ~98 % of the time (the sidecar's `coverage`). A target fps of 1 would throw away every
+other frame and leave about half of each second unrecorded, which loses meteors. Set a target fps only when you want
+a sparse time-lapse.
 
 **Play a recorded night back** with the Replay source (it reads the times from the file names):
 `dotnet run --project src/SkyCam.App -- --Replay D:\SkyCam\recordings\2026\2026-12-13\continuous --Speed 60 --AutoStart true`
 
 ## Viewing recordings
 
-`SkyCam.Viewer` reviews what the recorder wrote. It only reads files (shared, never locked) and never opens a
-camera, so it can run while the recorder is recording.
+`SkyCam.Viewer` reviews what Live view recorded. It only reads files (shared, never locked) and never opens a
+camera, so it can run while Live view is recording.
 
 ```powershell
 dotnet run -c Release --project src\SkyCam.Viewer -- --Root D:\SkyCam\recordings
@@ -193,7 +189,7 @@ Command line: `--Root <folder>`, `--Session <recording_*.json | recording_*.csv 
 `--Output <folder>`, `--Follow true`. For example, to watch tonight's recording as it happens:
 `dotnet run --project src\SkyCam.Viewer -- --Root D:\SkyCam\recordings --Follow true`.
 
-The App's Replay source can still play a recorded folder too; the two overlap until the recorder is scaled back.
+The App's Replay source can still play a recorded folder too.
 
 ## Using the simulator
 

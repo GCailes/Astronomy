@@ -22,8 +22,9 @@ dotnet test ScopeCam.slnx
 - Recording happens inside the app (Gary asked for no separate recorder, 2026-12-07). Each camera records with its
   own `ContinuousRecorder` into `<root>\Finder` / `<root>\Eyepiece`, in SkyCam's recording layout, so SkyCam's
   Viewer can read it.
-- Single instance per user, name `ScopeCam` (`SingleInstanceApp.Claim`). It is not in `SkyCamApps.ConflictsWith`:
+- Single instance per user, name `ScopeCam` (`SingleInstanceApp.Claim`). It can run alongside SkyCam's Live view:
   ScopeCam's cameras are not the all-sky camera.
+- The toolbar clock is `SevenSegmentDisplay` from `SkyCam.Presentation.Controls`, shared with SkyCam's Live view.
 - A remembered camera that isn't connected is shown as missing, never replaced by another one.
 
 ## Night vision (most important UI rule, same as SkyCam)

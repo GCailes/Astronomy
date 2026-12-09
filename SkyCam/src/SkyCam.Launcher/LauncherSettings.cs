@@ -19,12 +19,6 @@ internal sealed record LauncherSettings
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkyCam", "launcher-settings.json");
 
     /// <summary>
-    /// The command line the Recorder button passes to SkyCam.Recorder, e.g. <c>--schedule on --lat 52.5 --lon -1.5</c>.
-    /// Empty: record now, until Ctrl+C (see <c>SkyCam.Recorder --help</c>).
-    /// </summary>
-    public string RecorderArguments { get; init; } = "";
-
-    /// <summary>
     /// Optional exe paths by project name (e.g. <c>"SkyCam.Viewer": "D:\\SkyCam\\SkyCam.Viewer.exe"</c>), for apps that
     /// are not next to the launcher or in their build folders.
     /// </summary>
@@ -52,7 +46,6 @@ internal sealed record LauncherSettings
             var loaded = JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(path), Json) ?? new LauncherSettings();
             return loaded with
             {
-                RecorderArguments = loaded.RecorderArguments ?? "",
                 Programs = new Dictionary<string, string>(loaded.Programs ?? [], StringComparer.OrdinalIgnoreCase),
             };
         }

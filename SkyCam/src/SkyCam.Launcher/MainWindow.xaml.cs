@@ -32,7 +32,7 @@ public partial class MainWindow : Window
 
         if (_settingsPath is not null && !File.Exists(_settingsPath))
         {
-            _settings.Save(_settingsPath); // so there is a file to edit (recorder options, program paths)
+            _settings.Save(_settingsPath); // so there is a file to edit (program paths)
         }
     }
 
@@ -86,15 +86,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Live view and the Recorder both use the camera: don't start one while the other runs (show that one instead).
-        if (!SingleInstance.IsRunning(target.InstanceName) && SingleInstance.RunningConflict(target.InstanceName) is { } running)
-        {
-            ThemedMessageBox.ShowSafely(this, SkyCamApps.ConflictMessage(target.InstanceName, running), "SkyCam Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
-            SingleInstance.Activate(running);
-            return;
-        }
-
-        ReloadSettings(); // so a change to the recorder options applies without restarting the panel
+        ReloadSettings(); // so a change to the program paths applies without restarting the panel
         if (Launch(target, _settings) is { } problem)
         {
             ThemedMessageBox.ShowSafely(this, problem, "SkyCam Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -121,10 +113,8 @@ public partial class MainWindow : Window
 
         try
         {
-            // Shell execute gives a console program its own console window (the launcher has none).
             Process.Start(new ProcessStartInfo(exe)
             {
-                Arguments = target.InstanceName == SkyCamApps.Recorder ? settings.RecorderArguments : "",
                 WorkingDirectory = Path.GetDirectoryName(exe)!,
                 UseShellExecute = true,
             })?.Dispose();

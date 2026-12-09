@@ -14,8 +14,9 @@ Requires the .NET 10 SDK on Windows. Packages are managed centrally in `Director
 ## Architecture rules
 
 - WPF types only in `SkyCam.App`, `SkyCam.Simulator`, `SkyCam.Viewer`, `SkyCam.Launcher`, `SkyCam.Presentation` and `SkyCam.Dialogs`. MVVM-framework types only in the apps. `SkyCam.Core` and `SkyCam.Simulation` have no UI.
-- Every app is single-instance per user (`SkyCam.Core.Processes.SingleInstance` plus `SingleInstanceApp` in Presentation): a second start brings the first copy forward and exits. The Recorder's second copy exits with code 4.
-- Live view (`SkyCam.App`) and the Recorder never run together (both use the camera): `SkyCamApps.ConflictsWith` lists the pairs; each app checks `SingleInstance.RunningConflict` at startup (Recorder exits with code 5), and the launcher checks before starting one. Gary chose this on 2026-12-07 and wants the Recorder kept as a separate app.
+- Every app is single-instance per user (`SkyCam.Core.Processes.SingleInstance` plus `SingleInstanceApp` in Presentation): a second start brings the first copy forward and exits.
+- Recording lives in Live view (`SkyCam.App`); the separate console Recorder was removed on 2026-12-09 at Gary's request. Record switches to the quiet view (large seven-segment clock and status, no frames decoded for display); Show picture / Ctrl+Shift+Q switch back. Live view also has the dark schedule (`SunBelowSchedule`), reconnect after a camera dropout while recording, and remembers its recording settings in `%LOCALAPPDATA%\SkyCam\live-settings.json` (command-line options are for that run only).
+- `SevenSegmentDisplay` (in `SkyCam.Presentation.Controls`) is shared with ScopeCam's toolbar clock.
 
 ## Night vision (most important UI rule)
 
@@ -30,7 +31,6 @@ Gary uses the apps at night while dark-adapted. Themes are Light, Dark (default)
 
 - `SkyCam.Launcher` shows a button only for apps present on the machine, checked at start and when the panel is activated.
 - It looks for each exe next to itself, then in a `<Project>\` sub-folder beside it, then in each project's own `bin\<Config>\<tfm>` folder, or a `programs` path override.
-- The Recorder button opens a console with `recorderArguments` from `%LOCALAPPDATA%\SkyCam\launcher-settings.json` (empty means record now).
 
 ## Simulator and detection
 

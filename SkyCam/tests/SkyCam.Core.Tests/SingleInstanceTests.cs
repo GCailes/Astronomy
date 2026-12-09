@@ -41,15 +41,10 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void Live_view_and_the_recorder_exclude_each_other_and_nothing_else()
+    public void Live_view_has_its_display_name()
     {
-        Assert.Equal([SkyCamApps.Recorder], SkyCamApps.ConflictsWith(SkyCamApps.Live));
-        Assert.Equal([SkyCamApps.Live], SkyCamApps.ConflictsWith(SkyCamApps.Recorder));
-        Assert.Empty(SkyCamApps.ConflictsWith(SkyCamApps.Viewer));
-        Assert.Empty(SkyCamApps.ConflictsWith(SkyCamApps.Simulator));
-        Assert.Empty(SkyCamApps.ConflictsWith(SkyCamApps.Launcher));
-        Assert.Contains("Live view can't start while the Recorder is running", SkyCamApps.ConflictMessage(SkyCamApps.Live, SkyCamApps.Recorder), StringComparison.Ordinal);
-        Assert.Contains("Recorder can't start while Live view is running", SkyCamApps.ConflictMessage(SkyCamApps.Recorder, SkyCamApps.Live), StringComparison.Ordinal);
+        Assert.Equal("Live view", SkyCamApps.DisplayName(SkyCamApps.Live));
+        Assert.Equal("Viewer", SkyCamApps.DisplayName(SkyCamApps.Viewer));
     }
 
     [Fact]

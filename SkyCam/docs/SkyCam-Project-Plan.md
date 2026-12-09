@@ -75,6 +75,10 @@
   - Hard-coded colours in the three apps (and the Viewer's timeline bar and image background) now come from the palette.
   - Verified by running each app in each theme at 150 % scaling and sampling every pixel of the window: in night vision **0 pixels with any green or blue** in all three apps, with the window alone, with a drop-down open and with a tooltip showing (also after switching at run time with the hotkeys and with the sliders dimmed). Windows' own dialogs (folder and file pickers, message boxes) can't be themed.
   - 235 tests in total (new `SkyCam.Presentation.Tests`: 33, covering the red mapping, settings persistence, no green/blue in `NightVision.xaml`, matching keys across palettes, and no literal colours in the app windows), all passing; 0 warnings.
+- `skycam/recording-mode` (9 Dec 2026, branched from `scopecam/two-camera-app`) **rolls the console Recorder into Live view** and removes `SkyCam.Recorder` (project, tests, launcher button and `recorderArguments`, and the Live view / Recorder exclusion):
+  - **Quiet view**: pressing Record shows only a large seven-segment clock (local or UTC, click to switch) and the recording status, and stops decoding frames for display. *Show picture*, *Quiet view* and Ctrl+Shift+Q switch back and forth; `--Quiet true|false` at start. The clock control moved from ScopeCam to `SkyCam.Presentation.Controls.SevenSegmentDisplay`, and the full view's top bar shows it too.
+  - From the Recorder: the dark schedule (`SunBelowSchedule`, site and Sun altitude in the *Recording* panel, a line saying when recording starts or stops) and **reconnect after a camera dropout while recording** (every 10 s, by device id then name; a new session each time). An unattended start (`--Record true --AutoStart true`) also keeps trying if the camera isn't ready. Dropped: `--duration` and `--restore-settings`.
+  - The recording folder, target fps, minimum free space, schedule, site and clock choice are remembered (`%LOCALAPPDATA%\SkyCam\live-settings.json`); command-line options apply to that run only.
 
 **Deferred from Phase 2** (parts of §6.4 and §6.5 not yet built)
 
@@ -90,7 +94,7 @@
 
 1. Create `GCailes/SkyCam` on GitHub, push `main`, `phase0/solution-scaffold`, `phase1/skeleton`, `phase2/simulator` and `phase3/camera-probe`, and open the PRs.
 2. Phase 3 Step 2 bench tests (`docs/characterisation-results.md`, "Still to do"): dark frames with the lens cap on (black level, read noise, hot pixels, gain dB per unit); controls and field of view with a light on. **Parked (open item, not a blocker):** the dome test (frames with the dome on, off and rotated) and cleaning the dome, because the dome is hard to remove; revisit when the camera is next opened.
-3. **Record real nights** with `SkyCam.Recorder` (see the README, "Recording a night") before the Geminids on 13–14 Dec; those nights are a test corpus and a first night sweep (§7.3) at once. After the first night, check the sidecar's bytes per frame and coverage on real night frames and update §9.2. An 8-hour run is also the long-run stability test (§7.2). Review the nights in `SkyCam.Viewer` (max-pixel composites over each hour are a quick first look for meteors).
+3. **Record real nights** with Live view's Record and quiet view (see the README, "Recording a night") before the Geminids on 13–14 Dec; those nights are a test corpus and a first night sweep (§7.3) at once. After the first night, check the sidecar's bytes per frame and coverage on real night frames and update §9.2. An 8-hour run is also the long-run stability test (§7.2). Review the nights in `SkyCam.Viewer` (max-pixel composites over each hour are a quick first look for meteors).
 4. Phase 4 meteor detection, scored with `skycam-sim score` against simulated nights.
 5. The rest of Phase 5: the retention/quota manager (needed before the 1 TB SSD fills, ~20 winter nights; §9.6), the nightly summary, and cloud-aware recording (backlog, below).
 
@@ -105,7 +109,7 @@
   - Behaviour: when overcast, save e.g. 1 frame per N seconds plus a low-rate keogram/timelapse. Keep the in-memory pre-trigger buffer so a sudden clearing isn't lost, and switch back to every frame within seconds of clearing. Use hysteresis so it doesn't flap.
   - Lightning (Phase 7) wants the opposite under overcast storm skies, so the lightning detector must be able to override it.
 - `SkyCam.Tools.CameraProbe` and `SkyCam.Capture.FlashCap` each have their own copy of the DirectShow control interop. Merge them when the probe next changes.
-- **Viewer / App / recorder overlap** (expected until the recorder is scaled back): the App can still replay a recorded folder and record; the Viewer reviews recordings. App and Simulator each keep their own throttled-preview loop rather than `ThrottledImagePresenter`; move them over when they are next touched.
+- **Viewer / App overlap**: the App can still replay a recorded folder; the Viewer reviews recordings. App and Simulator each keep their own throttled-preview loop rather than `ThrottledImagePresenter`; move them over when they are next touched.
 - The recorder replaces its session sidecar with `File.Move(temp, sidecar, overwrite)`. If a reader (the Viewer, every 5 s while following) has the sidecar open at that instant, Windows refuses the replace; the recorder logs it and writes again 30 s later. Not seen in testing; if it shows up, have the recorder retry the move once.
 - The Viewer's browser tree is a snapshot: while following, it refreshes when the session stops or a new one starts, not with every frame.
 
@@ -137,7 +141,7 @@
 | 2 | **Simulator** ✅ *done 24 Nov 2026 (meteor-first; Moon, clouds, aurora, lightning, nuisances and camera faults deferred)* | Scene engine (sky, stars, noise, meteors first), camera emulation, shared-memory/pipe link, Simulator UI (manual + autonomous + mixed), ground-truth log, scorer, headless runner |
 | 3 | **Webcam characterisation** *(Step 1 Enumerate done 26 Nov 2026; bench tests, night sweep and dark frames to do)* | CameraProbe tool, bench tests, night settings sweep, `characterisation-results.md`, measured emulation profile, chosen presets |
 | 4 | **Meteor detection** | Pre-trigger ring buffer, detectors for video and/or streak mode, event clips and composites, tuning against simulator scores, first real nights |
-| 5 | **Recorder & storage** *(partial, 26 Nov 2026: basic recorder done — FlashCap MJPEG passthrough, every-frame continuous recording, session sidecar/CSV, disk guard, dusk–dawn schedule, App toggle and headless `SkyCam.Recorder`. Still to do: retention/quota manager, nightly summary, cloud-aware recording)* | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary, **cloud-aware recording** (backlog: cut the saved frame rate under overcast skies; see Status) |
+| 5 | **Recorder & storage** *(partial, 26 Nov 2026: basic recorder done — FlashCap MJPEG passthrough, every-frame continuous recording, session sidecar/CSV, disk guard, dusk–dawn schedule, App toggle; the headless `SkyCam.Recorder` was folded into Live view's quiet view on 9 Dec. Still to do: retention/quota manager, nightly summary, cloud-aware recording)* | MJPEG passthrough, continuous-recording modes, retention/quota manager, nightly summary, **cloud-aware recording** (backlog: cut the saved frame rate under overcast skies; see Status) |
 | 5a | **Recordings viewer** *(done 26 Nov 2026; separate app, added alongside Phase 5)* | `SkyCam.Viewer`: browse nights and sessions, play/scrub/step, follow a session live while the recorder writes it, max-pixel composites, frame export. Shared code in `SkyCam.Core.Recordings` and `SkyCam.Presentation`. The recorder's scope will be scaled back later; overlap between App and Viewer is expected for now |
 | 6 | **Aurora mode** | Stacking, keogram, timelapse, green/red index trigger, optional Kp feed |
 | 7 | **Lightning** *(side project)* | Brightness-step detector, lightning preset, daytime storm testing |
@@ -213,7 +217,6 @@ C:\Repos\SkyCam
 │  ├─ SkyCam.Core                ← frames, interfaces, pipeline, detectors, events, storage (no UI)
 │  ├─ SkyCam.Capture.OpenCv      ← real webcam IFrameSource / ICameraControl (OpenCV, decoded frames)
 │  ├─ SkyCam.Capture.FlashCap    ← webcam via FlashCap: MJPEG passthrough + DirectShow driver controls
-│  ├─ SkyCam.Recorder            ← unattended overnight recorder (console)
 │  ├─ SkyCam.Simulation          ← scene engine, scenarios, camera emulation, ground truth (no UI)
 │  ├─ SkyCam.Simulation.Link     ← shared-memory + named-pipe transport (server & client)
 │  ├─ SkyCam.Simulation.Cli      ← headless runner and scorer (skycam-sim)

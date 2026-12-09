@@ -30,7 +30,7 @@ public enum OutputLayout
     Flat,
 
     /// <summary>
-    /// Exactly what <c>SkyCam.Recorder</c> writes (the recorder's own code writes it): the output folder is a
+    /// Exactly what recording in Live view (<c>SkyCam.App</c>) writes (the recorder's own code writes it): the output folder is a
     /// recordings root, frames go to <c>YYYY\YYYY-MM-DD\continuous</c> under the night's date, and the night's
     /// <c>logs</c> folder gets <c>recording_&lt;id&gt;.json/.csv/.log</c>. The simulator adds
     /// <c>groundtruth_&lt;id&gt;.jsonl</c> and <c>simulation_&lt;id&gt;.json</c> beside them.
