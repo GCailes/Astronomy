@@ -95,7 +95,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         TimeProvider time,
         ICameraDeviceEnumerator cameras,
         ICameraSelectionStore cameraStore,
-        IRecorderFactory recorders)
+        IRecorderFactory recorders,
+        ILiveSettingsStore? liveSettings = null)
     {
         _factory = factory;
         _dialogs = dialogs;
@@ -110,6 +111,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             WithoutSaving(() => CaptureMethod = saved);
         }
+
+        LoadLiveSettings(liveSettings);
     }
 
     /// <summary>The Capture method drop-down (under Advanced).</summary>
@@ -598,6 +601,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         else
         {
+            CancelReconnect();
             _ = ChainRecorderTransition(StopRecorderAsync);
         }
     }
@@ -619,12 +623,18 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         try
         {
+            if (!TryBuildSchedule(out var schedule, out var scheduleError))
+            {
+                throw new InvalidOperationException(scheduleError);
+            }
+
             var recorder = _recorders.Create(
                 new RecorderOptions
                 {
                     Root = RecordRoot.Trim().Trim('"'),
                     TargetFps = RecordFps,
                     MinFreeGb = RecordMinFreeGb,
+                    Schedule = schedule,
                     Source = new SourceInfo(source.Name, SourceKindTag),
                     Software = SoftwareInfo.FromAssembly(typeof(MainViewModel).Assembly),
                 });
@@ -803,12 +813,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand(CanExecute = nameof(CanStop))]
     public async Task StopAsync()
     {
+        CancelReconnect();
         await StopCoreAsync().ConfigureAwait(true);
         Status = "Stopped";
     }
 
     /// <summary>Stops the source. Safe to call more than once: later calls share the first stop.</summary>
-    public ValueTask DisposeAsync() => new(_disposeTask ??= StopCoreAsync());
+    public ValueTask DisposeAsync()
+    {
+        CancelReconnect();
+        return new(_disposeTask ??= StopCoreAsync());
+    }
 
     /// <summary>Sends the exposure / gain fields to the camera and shows what it accepted.</summary>
     [RelayCommand(CanExecute = nameof(CameraControlAvailable))]
@@ -1080,6 +1095,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         await StopCoreAsync().ConfigureAwait(true);
         Status = message;
+        ReconnectIfRecording(message);
     }
 
     private void ShowPreview(OpenCvSharp.Mat prepared)
@@ -1190,20 +1206,44 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             _startupCameraSpec ??= options.FlashCapDevice.Trim();
         }
 
-        if (!string.IsNullOrWhiteSpace(options.RecordRoot))
+        // Recording options on the command line are for this run; the saved settings stay as they were.
+        WithoutSavingLive(() =>
         {
-            RecordRoot = Path.GetFullPath(options.RecordRoot);
-        }
+            if (!string.IsNullOrWhiteSpace(options.RecordRoot))
+            {
+                RecordRoot = Path.GetFullPath(options.RecordRoot);
+            }
 
-        if (options.RecordFps is { } recordFps)
-        {
-            RecordFps = recordFps;
-        }
+            if (options.RecordFps is { } recordFps)
+            {
+                RecordFps = recordFps;
+            }
 
-        if (options.MinFreeGb is { } minFree)
-        {
-            RecordMinFreeGb = minFree;
-        }
+            if (options.MinFreeGb is { } minFree)
+            {
+                RecordMinFreeGb = minFree;
+            }
+
+            if (options.Schedule is { } onSchedule)
+            {
+                RecordOnSchedule = onSchedule;
+            }
+
+            if (options.Latitude is { } latitude)
+            {
+                SiteLatitude = latitude;
+            }
+
+            if (options.Longitude is { } longitude)
+            {
+                SiteLongitude = longitude;
+            }
+
+            if (options.SunAltitude is { } sunAltitude)
+            {
+                SunAltitude = sunAltitude;
+            }
+        });
 
         if (options.Record)
         {

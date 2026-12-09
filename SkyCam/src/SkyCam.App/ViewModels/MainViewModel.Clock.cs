@@ -18,13 +18,24 @@ public sealed partial class MainViewModel
 
     public string ClockLabel => ClockUtc ? "UTC" : "LOCAL";
 
-    partial void OnClockUtcChanged(bool value) => UpdateClock(_time.GetUtcNow());
+    partial void OnClockUtcChanged(bool value)
+    {
+        SaveLiveSettings();
+        UpdateClock(_time.GetUtcNow());
+    }
 
     /// <summary>Called a few times a second by the window; the text changes once a second.</summary>
     public void UpdateClock(DateTimeOffset now)
     {
         var shown = ClockUtc ? now.ToUniversalTime() : now.ToLocalTime();
-        ClockText = shown.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        var text = shown.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        if (text != ClockText && text.EndsWith(":00", StringComparison.Ordinal))
+        {
+            // Once a minute: the schedule line says when recording starts or stops.
+            OnPropertyChanged(nameof(ScheduleSummary));
+        }
+
+        ClockText = text;
     }
 
     /// <summary>Click on the clock: UTC or local time.</summary>

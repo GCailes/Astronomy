@@ -247,6 +247,123 @@ public sealed class StopTests
         Assert.True(vm.StartCommand.CanExecute(null));
     });
 
+    [Fact]
+    public Task Recording_switches_to_the_quiet_view_where_no_picture_is_made() => OnDispatcher(async h =>
+    {
+        var vm = await h.StartRecordingAsync();
+
+        Assert.True(vm.IsQuietView);
+        Assert.Equal(0, h.Prepares);
+        Assert.Null(vm.LiveImage);
+
+        vm.ToggleQuietViewCommand.Execute(null); // Show picture
+        Assert.False(vm.IsQuietView);
+        h.Source.Push(10);
+        await WaitFor(() => h.Prepares > 0);
+
+        h.Recorder!.ReleaseStop.TrySetResult();
+        h.Source.ReleaseStop.TrySetResult();
+        await vm.StopCommand.ExecuteAsync(null);
+        Assert.Empty(h.Unhandled);
+    });
+
+    [Fact]
+    public Task The_dark_schedule_goes_to_the_recorder() => OnDispatcher(async h =>
+    {
+        h.QuickStops = true;
+        var vm = h.NewViewModel(recording: false);
+        vm.RecordOnSchedule = true;
+        vm.SiteLatitude = 51.2;
+        vm.SiteLongitude = -0.8;
+        vm.SunAltitude = -18;
+        vm.IsRecording = true;
+
+        await vm.StartCommand.ExecuteAsync(null);
+        await WaitFor(() => h.Recorder is not null);
+
+        var schedule = Assert.IsType<SunBelowSchedule>(h.LastOptions!.Schedule);
+        Assert.Equal(51.2, schedule.LatitudeDeg);
+        Assert.Equal(-0.8, schedule.LongitudeDeg);
+        Assert.Equal(-18, schedule.SunAltitudeDeg);
+        Assert.StartsWith(schedule.IsActive(DateTimeOffset.UtcNow) ? "Dark now" : "Waiting for dark", vm.ScheduleSummary, StringComparison.Ordinal);
+
+        h.Recorder!.ReleaseStop.TrySetResult();
+        await vm.StopCommand.ExecuteAsync(null);
+    });
+
+    [Fact]
+    public Task A_site_out_of_range_does_not_record_and_says_why() => OnDispatcher(async h =>
+    {
+        h.QuickStops = true;
+        var vm = h.NewViewModel(recording: false);
+        vm.RecordOnSchedule = true;
+        vm.SiteLatitude = 95;
+        vm.IsRecording = true;
+
+        await vm.StartCommand.ExecuteAsync(null);
+        await WaitFor(() => !vm.IsRecording);
+
+        Assert.Null(h.Recorder);
+        Assert.StartsWith("Could not record: The site is not valid", vm.RecordStatus, StringComparison.Ordinal);
+        await vm.StopCommand.ExecuteAsync(null);
+    });
+
+    [Fact]
+    public Task A_camera_that_drops_out_while_recording_is_reconnected() => OnDispatcher(async h =>
+    {
+        h.QuickStops = true;
+        h.Cameras.Add(Fisheye());
+        var vm = h.NewViewModel(recording: true);
+        vm.Kind = SourceKind.Camera;
+        await vm.RefreshCamerasAsync();
+        await vm.StartCommand.ExecuteAsync(null);
+        await WaitFor(() => h.Recorder is not null);
+        var first = h.Recorder!;
+        first.ReleaseStop.TrySetResult();
+
+        h.Source.Finish(); // unplugged
+        await WaitFor(() => vm.IsReconnecting);
+        Assert.Equal(RunState.Stopped, vm.State);
+        Assert.Equal("Camera lost: reconnecting", vm.RecordingHeadline);
+
+        await WaitFor(() => h.Sources.Count == 2 && vm.State == RunState.Running && h.Recorder != first);
+        await WaitFor(() => !vm.IsReconnecting);
+        Assert.True(vm.IsRecording);
+        Assert.StartsWith("Reconnected to Fake", vm.Status, StringComparison.Ordinal);
+
+        h.Recorder!.ReleaseStop.TrySetResult();
+        await vm.StopCommand.ExecuteAsync(null);
+        Assert.Empty(h.Unhandled);
+    });
+
+    [Fact]
+    public Task Stop_while_reconnecting_ends_the_retries() => OnDispatcher(async h =>
+    {
+        h.QuickStops = true;
+        h.Cameras.Add(Fisheye());
+        var vm = h.NewViewModel(recording: true);
+        vm.Kind = SourceKind.Camera;
+        await vm.RefreshCamerasAsync();
+        await vm.StartCommand.ExecuteAsync(null);
+        await WaitFor(() => h.Recorder is not null);
+        h.Recorder!.ReleaseStop.TrySetResult();
+
+        h.Source.Finish();
+        await WaitFor(() => vm.IsReconnecting);
+        await vm.StopCommand.ExecuteAsync(null);
+        Assert.False(vm.IsReconnecting);
+
+        await Task.Delay(MainViewModel.ReconnectFirstDelay + TimeSpan.FromSeconds(1));
+        Assert.Single(h.Sources);
+        Assert.Equal(RunState.Stopped, vm.State);
+        Assert.Empty(h.Unhandled);
+    });
+
+    private static CameraDevice Fisheye() =>
+        CameraDeviceCatalog.Build(
+            [new(0, "HD USB CAMERA", @"\\?\usb#vid_32e4&pid_0317#test", [new CameraMode(3840, 2160, "MJPG", 30)])],
+            [(0, "HD USB CAMERA", @"\\?\usb#vid_32e4&pid_0317#test")])[0];
+
     private static async Task WaitFor(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow + Timeout;
@@ -295,8 +412,35 @@ public sealed class StopTests
         return done.Task.WaitAsync(TimeSpan.FromSeconds(30));
     }
 
-    private sealed class Harness : IFrameSourceFactory, IRecorderFactory
+    private sealed class Harness : IFrameSourceFactory, IRecorderFactory, IFramePreviewRenderer, ICameraDeviceEnumerator
     {
+        private int _prepares;
+
+        /// <summary>The options of the last recorder created.</summary>
+        public RecorderOptions? LastOptions { get; private set; }
+
+        /// <summary>How many frames were decoded for the picture.</summary>
+        public int Prepares => Volatile.Read(ref _prepares);
+
+        /// <summary>The cameras listed (none unless a test adds one).</summary>
+        public List<CameraDevice> Cameras { get; } = [];
+
+        public Mat Prepare(Mat image)
+        {
+            Interlocked.Increment(ref _prepares);
+            return new Mat();
+        }
+
+        public ImageSource Render(Mat prepared) => null!;
+
+        public IReadOnlyList<CameraDevice> List()
+        {
+            lock (Cameras)
+            {
+                return [.. Cameras];
+            }
+        }
+
         public List<Exception> Unhandled { get; } = [];
 
         public List<string> Events { get; } = [];
@@ -326,10 +470,14 @@ public sealed class StopTests
             return Source;
         }
 
-        public IFrameRecorder Create(RecorderOptions options) => Recorder = new FakeRecorder(options.Root, Events);
+        public IFrameRecorder Create(RecorderOptions options)
+        {
+            LastOptions = options;
+            return Recorder = new FakeRecorder(options.Root, Events);
+        }
 
         public MainViewModel NewViewModel(bool recording) =>
-            new(this, new NoDialogs(), new NoPreview(), TimeProvider.System, new NoCameras(), new NoStore(), this)
+            new(this, new NoDialogs(), this, TimeProvider.System, this, new NoStore(), this)
             {
                 Kind = SourceKind.Simulator,
                 RecordRoot = Path.GetTempPath(),
@@ -493,18 +641,6 @@ public sealed class StopTests
         public string? PickFile(string title, string filter) => null;
 
         public string? PickFolder(string title) => null;
-    }
-
-    private sealed class NoPreview : IFramePreviewRenderer
-    {
-        public Mat Prepare(Mat image) => new();
-
-        public ImageSource Render(Mat prepared) => null!;
-    }
-
-    private sealed class NoCameras : ICameraDeviceEnumerator
-    {
-        public IReadOnlyList<CameraDevice> List() => [];
     }
 
     private sealed class NoStore : ICameraSelectionStore

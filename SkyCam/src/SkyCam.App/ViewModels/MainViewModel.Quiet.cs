@@ -49,6 +49,7 @@ public sealed partial class MainViewModel
                 RecorderState.DiskFull => "Stopped: the disk is nearly full",
                 RecorderState.Faulted => "Stopped: files could not be written",
                 RecorderState.Stopped => "Recorder stopped",
+                _ when _reconnectCts is not null && State == RunState.Stopped => "Camera lost: reconnecting",
                 _ => State switch
                 {
                     RunState.Running => "Starting the recorder",

@@ -57,6 +57,12 @@ public partial class MainWindow : Window
         {
             await listing;
             await _viewModel.StartAsync();
+
+            // An unattended start (--Record true --AutoStart true) keeps trying if the camera isn't ready yet.
+            if (_viewModel.State == RunState.Stopped)
+            {
+                _viewModel.ReconnectIfRecording(_viewModel.Status);
+            }
         }
     }
 

@@ -137,6 +137,8 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
+            <TextBlock Text="{Binding ScheduleSummary}" HorizontalAlignment="Center" Margin="0,2"
+                       Visibility="{Binding RecordOnSchedule, Converter={StaticResource BoolToVis}}" />
             <TextBlock TextAlignment="Center" HorizontalAlignment="Center" Margin="0,6,0,2"
                        Foreground="{DynamicResource Theme.SecondaryText}">
                 <Run Text="{Binding SourceName, Mode=OneWay}" />
@@ -303,6 +305,7 @@
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                            <RowDefinition /><RowDefinition />
                         </Grid.RowDefinitions>
                         <ToggleButton Grid.ColumnSpan="2" Content="● Record" IsChecked="{Binding IsRecording}" Padding="10,3" Margin="0,2,0,4"
                                       HorizontalAlignment="Left" AutomationProperties.Name="Record"
@@ -319,6 +322,32 @@
                         <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding RecordMinFreeGb}" ToolTip="Recording stops when the disk has less free than this"
                                  IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}" />
                         <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding RecordStatus}" TextWrapping="Wrap" Margin="0,4" />
+                        <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                                    IsEnabled="{Binding IsRecording, Converter={StaticResource InverseBool}}">
+                            <CheckBox Content="Only while it is dark" IsChecked="{Binding RecordOnSchedule}" Margin="0,2"
+                                      AutomationProperties.Name="Record only while it is dark"
+                                      ToolTip="Record only while the Sun is below the altitude set here, at your site; the camera keeps running in between" />
+                            <Grid Margin="18,2,0,0" Visibility="{Binding RecordOnSchedule, Converter={StaticResource BoolToVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition /><RowDefinition /><RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource Label}" Text="Latitude" />
+                                <TextBox Grid.Column="1" Text="{Binding SiteLatitude}" AutomationProperties.Name="Latitude"
+                                         ToolTip="Degrees north (south is negative)" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Longitude" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SiteLongitude}" AutomationProperties.Name="Longitude"
+                                         ToolTip="Degrees east (west is negative)" />
+                                <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Sun below (°)" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SunAltitude}" AutomationProperties.Name="Sun altitude"
+                                         ToolTip="-12 records from nautical dusk to dawn; -18 only in full darkness; -6 from civil dusk" />
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock Grid.Row="7" Grid.ColumnSpan="2" Text="{Binding ScheduleSummary}" Style="{StaticResource Help}"
+                                   Visibility="{Binding RecordOnSchedule, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                 </GroupBox>
 

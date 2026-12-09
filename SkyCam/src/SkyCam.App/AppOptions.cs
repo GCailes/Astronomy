@@ -48,6 +48,18 @@ public sealed class AppOptions
     /// <summary>Recording stops when free space drops below this (default 20 GB).</summary>
     public double? MinFreeGb { get; set; }
 
+    /// <summary><c>--Schedule true</c>: record only while the Sun is below <see cref="SunAltitude"/> (this run only).</summary>
+    public bool? Schedule { get; set; }
+
+    /// <summary>Site latitude, degrees north (this run only).</summary>
+    public double? Latitude { get; set; }
+
+    /// <summary>Site longitude, degrees east; west is negative (this run only).</summary>
+    public double? Longitude { get; set; }
+
+    /// <summary>The Sun's altitude in degrees below which recording runs (default −12).</summary>
+    public double? SunAltitude { get; set; }
+
     /// <summary>Light, Dark or NightVision for this run (the saved choice is used otherwise).</summary>
     public string? Theme { get; set; }
 

@@ -52,6 +52,7 @@ public partial class App : Application
         builder.Services.AddSingleton<ICameraDeviceEnumerator, DirectShowCameraEnumerator>();
         builder.Services.AddSingleton<ICameraSelectionStore, CameraSelectionStore>();
         builder.Services.AddSingleton<IRecorderFactory, ContinuousRecorderFactory>();
+        builder.Services.AddSingleton<ILiveSettingsStore>(new LiveSettingsStore());
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
 
